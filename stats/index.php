@@ -94,10 +94,10 @@
 	while ($col_q && $col_d = mysqli_fetch_assoc($col_q)) $cols[$col_d['Field']] = 1;
 	$sum = function ($c) use ($cols) { return isset($cols[$c]) ? "COALESCE(SUM(`$c`), 0)" : "0"; };
 	// RED: pay_red-та тек үстеме (+%) жазылады, ал бағанда RED арқылы қабылданған толық сома керек
-	// (RED предоплата болса — pay_prepay, әйтпесе тапсырыстың толық сомасы total)
+	// (RED предоплата болса — pay_prepay, әйтпесе RED сомасы pay_qr-да: аралас төлемде (бір бөлігі RED, қалғаны нал) тек сол бөлігі)
 	$red_sum = !isset($cols['pay_red']) ? "0" : (isset($cols['prepay_method'])
-		? "COALESCE(SUM(IF(pay_red > 0, IF(prepay_method = 'red' and pay_prepay > 0, pay_prepay, total), 0)), 0)"
-		: "COALESCE(SUM(IF(pay_red > 0, total, 0)), 0)");
+		? "COALESCE(SUM(IF(pay_red > 0, IF(prepay_method = 'red' and pay_prepay > 0, pay_prepay, LEAST(pay_qr, total)), 0)), 0)"
+		: "COALESCE(SUM(IF(pay_red > 0, LEAST(pay_qr, total), 0)), 0)");
 
 	$ok_st  = "order_status in (1, 8, 2, 11, 3, 9, 4)";
 	$otk_st = "order_status in (5, 6, 10)"; // 6, 10: отказ, бірақ бізде қалған ақша (kept_sum) жалпы сомаға қосылады
