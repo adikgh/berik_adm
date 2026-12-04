@@ -70,12 +70,17 @@ class onboard {
 				'qr' => self::tb('company_menu') && self::any("select company_id from company_menu where company_id = '$cmp' and is_on = 1 limit 1"),
 				'sale' => self::tb('retail_orders') && self::any("select id from retail_orders where company_id = '$cmp' and number is not null limit 1"),
 			];
+			// бизнес түрі таңдалса — бірінші қадам орындалды (company.biz_type бағаны бар болса ғана)
+			if (self::col('company', 'biz_type')) $done = ['biz' => isset($c['biz_type']) && $c['biz_type'] !== null && (int)$c['biz_type'] > 0] + $done;
+			// QR мәзір бизнес түрінде өшірулі болса (мысалы Опт) — QR қадамы жоқ
+			if (class_exists('bt', false) && !bt_has('qr')) unset($done['qr']);
 			// жеткізу қосулы болса ғана аймақ қадамы шығады
 			if (!empty($c['delivery'])) $done['zones'] = self::tb('company_delivery_zone') && self::any("select id from company_delivery_zone where company_id = '$cmp' limit 1");
 			$_SESSION[$ck] = ['t' => time(), 'd' => $done];
 		}
 
 		$list = [
+			['biz', '/company/#c_biz', 'fa-store-alt'],
 			['company', '/company/', 'fa-store'],
 			['catalog', '/products/catalog/', 'fa-folder'],
 			['products', '/products/', 'fa-utensils'],
@@ -89,7 +94,8 @@ class onboard {
 		$r = [];
 		foreach ($list as $s) {
 			if (!array_key_exists($s[0], $done)) continue;
-			$r[] = ['key' => $s[0], 'title' => self::w('ob:'.$s[0]), 'desc' => self::w('ob:'.$s[0].' d'), 'url' => $s[1], 'icon' => $s[2], 'done' => (bool)$done[$s[0]], 'ext' => strpos($s[1], 'http') === 0];
+			$bz = $s[0] == 'biz' && class_exists('bt', false);
+			$r[] = ['key' => $s[0], 'title' => $bz ? bt::w('bt:Choose type') : self::w('ob:'.$s[0]), 'desc' => $bz ? bt::w('bt:ob d') : self::w('ob:'.$s[0].' d'), 'url' => $s[1], 'icon' => $s[2], 'done' => (bool)$done[$s[0]], 'ext' => strpos($s[1], 'http') === 0];
 		}
 		return $r;
 	}

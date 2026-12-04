@@ -37,6 +37,10 @@
 	$pays = ['transfer' => 'cs:Transfer', 'qr' => 'Kaspi QR', 'cash' => 'cs:Cash', 'mix' => 'cs:Mixed', 'unpaid' => 'cs:Unpaid'];
 	$reds = [0, 5, 10];
 
+	// Бизнес түрі (config/biz_types.php): шаблон таңдалса баптаулар соған сай қойылады
+	require_once __DIR__.'/../config/biz_types.php';
+	$bt_on = $has('biz_type');
+
 	$msg = ''; $err = '';
 	$sw = function ($n) { return !empty($_POST[$n]) ? 1 : 0; };
 	$e = function ($v) { return mysqli_real_escape_string(db::$connect, (string)$v); };
@@ -47,7 +51,11 @@
 		else {
 			$set = [];
 			// Компания атауы, қаласы, коды тек әзірлеуші (dev) панелінде өзгереді, мұнда сақталмайды
-			if ($sec == 'types') {
+			if ($sec == 'biz') {
+				$bt_id = (int)@$_POST['biz_type'];
+				if (!$bt_on || !isset(bt::types()[$bt_id])) $err = bt::w('bt:Pick first');
+				else { bt::apply($cmp, $bt_id); unset($_SESSION['ob_'.$cmp]); }
+			} elseif ($sec == 'types') {
 				$on = [];
 				foreach ($types as $tid => $t) if ($has($t[0])) { $v = $sw($t[0]); $set[] = "`$t[0]` = '$v'"; if ($v) $on[] = $tid; }
 				if (!$on) { $err = $w('cs:At least one type'); $set = []; }
@@ -97,7 +105,7 @@
 			if (!$err) { header('location: /company/?saved='.$sec.'#'.$sec); exit; }
 		}
 	}
-	if (@$_GET['saved']) $msg = $w('cs:Saved');
+	if (@$_GET['saved']) $msg = $_GET['saved'] == 'biz' ? bt::w('bt:Applied') : $w('cs:Saved');
 	if ($err) $msg = $err;
 
 	$c = $cmp ? mysqli_fetch_assoc(db::query("select * from company where id = '$cmp'")) : null;
@@ -146,6 +154,29 @@
 .cmp_tab>.cmp_h2{display:none}
 .cmp_tab[hidden]{display:none}
 .cmp_tab{padding-top:8px}
+.bt_cur{font-size:14px;color:#767c78}.bt_cur b{color:#1c1f1d}
+.bt_grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:14px 0 4px}
+.bt_card{position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid #e6e8e4;border-radius:14px;background:#fff;cursor:pointer;transition:border-color .2s cubic-bezier(.22,1,.36,1),background-color .2s cubic-bezier(.22,1,.36,1)}
+.bt_card:hover{border-color:#c9cdc8}
+.bt_card input{position:absolute;opacity:0;pointer-events:none}
+.bt_card.bt_sel{border-color:#0c8f59;background:#f3faf6;box-shadow:0 0 0 1px #0c8f59 inset}
+.bt_card:focus-within{box-shadow:0 0 0 2px #0c8f59}
+.bt_card_cur::after{content:'';position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:#0c8f59}
+.bt_ic{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:#f1f3f0;font-size:22px;line-height:1}
+.bt_tx{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bt_tx b{font-size:15px;color:#1c1f1d}
+.bt_tx small{font-size:13px;line-height:1.4;color:#767c78}
+.bt_diff{margin-top:16px;padding:14px 16px;border-radius:14px;background:#f7f8f6}
+.bt_diff[hidden]{display:none}
+.bt_dh{font-weight:700;margin-bottom:8px;color:#1c1f1d}
+.bt_dl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.bt_dl li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:baseline;font-size:14px;padding:7px 0;border-bottom:1px solid #e6e8e4}
+.bt_dl li:last-child{border-bottom:0}
+.bt_dl span{color:#545a56}.bt_dl s{color:#9a9f9b}.bt_dl i{color:#9a9f9b;font-size:12px}.bt_dl b{color:#08794b}
+.bt_hint{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px;color:#545a56}
+.bt_hint small{flex-basis:100%;color:#9a9f9b;font-size:12px}
+.bt_hint a{color:#08794b}
+@media (max-width:760px){.bt_grid{grid-template-columns:1fr}.bt_dl li{font-size:13px}}
 </style>
 <div class="bl_c cl_page lc_page cmp_page">
 
@@ -155,7 +186,46 @@
 
 	<? if ($msg): ?><div class="lc_msg cmp_msg<?=($err ? ' cmp_msg_err' : '')?>"><?=$h($msg)?></div><? endif ?>
 
-	<nav class="cmp_cats"><a href="#c_main"><i class="fal fa-building"></i><?=t::w('xp:cat Main', 'Негізгі')?></a><a href="#c_pos"><i class="fal fa-cash-register"></i><?=$w('cs:Cashbox')?></a><a href="#c_pay"><i class="fal fa-credit-card"></i><?=t::w('xp:cat Pay', 'Онлайн төлем')?></a><a href="#c_dlv"><i class="fal fa-car"></i><?=$w('cs:Delivery')?></a><a href="#c_tg"><i class="fal fa-bell"></i><?=t::w('xp:cat Notify', 'Хабарламалар')?></a><a href="#branches"><i class="fal fa-store"></i><?=$w('cs:Branches')?></a><a href="#c_other"><i class="fal fa-sliders-h"></i><?=$w('cs:Other settings')?></a></nav>
+	<nav class="cmp_cats"><? if ($bt_on): ?><a href="#c_biz"><i class="fal fa-store-alt"></i><?=bt::w('bt:Business type')?></a><? endif ?><a href="#c_main"><i class="fal fa-building"></i><?=t::w('xp:cat Main', 'Негізгі')?></a><a href="#c_pos"><i class="fal fa-cash-register"></i><?=$w('cs:Cashbox')?></a><a href="#c_pay"><i class="fal fa-credit-card"></i><?=t::w('xp:cat Pay', 'Онлайн төлем')?></a><a href="#c_dlv"><i class="fal fa-car"></i><?=$w('cs:Delivery')?></a><a href="#c_tg"><i class="fal fa-bell"></i><?=t::w('xp:cat Notify', 'Хабарламалар')?></a><a href="#branches"><i class="fal fa-store"></i><?=$w('cs:Branches')?></a><a href="#c_other"><i class="fal fa-sliders-h"></i><?=$w('cs:Other settings')?></a></nav>
+
+	<? if ($bt_on): // 0. Бизнес түрі: карточкалар → не өзгереді → «Қолдану»
+		$bt_cur = (int)$c['biz_type']; $bt_all = bt::types(); ?>
+	<section class="cmp_tab" data-tab="c_biz">
+	<div class="cmp_h2" id="c_biz"><i class="fal fa-store-alt"></i> <?=bt::w('bt:Business type')?></div>
+	<?=$form('biz')?>
+		<div class="cl_box_h"><div><i class="fal fa-store-alt"></i> <?=bt::w('bt:Choose type')?></div><span class="bt_cur"><?=bt::w('bt:Current')?>: <b><?=$h($bt_cur ? bt::name($bt_cur) : bt::w('bt:Not set'))?></b></span></div>
+		<div class="lc_body">
+			<div class="cl_small"><?=$h(bt::w('bt:type_note'))?></div>
+			<div class="bt_grid" role="radiogroup">
+				<? foreach ($bt_all as $bid => $bt): ?>
+				<label class="bt_card<?=($bt_cur == $bid ? ' bt_card_cur bt_sel' : '')?>">
+					<input type="radio" name="biz_type" value="<?=$bid?>"<?=($bt_cur == $bid ? ' checked' : '')?>>
+					<span class="bt_ic" aria-hidden="true"><?=$bt[1]?></span>
+					<span class="bt_tx"><b><?=$h(bt::name($bid))?></b><small><?=$h(bt::desc($bid))?></small></span>
+				</label>
+				<? endforeach ?>
+			</div>
+			<? foreach ($bt_all as $bid => $bt): $df = bt::diff($cmp, $bid); $pg = bt::preset($bid)['gift']; ?>
+			<div class="bt_diff" data-bt="<?=$bid?>" hidden>
+				<div class="bt_dh"><?=bt::w('bt:Changes')?> · <?=$h(bt::name($bid))?></div>
+				<? if (!$df): ?><div class="cl_small"><?=bt::w('bt:No changes')?></div><? else: ?>
+				<ul class="bt_dl">
+					<? foreach ($df as $d): ?><li><span><?=$h($d[0])?></span><s><?=$h($d[1])?></s><i class="far fa-arrow-right"></i><b><?=$h($d[2])?></b></li><? endforeach ?>
+				</ul>
+				<? endif ?>
+				<div class="bt_hint">
+					<span><?=bt::w('bt:Suggested plan')?>: <b><?=$h($bt[2])?></b></span>
+					<span><?=bt::w('bt:Suggested grammovka')?>: <b><?=$h(bt::w('bt:'.$bt[3]))?></b></span>
+					<? if ($pg): ?><span><a href="/clients/gift.php"><?=$h(str_replace('{n}', $pg, bt::w('bt:Suggested gift')))?></a></span><? endif ?>
+					<small><?=bt::w('bt:hint_note')?></small>
+				</div>
+			</div>
+			<? endforeach ?>
+		</div>
+		<div class="lc_save"><button type="submit" class="cl_btn cl_btn_green bt_apply" disabled><i class="fal fa-check"></i> <?=bt::w('bt:Apply')?></button></div>
+	</form>
+	</section>
+	<? endif ?>
 
 	<section class="cmp_tab" data-tab="c_main">
 	<div class="cmp_h2" id="c_main"><i class="fal fa-building"></i> <?=t::w('xp:cat Main', 'Негізгі')?></div>
@@ -398,6 +468,14 @@
 	<? endif ?>
 </div>
 <script>
+// Бизнес түрі: карточка таңдалса — сол түрдің «не өзгереді» тізімі көрінеді, «Қолдану» ашылады
+document.addEventListener('change', function (e) {
+	var r = e.target; if (!r || r.name !== 'biz_type') return;
+	var f = r.closest('form'); if (!f) return;
+	f.querySelectorAll('.bt_card').forEach(function (c) { c.classList.toggle('bt_sel', c.contains(r)); });
+	f.querySelectorAll('.bt_diff').forEach(function (d) { d.hidden = d.getAttribute('data-bt') !== r.value; });
+	var b = f.querySelector('.bt_apply'); if (b) b.disabled = false;
+});
 // Компания баптаулары: санаттар — бөлек табтар, URL #хэште сақталады
 (function () {
 	var cur = '';

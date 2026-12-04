@@ -211,15 +211,19 @@
 									<div class="menu_cin"><i class="fal fa-user-headset"></i></div>
 									<div class="menu_cih"><?=t::w('Staff', 'Жұмысшылар')?></div>
 								</a>
-								<? if (@$user_right['positions_id'] != 3): ?>
+								<? if (@$user_right['positions_id'] != 3): // бизнес түрінде өшірулі бөлімдер жасырылады (config/biz_types.php) ?>
+									<? if (!function_exists('bt_has') || bt_has('delivery')): ?>
 									<a class="menu_ci" href="/delivery/">
 										<div class="menu_cin"><i class="fal fa-map-marked-alt"></i></div>
 										<div class="menu_cih"><?=t::w('Delivery zones', 'Жеткізу аймақтары')?></div>
 									</a>
+									<? endif ?>
+									<? if (!function_exists('bt_has') || bt_has('qr')): ?>
 									<a class="menu_ci" href="/qr/">
 										<div class="menu_cin"><i class="fal fa-qrcode"></i></div>
 										<div class="menu_cih"><?=t::w('QR menu', 'QR меню')?></div>
 									</a>
+									<? endif ?>
 									<a class="menu_ci" href="/receipt/">
 										<div class="menu_cin"><i class="fal fa-print"></i></div>
 										<div class="menu_cih"><?=t::w('Receipt', 'Чек')?></div>
