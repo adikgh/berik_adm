@@ -25,6 +25,17 @@
 	// Клиентке ашық сілтеме компания атауымен (?c=yaki). company.code — құпия, тек касса мен админге.
 	$slug = slug_of($cmp);
 	$code = $slug;
+	// Компанияның өз домені (company.domain, dev-те жазылады): QR мен сілтемелер сол доменмен, ?c керек емес
+	$own = fun::has_col('company', 'domain') ? (string)@mysqli_fetch_row(db::query("select domain from company where id = '$cmp'"))[0] : '';
+	$menu_url = $own !== '' ? 'https://'.$own.'/' : $qr_base.'/?c='.$code;
+
+	// Санаттар (баспа мәзірдің әр бетіндегі QR): онлайн сатылатын тағамы бар санаттар, ?k=<id> сол санатқа ашады
+	$cats = [];
+	$kq = db::query("select k.id, coalesce(nullif(k.name_kz, ''), k.name_ru) name from product_catalog k
+		where k.company_id = '$cmp' and k.type = 'main' and k.arh is null
+			and exists (select 1 from product p where p.catalog_id = k.id and p.arh = 0 and p.sale_online = 1)
+		order by k.number, k.id");
+	while ($kq && $k = mysqli_fetch_assoc($kq)) $cats[] = ['id' => (int)$k['id'], 'name' => trim(strip_tags((string)$k['name']))];
 
 	// QR дизайны: компанияның өз файлында (assets/uploads/qr/c<id>.json), логотип сол папкада
 	$st = ['color' => '#111111', 'bg' => '#ffffff', 'frame_color' => '#0EA768', 'dots' => 'round', 'eyes' => 'round', 'frame' => 1,
@@ -55,7 +66,7 @@
 ?>
 <? include "../block/header.php"; ?>
 
-<div class="bl_c cl_page qr_page" data-csrf="<?=$_SESSION['csrf']?>" data-qr="<?=htmlspecialchars($qr_base)?>" data-my="<?=htmlspecialchars($my_base)?>" data-code="<?=htmlspecialchars($code)?>" data-name="<?=htmlspecialchars($c['name'])?>">
+<div class="bl_c cl_page qr_page" data-csrf="<?=$_SESSION['csrf']?>" data-qr="<?=htmlspecialchars($qr_base)?>" data-my="<?=htmlspecialchars($my_base)?>" data-code="<?=htmlspecialchars($code)?>" data-dom="<?=htmlspecialchars($own)?>" data-name="<?=htmlspecialchars($c['name'])?>">
 
 	<? if (!$has): ?>
 		<div class="cl_box cl_empty">Базада company_menu кестесі жоқ. Алдымен berik_004_menu.sql іске қосу керек.</div>
@@ -88,7 +99,7 @@
 		<div class="cl_box qr_links">
 			<div class="cl_box_h"><div class="qr_h">QR код дизайны</div></div>
 			<div class="qr_main">
-				<div class="qr_prev"><canvas class="qr_cv" data-url="<?=htmlspecialchars($qr_base.'/?c='.$code)?>"></canvas></div>
+				<div class="qr_prev"><canvas class="qr_cv" data-url="<?=htmlspecialchars($menu_url)?>"></canvas></div>
 				<form class="qr_design" autocomplete="off">
 					<div class="qr_row">
 						<label><span>QR түсі</span><input type="color" name="color" value="<?=htmlspecialchars($st['color'])?>"></label>
@@ -123,9 +134,9 @@
 				</form>
 			</div>
 			<div class="qr_urls">
-				<div><div class="cl_small">QR меню (кірусіз ашылады)</div><a class="qr_url" href="<?=htmlspecialchars($qr_base.'/?c='.$code)?>" target="_blank"><?=htmlspecialchars($qr_base.'/?c='.$code)?></a></div>
+				<div><div class="cl_small">QR меню (кірусіз ашылады)</div><a class="qr_url" href="<?=htmlspecialchars($menu_url)?>" target="_blank"><?=htmlspecialchars($menu_url)?></a></div>
 				<div><div class="cl_small">Жеке кабинетте</div><a class="qr_url" href="<?=htmlspecialchars($my_base.'/?c='.$code)?>" target="_blank"><?=htmlspecialchars($my_base.'/?c='.$code)?></a></div>
-				<button type="button" class="cl_btn cl_btn_light qr_copy" data-url="<?=htmlspecialchars($qr_base.'/?c='.$code)?>"><i class="fal fa-copy"></i> Көшіру</button>
+				<button type="button" class="cl_btn cl_btn_light qr_copy" data-url="<?=htmlspecialchars($menu_url)?>"><i class="fal fa-copy"></i> Көшіру</button>
 			</div>
 			<? if (slug_col()): ?>
 				<form class="qr_slug" autocomplete="off">
@@ -139,7 +150,7 @@
 	</div>
 
 	<form class="cl_box qr_look" autocomplete="off">
-		<div class="cl_box_h"><div class="qr_h">Мәзір көрінісі</div><a class="cl_btn cl_btn_light" href="<?=htmlspecialchars($qr_base.'/?c='.$code)?>" target="_blank"><i class="fal fa-external-link"></i> Мәзірді ашу</a></div>
+		<div class="cl_box_h"><div class="qr_h">Мәзір көрінісі</div><a class="cl_btn cl_btn_light" href="<?=htmlspecialchars($menu_url)?>" target="_blank"><i class="fal fa-external-link"></i> Мәзірді ашу</a></div>
 		<? if (!$look_col): ?>
 			<div class="cl_small">Бұл баптау үшін базаға <b>berik_004_menu_look.sql</b> іске қосу керек.</div>
 		<? else: ?>
@@ -187,6 +198,17 @@
 		</div>
 		<div class="cl_small qr_tables_e">Үстел санын жазып, сақтаңыз. Әр үстелдің QR коды осы жерде шығады: клиент сканерлесе, тапсырыс сол үстелге түседі.</div>
 		<div class="qr_list" data-tables="<?=(int)$m['tables']?>"></div>
+	</div>
+
+	<div class="cl_box qr_cats_box">
+		<div class="cl_box_h">
+			<div class="qr_h">Санаттардың QR кодтары</div>
+			<div class="qr_tb"><? if ($cats): ?><button type="button" class="cl_btn cl_btn_green qr_cprint"><i class="fal fa-print"></i> Басып шығару</button><? endif ?></div>
+		</div>
+		<div class="cl_small">Баспа мәзірдің әр бетіне сол беттің QR кодын қойыңыз: клиент сканерлесе, мәзір бірден сол санатта ашылады (мысалы «Салаттар»). Суретін басып PNG жүктейсіз.</div>
+		<? if (!$cats): ?><div class="cl_small">Онлайн сатылатын тағамы бар санат жоқ.</div><? endif ?>
+		<div class="qr_list qr_cats"><? foreach ($cats as $k): ?><div class="qr_t qr_ct" data-k="<?=$k['id']?>" data-name="<?=htmlspecialchars($k['name'])?>"><canvas></canvas>
+			<span class="qr_ct_b"><a class="cl_small" href="<?=htmlspecialchars($menu_url.($own !== '' ? '?' : '&').'k='.$k['id'])?>" target="_blank">Ашу</a> <button type="button" class="cl_btn cl_btn_light qr_cpng"><i class="fal fa-download"></i> PNG</button></span></div><? endforeach ?></div>
 	</div>
 
 	<? endif ?>

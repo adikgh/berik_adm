@@ -77,10 +77,18 @@
 		x.fillText(t, cx, cy);
 	}
 
+	// Мәзір сілтемесі: компанияның өз домені болса https://домен/?..., әйтпесе qr сайты ?c=<атау>&...
+	function menuUrl(p, q) {
+		if (p.dataset.dom) return 'https://' + p.dataset.dom + '/' + (q ? '?' + q : '');
+		return p.dataset.qr + '/?c=' + p.dataset.code + (q ? '&' + q : '');
+	}
+
 	function tableUrl(p, n) {
 		var b = p.querySelector('.qr_branch');
-		return p.dataset.qr + '/?c=' + p.dataset.code + (b ? '&b=' + b.value : '') + '&t=' + n;
+		return menuUrl(p, (b ? 'b=' + b.value + '&' : '') + 't=' + n);
 	}
+
+	function catUrl(p, k) { return menuUrl(p, 'k=' + k); }
 
 	function withLogo(done) {
 		var st = style();
@@ -105,6 +113,7 @@
 				var c = document.createElement('canvas'); draw(c, tableUrl(p, i), st, 300, 'Үстел ' + i);
 				a.appendChild(c); list.appendChild(a);
 			}
+			p.querySelectorAll('.qr_ct').forEach(function (el) { draw(el.querySelector('canvas'), catUrl(p, el.dataset.k), st, 300, el.dataset.name); });
 			p.querySelector('.qr_tables_e').classList.toggle('dsp_n', n > 0);
 			p.querySelector('.qr_print').classList.toggle('dsp_n', n === 0);
 			var ff = p.querySelector('.qr_frame_f'); if (ff) ff.classList.toggle('dsp_n', !st.frame);
@@ -213,6 +222,39 @@
 			var a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'qr-menu-' + p.dataset.code + '.png'; a.click();
 		});
 	});
+
+	// Санат QR: PNG үлкен өлшемде, атауы астыңғы жазуда
+	$(document).on('click', '.qr_cpng', function () {
+		var el = this.closest('.qr_ct');
+		withLogo(function () {
+			var p = page(), cv = document.createElement('canvas');
+			draw(cv, catUrl(p, el.dataset.k), style(), 1400, el.dataset.name);
+			var a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'qr-' + p.dataset.code + '-k' + el.dataset.k + '.png'; a.click();
+		});
+	});
+
+	// Санаттар: A4 бетке 4-тен
+	$(document).on('click', '.qr_cprint', function () {
+		withLogo(function () {
+			var p = page(), st = style(), h = '';
+			p.querySelectorAll('.qr_ct').forEach(function (el) {
+				var cv = document.createElement('canvas'); draw(cv, catUrl(p, el.dataset.k), st, 900, el.dataset.name);
+				h += '<div class="t"><img src="' + cv.toDataURL('image/png') + '"></div>';
+			});
+			if (!h) return;
+			printPage(p, h);
+		});
+	});
+
+	function printPage(p, h) {
+		var w = window.open('', '_blank');
+		if (!w) return mess('Терезе ашылмады, браузерде рұқсат беріңіз');
+		w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>QR · ' + $('<div>').text(p.dataset.name).html() + '</title><style>' +
+			'@page{size:A4;margin:8mm}body{margin:0}.g{display:grid;grid-template-columns:1fr 1fr;gap:8mm}' +
+			'.t{break-inside:avoid;text-align:center}.t img{width:85mm;max-width:100%}' +
+			'</style></head><body><div class="g">' + h + '</div><script>onload=function(){print()}<\/script></body></html>');
+		w.document.close();
+	}
 
 	// Үстелдер: A4 бетке 4-тен, сол дизайнмен
 	$(document).on('click', '.qr_print', function () {

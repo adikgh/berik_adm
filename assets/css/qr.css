@@ -145,3 +145,6 @@
 .qr_tpl_15 .qr_tpl_p::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 30px; border-radius: 14px 14px 14px 14px / 14px 14px 12px 12px; background: #244b31; }
 .qr_tpl_15 .qr_tpl_p::before { z-index: 1; background: #fff; }
 .qr_tpl_15 .qr_tpl_p i { position: relative; z-index: 1; background: #fff radial-gradient(circle at 50% 42%, #cfe5d6 0 11px, transparent 12px); }
+.qr_cats_box { margin-top: 16px; }
+.qr_ct_b { display: flex; gap: 8px; align-items: center; justify-content: center; }
+.qr_ct_b .cl_btn { padding: 4px 10px; font-size: 13px; }
