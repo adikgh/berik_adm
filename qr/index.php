@@ -46,7 +46,7 @@
 
 	// Мәзір көрінісі (company_menu.look, JSON)
 	$look_col = $has && mysqli_num_rows(db::query("SHOW COLUMNS FROM company_menu LIKE 'look'")) > 0;
-	$look = ['tpl' => 0, 'accent' => '#0ea768', 'layout' => 'list', 'photos' => 1, 'search' => 1, 'card' => 1, 'upsell' => 1];
+	$look = ['tpl' => 0, 'accent' => '#0ea768', 'layout' => 'list', 'photos' => 1, 'search' => 1, 'card' => 1, 'upsell' => 1, 'start' => 0];
 	if (!empty($m['look']) && is_array($lj = json_decode((string)$m['look'], true))) $look = array_merge($look, array_intersect_key($lj, $look));
 	// Ұсынылатын тағамдар енді Мәзір бетінде ★-пен (product.recommend, product_catalog.recommend)
 	$rec = fun::has_col('product', 'recommend') && fun::has_col('product_catalog', 'recommend')
@@ -174,6 +174,7 @@
 				<label class="qr_sw qr_sw_s"><input type="checkbox" name="search" value="1" <?=($look['search'] ? 'checked' : '')?>><span></span><b>Мәзірден іздеу</b></label>
 				<label class="qr_sw qr_sw_s"><input type="checkbox" name="card" value="1" <?=($look['card'] ? 'checked' : '')?>><span></span><b>Тағамды басқанда карточкасы ашылады</b> <i class="cl_small">(өшірулі болса, бірден себетке қосылады)</i></label>
 				<label class="qr_sw qr_sw_s"><input type="checkbox" name="upsell" value="1" <?=($look['upsell'] ? 'checked' : '')?>><span></span><b>«Тағы қосасыз ба?» ұсынысы</b></label>
+				<label class="qr_sw qr_sw_s"><input type="checkbox" name="start" value="1" <?=($look['start'] ? 'checked' : '')?>><span></span><b>Басында санаттардың фото-торы</b> <i class="cl_small">(санатты басса, тағамдары осы шаблонмен ашылады)</i></label>
 			</div>
 			<div class="qr_up">
 				<div class="qr_up_h"><i class="fas fa-star"></i> <span>QR мәзірде тек ★ белгіленген тағамдар көрінеді. Оларды <a href="/products/">Мәзір бетінде</a> (жеке тағам) не <a href="/products/catalog/">Каталогта</a> (бүкіл санат) белгілейсіз. Олар «Тағы қосасыз ба?» ұсынысына да шығады.</span></div>
