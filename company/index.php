@@ -40,6 +40,12 @@
 	// Бизнес түрі (config/biz_types.php): шаблон таңдалса баптаулар соған сай қойылады
 	require_once __DIR__.'/../config/biz_types.php';
 	$bt_on = $has('biz_type');
+	// Бет түрге сай (bt::order_types, bt::page): biz_type NULL болса — бәрі бұрынғыдай
+	$bt_t = $bt_on ? bt::load($cmp) : null;
+	$ot = $bt_t ? bt::order_types($bt_t) : [];
+	$pg = $bt_t ? bt::page($bt_t) : ['delivery' => true, 'multi_cart' => true, 'qr' => true, 'prepay' => false];
+	$ot_use = function ($tid) use ($ot) { return !$ot || !empty($ot[$tid]['use']); };
+	$ot_name = function ($tid, $def) use ($ot, $w) { return $ot && !empty($ot[$tid]['w']) ? bt::w($ot[$tid]['w']) : $w($def); };
 
 	$msg = ''; $err = '';
 	$sw = function ($n) { return !empty($_POST[$n]) ? 1 : 0; };
@@ -57,7 +63,7 @@
 				else { bt::apply($cmp, $bt_id); unset($_SESSION['ob_'.$cmp]); }
 			} elseif ($sec == 'types') {
 				$on = [];
-				foreach ($types as $tid => $t) if ($has($t[0])) { $v = $sw($t[0]); $set[] = "`$t[0]` = '$v'"; if ($v) $on[] = $tid; }
+				foreach ($types as $tid => $t) if ($has($t[0])) { $v = $ot_use($tid) ? $sw($t[0]) : 0; /* бұл түрде қолданылмайтыны қосылмайды */ $set[] = "`$t[0]` = '$v'"; if ($v) $on[] = $tid; }
 				if (!$on) { $err = $w('cs:At least one type'); $set = []; }
 				elseif ($has('type_def')) { $td = (int)@$_POST['type_def']; if (!in_array($td, $on)) $td = $on[0]; $set[] = "type_def = '$td'"; }
 			} elseif ($sec == 'delivery') {
@@ -67,8 +73,10 @@
 				if ($has('print')) $set[] = "`print` = '".$sw('print')."'";
 				if ($has('red')) { $r = (int)@$_POST['red']; $set[] = "red = '".(in_array($r, $reds) ? $r : 0)."'"; }
 				if ($has('show_branch')) $set[] = "show_branch = '".$sw('show_branch')."'";
-				if ($has('multi_cart')) $set[] = "multi_cart = '".$sw('multi_cart')."'";
-				if ($has('multi_cart_max') && isset($_POST['multi_cart_max'])) $set[] = "multi_cart_max = '".max(2, min(15, (int)$_POST['multi_cart_max']))."'";
+				// бірнеше қатар: бұл түрде жоқ болса — тек бұрыннан қосулы болса ғана өзгереді (жаңадан қосылмайды)
+				$mc_ok = $pg['multi_cart'] || ($has('multi_cart') && (int)@mysqli_fetch_assoc(db::query("select multi_cart from company where id = '$cmp'"))['multi_cart']);
+				if ($has('multi_cart') && $mc_ok) $set[] = "multi_cart = '".$sw('multi_cart')."'";
+				if ($mc_ok && $has('multi_cart_max') && isset($_POST['multi_cart_max'])) $set[] = "multi_cart_max = '".max(2, min(15, (int)$_POST['multi_cart_max']))."'";
 			// Telegram (chat_send, chat_id) — тек dev өзгертеді, мұнда сақталмайды
 			} elseif ($sec == 'xpay') {
 				// Kaspi онлайн төлем: тек төлем түрлері мен предоплата сомасы (кілт, касса аты — dev панелінде)
@@ -118,10 +126,11 @@
 	if ($err && $c && @$sec != 'branch') foreach ($_POST as $k => $v) if (isset($cc[$k]) && is_scalar($v)) $c[$k] = $v;
 
 	// Ауыстырғыш (lc_sw стилі loyalty.css-тен)
-	$swh = function ($name, $on, $title, $note = '', $tg = false) use ($w) {
-		return '<label class="cmp_opt">'
+	$swh = function ($name, $on, $title, $note = '', $tg = false, $dis = false) use ($w) {
+		if ($dis) $on = false; // бизнес түрінде қолданылмайды: өшік, қосуға болмайды
+		return '<label class="cmp_opt'.($dis ? ' bt_na' : '').'">'
 			.'<span class="cmp_opt_t"><b>'.$title.'</b>'.($note !== '' ? '<small>'.$note.'</small>' : '').'</span>'
-			.'<span class="lc_sw"><input type="hidden" name="'.$name.'" value="0"><input type="checkbox" name="'.$name.'" value="1"'.($on ? ' checked' : '').($tg ? ' data-tg="'.$tg.'"' : '').'><i></i>'
+			.'<span class="lc_sw"><input type="hidden" name="'.$name.'" value="0"><input type="checkbox" name="'.$name.'" value="1"'.($on ? ' checked' : '').($tg ? ' data-tg="'.$tg.'"' : '').($dis ? ' disabled' : '').'><i></i>'
 			.'<span class="lc_sw_t">'.($on ? $w('cs:On') : $w('cs:Off')).'</span></span>'
 			.'</label>';
 	};
@@ -176,6 +185,15 @@
 .bt_hint{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px;color:#545a56}
 .bt_hint small{flex-basis:100%;color:#9a9f9b;font-size:12px}
 .bt_hint a{color:#08794b}
+.bt_fit{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:10px;background:#e7f5ee;color:#08794b;font-size:12px;font-weight:600;vertical-align:1px}
+.cmp_opt.bt_na{cursor:not-allowed;opacity:.55}
+.cmp_opt.bt_na .lc_sw{pointer-events:none}
+.bt_tip{display:flex;gap:10px;align-items:flex-start;width:100%;padding:10px 12px;border-radius:12px;background:#fff8e6;color:#6b5310;font-size:14px;line-height:1.4;box-sizing:border-box}
+.bt_tip i{margin-top:2px;opacity:1 !important}
+.bt_main{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:#08794b}
+.bt_main i{margin:0 !important;opacity:.6}
+.bt_none{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bt_pick{height:32px;padding:0 12px;font-size:13px}
 @media (max-width:760px){.bt_grid{grid-template-columns:1fr}.bt_dl li{font-size:13px}}
 </style>
 <div class="bl_c cl_page lc_page cmp_page">
@@ -186,7 +204,7 @@
 
 	<? if ($msg): ?><div class="lc_msg cmp_msg<?=($err ? ' cmp_msg_err' : '')?>"><?=$h($msg)?></div><? endif ?>
 
-	<nav class="cmp_cats"><? if ($bt_on): ?><a href="#c_biz"><i class="fal fa-store-alt"></i><?=bt::w('bt:Business type')?></a><? endif ?><a href="#c_main"><i class="fal fa-building"></i><?=t::w('xp:cat Main', 'Негізгі')?></a><a href="#c_pos"><i class="fal fa-cash-register"></i><?=$w('cs:Cashbox')?></a><a href="#c_pay"><i class="fal fa-credit-card"></i><?=t::w('xp:cat Pay', 'Онлайн төлем')?></a><a href="#c_dlv"><i class="fal fa-car"></i><?=$w('cs:Delivery')?></a><a href="#c_tg"><i class="fal fa-bell"></i><?=t::w('xp:cat Notify', 'Хабарламалар')?></a><a href="#branches"><i class="fal fa-store"></i><?=$w('cs:Branches')?></a><a href="#c_other"><i class="fal fa-sliders-h"></i><?=$w('cs:Other settings')?></a></nav>
+	<nav class="cmp_cats"><? if ($bt_on): ?><a href="#c_biz"><i class="fal fa-store-alt"></i><?=bt::w('bt:Business type')?></a><? endif ?><a href="#c_main"><i class="fal fa-building"></i><?=t::w('xp:cat Main', 'Негізгі')?></a><a href="#c_pos"><i class="fal fa-cash-register"></i><?=$w('cs:Cashbox')?></a><a href="#c_pay"><i class="fal fa-credit-card"></i><?=t::w('xp:cat Pay', 'Онлайн төлем')?></a><? if ($pg['delivery']): ?><a href="#c_dlv"><i class="fal fa-car"></i><?=$w('cs:Delivery')?></a><? endif ?><a href="#c_tg"><i class="fal fa-bell"></i><?=t::w('xp:cat Notify', 'Хабарламалар')?></a><a href="#branches"><i class="fal fa-store"></i><?=$w('cs:Branches')?></a><a href="#c_other"><i class="fal fa-sliders-h"></i><?=$w('cs:Other settings')?></a></nav>
 
 	<? if ($bt_on): // 0. Бизнес түрі: карточкалар → не өзгереді → «Қолдану»
 		$bt_cur = (int)$c['biz_type']; $bt_all = bt::types(); ?>
@@ -205,7 +223,7 @@
 				</label>
 				<? endforeach ?>
 			</div>
-			<? foreach ($bt_all as $bid => $bt): $df = bt::diff($cmp, $bid); $pg = bt::preset($bid)['gift']; ?>
+			<? foreach ($bt_all as $bid => $bt): $df = bt::diff($cmp, $bid); $pgf = bt::preset($bid)['gift']; ?>
 			<div class="bt_diff" data-bt="<?=$bid?>" hidden>
 				<div class="bt_dh"><?=bt::w('bt:Changes')?> · <?=$h(bt::name($bid))?></div>
 				<? if (!$df): ?><div class="cl_small"><?=bt::w('bt:No changes')?></div><? else: ?>
@@ -216,8 +234,9 @@
 				<div class="bt_hint">
 					<span><?=bt::w('bt:Suggested plan')?>: <b><?=$h($bt[2])?></b></span>
 					<span><?=bt::w('bt:Suggested grammovka')?>: <b><?=$h(bt::w('bt:'.$bt[3]))?></b></span>
-					<? if ($pg): ?><span><a href="/clients/gift.php"><?=$h(str_replace('{n}', $pg, bt::w('bt:Suggested gift')))?></a></span><? endif ?>
-					<small><?=bt::w('bt:hint_note')?></small>
+					<? if ($pgf): ?><span><a href="/clients/gift.php"><?=$h(str_replace('{n}', $pgf, bt::w('bt:Suggested gift')))?></a></span><? endif ?>
+					<? if (bt::preset($bid)['cashback']): ?><span><a href="/clients/cashback.php"><?=$h(bt::w('bt:Suggested cashback'))?></a></span><? endif ?>
+					<small><?=bt::w('bt:hint_note2')?></small>
 				</div>
 			</div>
 			<? endforeach ?>
@@ -239,6 +258,7 @@
 					<div><span><?=$w('cs:Company name')?></span><b><?=$h($c['name'] ?: '—')?></b></div>
 					<? if ($has('city')): ?><div><span><?=$w('cs:City')?></span><b><?=$h(mb_convert_case((string)$c['city'], MB_CASE_TITLE, 'UTF-8') ?: '—')?></b></div><? endif ?>
 					<? if ($has('code')): ?><div><span><?=$w('cs:Code')?></span><b><?=$h(ltrim((string)$c['code'], '#') ?: '—')?></b></div><? endif ?>
+					<? if ($bt_on): ?><div><span><?=bt::w('bt:Business type')?></span><? if ($bt_t): ?><a class="bt_main" href="#c_biz"><?=bt::types()[$bt_t][1]?> <?=$h(bt::name($bt_t))?> <i class="far fa-angle-right"></i></a><? else: ?><b class="bt_none"><?=bt::w('bt:Not set')?> <a class="cl_btn bt_pick" href="#c_biz"><?=bt::w('bt:Choose type')?></a></b><? endif ?></div><? endif ?>
 				</div>
 				<div class="cl_small"><?=$w('cs:info_note')?></div>
 			</div>
@@ -250,17 +270,18 @@
 		<?=$form('types')?>
 			<div class="cl_box_h"><div><i class="fal fa-list-ul"></i> <?=$w('cs:Order types')?></div></div>
 			<div class="lc_body cmp_types">
-				<? foreach ($types as $tid => $t): if (!$has($t[0])) continue; ?>
-					<?=$swh($t[0], (int)$c[$t[0]], '<i class="far '.$t[2].' cmp_ti"></i>'.$w($t[1]), '', 't'.$tid)?>
+				<? foreach ($types as $tid => $t): if (!$has($t[0])) continue; $tu = $ot_use($tid);
+					$tl = '<i class="far '.$t[2].' cmp_ti"></i>'.$h($ot_name($tid, $t[1])).($tu && !empty($ot[$tid]['fit']) ? ' <span class="bt_fit">'.bt::w('bt:Fits type').'</span>' : ''); ?>
+					<?=$swh($t[0], (int)$c[$t[0]], $tl, $tu ? '' : bt::w('bt:Not for type'), 't'.$tid, !$tu)?>
 				<? endforeach ?>
 				<? if ($has('type_def')): // кассадағыдай: стандарт түр өшік болса — бірінші қосулысы
-					$tdc = (int)$c['type_def']; $t_on = []; foreach ($types as $tid => $t) if ($has($t[0]) && (int)$c[$t[0]]) $t_on[] = $tid;
+					$tdc = (int)$c['type_def']; $t_on = []; foreach ($types as $tid => $t) if ($has($t[0]) && (int)$c[$t[0]] && $ot_use($tid)) $t_on[] = $tid;
 					if (!in_array($tdc, $t_on) && $t_on) $tdc = $t_on[0]; ?>
 				<div class="lc_row">
 					<label class="cl_lbl"><?=$w('cs:Default type')?></label>
 					<select name="type_def" class="cl_inp cmp_inp cmp_tdef">
-						<? foreach ($types as $tid => $t): if (!$has($t[0])) continue; ?>
-							<option value="<?=$tid?>"<?=($tdc == $tid ? ' selected' : '')?><?=(!(int)$c[$t[0]] ? ' disabled' : '')?>><?=$w($t[1])?></option>
+						<? foreach ($types as $tid => $t): if (!$has($t[0]) || !$ot_use($tid)) continue; ?>
+							<option value="<?=$tid?>"<?=($tdc == $tid ? ' selected' : '')?><?=(!(int)$c[$t[0]] ? ' disabled' : '')?>><?=$h($ot_name($tid, $t[1]))?></option>
 						<? endforeach ?>
 					</select>
 					<div class="cl_small"><?=$w('cs:types_note')?></div>
@@ -294,7 +315,7 @@
 					<div class="cl_small"><?=$w('cs:red_note')?></div>
 				</div>
 				<? endif ?>
-				<? if ($has('multi_cart')): $mc = (int)$c['multi_cart']; ?>
+				<? if ($has('multi_cart') && ($pg['multi_cart'] || (int)$c['multi_cart'])): $mc = (int)$c['multi_cart']; // бұл түрде жоқ болса тек қосулы тұрғанда көрінеді ?>
 				<div class="lc_tg cmp_sub<?=($mc ? '' : ' lc_off')?>">
 					<?=$swh('multi_cart', $mc, $w('cs:Multi cart'), $w('cs:multi_cart_note'))?>
 					<? if ($has('multi_cart_max')): ?>
@@ -322,6 +343,7 @@
 		<?=$form('xpay')?>
 			<div class="cl_box_h"><div><i class="fal fa-credit-card"></i> Kaspi</div><a class="cmp_lnk" href="/kaspi/"><?=t::w('xp:Payments', 'Онлайн төлемдер')?> <i class="far fa-angle-right"></i></a></div>
 			<div class="lc_body">
+				<? if ($pg['prepay']): ?><div class="bt_tip"><i class="fal fa-lightbulb"></i><span><?=$h(bt::w('bt:prepay_hint').($bt_t == 10 ? ' '.bt::w('bt:prepay_hint catering') : ''))?></span></div><? endif ?>
 				<?=$swh('allow_prepay', (int)$xp['allow_prepay'], t::w('xp:Prepay', 'Предоплата'), t::w('xp:Prepay note', 'Клиент төмендегі соманы төлейді, қалғанын алғанда. Тек жеткізу мен өзі алып кетуге.'))?>
 				<div class="lc_row">
 					<label class="cl_lbl"><?=t::w('xp:Prepay sum', 'Предоплата сомасы')?></label>
@@ -335,13 +357,14 @@
 		<? else: ?>
 		<div class="cl_box lc_set cmp_box">
 			<div class="cl_box_h"><div><i class="fal fa-credit-card"></i> Kaspi</div></div>
-			<div class="lc_body"><div class="cl_small"><?=t::w('xp:Not connected', 'Мәзірден Kaspi арқылы онлайн төлем әлі қосылмаған. Қосу үшін бізге жазыңыз.')?></div></div>
+			<div class="lc_body"><? if ($pg['prepay']): ?><div class="bt_tip"><i class="fal fa-lightbulb"></i><span><?=$h(bt::w('bt:prepay_hint').($bt_t == 10 ? ' '.bt::w('bt:prepay_hint catering') : ''))?></span></div><? endif ?><div class="cl_small"><?=t::w('xp:Not connected', 'Мәзірден Kaspi арқылы онлайн төлем әлі қосылмаған. Қосу үшін бізге жазыңыз.')?></div></div>
 		</div>
 		<? endif ?>
 	</div>
 
 	</section>
 
+	<? if ($pg['delivery']): // жеткізу жоқ түрлерде (Экспресс, Фудкорт) таб жасырын ?>
 	<section class="cmp_tab" data-tab="c_dlv">
 	<div class="cmp_h2" id="c_dlv"><i class="fal fa-car"></i> <?=$w('cs:Delivery')?></div>
 	<div class="cmp_grid">
@@ -366,6 +389,7 @@
 	</div>
 
 	</section>
+	<? endif ?>
 
 	<section class="cmp_tab" data-tab="c_tg">
 	<div class="cmp_h2" id="c_tg"><i class="fal fa-bell"></i> <?=t::w('xp:cat Notify', 'Хабарламалар')?></div>
@@ -455,12 +479,12 @@
 	<div class="cmp_h2" id="c_other"><i class="fal fa-sliders-h"></i> <?=$w('cs:Other settings')?></div>
 	<div class="cmp_links">
 		<a href="/team/"><i class="fal fa-user-headset"></i><span><?=$w('cs:Staff')?></span><i class="far fa-angle-right"></i></a>
-		<a href="/delivery/"><i class="fal fa-map-marked-alt"></i><span><?=$w('cs:Delivery zones')?></span><i class="far fa-angle-right"></i></a>
+		<? if ($pg['delivery']): ?><a href="/delivery/"><i class="fal fa-map-marked-alt"></i><span><?=$w('cs:Delivery zones')?></span><i class="far fa-angle-right"></i></a><? endif ?>
 		<a href="/clients/cashback.php"><i class="fal fa-coins"></i><span><?=$w('cs:Cashback')?></span><i class="far fa-angle-right"></i></a>
 		<a href="/clients/gift.php"><i class="fal fa-gift"></i><span><?=$w('cs:Gift')?></span><i class="far fa-angle-right"></i></a>
 		<a href="/promo/"><i class="fal fa-tags"></i><span><?=$w('cs:Promotions')?></span><i class="far fa-angle-right"></i></a>
 		<a href="/receipt/"><i class="fal fa-print"></i><span><?=$w('cs:Receipt')?></span><i class="far fa-angle-right"></i></a>
-		<a href="/qr/"><i class="fal fa-qrcode"></i><span><?=$w('cs:QR menu')?></span><i class="far fa-angle-right"></i></a>
+		<? if ($pg['qr']): ?><a href="/qr/"><i class="fal fa-qrcode"></i><span><?=$w('cs:QR menu')?></span><i class="far fa-angle-right"></i></a><? endif ?>
 		<a href="/kaspi/"><i class="fal fa-credit-card"></i><span><?=t::w('xp:Payments', 'Онлайн төлемдер')?></span><i class="far fa-angle-right"></i></a>
 	</div>
 	</section>
