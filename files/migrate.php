@@ -1,38 +1,66 @@
 <? include "../config/core.php";
 	include "../config/cfile.php";
 
-	// Хостингтегі тағам фотоларын (assets/uploads/products/) Google Drive-қа көшіру.
-	// Әр басқанда 5 фото: Drive-қа жүктейді, «сілтемесі барлар көреді» қылады, product.img-ге Drive сілтемесін жазады.
-	// Бұрынғы атауы company_file.path-та қалады (қажет болса қайтаруға). Хостингтегі файл әзірге өшірілмейді.
+	// Тағам мен санат фотоларын компанияның Google Drive папкасына көшіру. Екі түрі көшіріледі:
+	//  - хостингтегі файл (assets/uploads/products/ не catalog/);
+	//  - басқа Drive-тағы ашық сурет (lh3.googleusercontent.com/d/<id>), мысалы басқа жүйеден импортталған мәзір.
+	// Әр басқанда 5 фото: Drive-қа жүктейді, «сілтемесі барлар көреді» қылады, img-ге жаңа Drive сілтемесін жазады.
+	// Бұрынғы мәні company_file.path-та қалады (қажет болса қайтаруға). Хостингтегі файл әзірге өшірілмейді.
 	if (!$user_id) { header('location: /'); exit; }
 	if (@$user_right['positions_id'] == 3) { header('location: /kassa/'); exit; }
 	$cmp = (int)$company;
-	$dir = __DIR__.'/../assets/uploads/products/';
+	cfile::install();
+	$lh3 = 'https://lh3.googleusercontent.com/d/';
+	$dirs = ['product' => __DIR__.'/../assets/uploads/products/', 'product_catalog' => __DIR__.'/../assets/uploads/catalog/'];
 
-	$left = function () use ($cmp) {
-		$q = db::query("select count(*) c from product where company_id = '$cmp' and img is not null and img <> '' and img not like 'http%'");
-		return $q ? (int)mysqli_fetch_assoc($q)['c'] : 0;
+	// Көшірілмегені: хостингтегі файл не осы компанияның Drive-ында жоқ lh3 сілтеме
+	$pending = function ($t) use ($cmp, $lh3) {
+		return "company_id = '$cmp' and img is not null and img <> '' and (img not like 'http%'
+			or (img like '$lh3%' and not exists (select 1 from company_file f where f.company_id = '$cmp' and f.drive_id = substring_index(substring(img, ".(strlen($lh3) + 1)."), '=', 1))))";
 	};
+	$left = function () use ($pending) {
+		$n = 0;
+		foreach (['product', 'product_catalog'] as $t) { $q = db::query("select count(*) c from $t where ".$pending($t)); $n += $q ? (int)mysqli_fetch_assoc($q)['c'] : 0; }
+		return $n;
+	};
+	// Суреттің байттары: хостингтен не сілтемеден (lh3 — түпнұсқа өлшемде)
+	$fetch = function ($img, $dir) use ($lh3) {
+		if (strpos($img, $lh3) === 0) {
+			$ch = curl_init($lh3.mg_drive_id($img, $lh3).'=s0');
+			curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => 1, CURLOPT_FOLLOWLOCATION => 1, CURLOPT_TIMEOUT => 60]);
+			$b = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); $mime = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+			curl_close($ch);
+			if ($code != 200 || !$b || strpos($mime, 'image/') !== 0) return [null, null, 'сурет ашылмады ('.$code.')'];
+			return [$b, $mime, ''];
+		}
+		$path = $dir.basename($img);
+		if (!is_file($path)) return [null, null, 'хостингте файл жоқ'];
+		$info = @getimagesize($path);
+		return [file_get_contents($path), $info['mime'] ?? 'image/jpeg', ''];
+	};
+	function mg_drive_id($img, $lh3) { return explode('=', substr($img, strlen($lh3)))[0]; }
 
 	if (isset($_GET['run'])) {
 		header('Content-Type: application/json; charset=utf-8');
 		if (!cfile::drive_on()) exit(json_encode(['ok' => 0, 'msg' => 'Google Drive қосылмаған'], JSON_UNESCAPED_UNICODE));
 		@set_time_limit(300);
-		$skip = array_filter(array_map('intval', explode(',', (string)@$_POST['skip'])));
+		$skip = array_filter(explode(',', (string)@$_POST['skip']), fn($s) => preg_match('/^[pc]\d+$/', $s));
 		$done = []; $fail = [];
-		$q = db::query("select id, name_kz, img from product where company_id = '$cmp' and img is not null and img <> '' and img not like 'http%'".($skip ? " and id not in (".implode(',', $skip).")" : '')." order by id limit 5");
-		while ($q && $p = mysqli_fetch_assoc($q)) {
-			$pid = (int)$p['id']; $img = basename($p['img']); $path = $dir.$img;
-			if (!is_file($path)) { $fail[] = ['id' => $pid, 'n' => $p['name_kz'], 'msg' => 'хостингте файл жоқ']; continue; }
-			$bytes = file_get_contents($path);
-			$info = @getimagesize($path);
-			$mime = $info['mime'] ?? 'image/jpeg';
-			$f = cfile::put($bytes, $img, $mime, 'product', $cmp, $pid, $user_id, $p['img']);
-			if (!$f || !cfile::make_public($f['drive_id'])) { $fail[] = ['id' => $pid, 'n' => $p['name_kz'], 'msg' => cfile::$err ?: 'Drive қатесі']; continue; }
-			$u = mysqli_real_escape_string(db::$connect, cfile::img_url($f['drive_id']));
-			$old = mysqli_real_escape_string(db::$connect, $p['img']);
-			db::query("update product set img = '$u', upd_dt = NOW() where id = '$pid' and company_id = '$cmp' and img = '$old'");
-			$done[] = ['id' => $pid, 'n' => $p['name_kz'], 'url' => cfile::img_url($f['drive_id'], 200)];
+		foreach (['product' => 'p', 'product_catalog' => 'c'] as $t => $pre) {
+			$sk = array_map(fn($s) => (int)substr($s, 1), array_filter($skip, fn($s) => $s[0] === $pre));
+			$q = db::query("select id, name_kz, img from $t where ".$pending($t).($sk ? " and id not in (".implode(',', $sk).")" : '')." order by id limit ".max(0, 5 - count($done) - count($fail)));
+			while ($q && $p = mysqli_fetch_assoc($q)) {
+				$pid = (int)$p['id']; $key = $pre.$pid;
+				[$bytes, $mime, $err] = $fetch($p['img'], $dirs[$t]);
+				if (!$bytes) { $fail[] = ['id' => $key, 'n' => $p['name_kz'], 'msg' => $err]; continue; }
+				$name = strpos($p['img'], $lh3) === 0 ? $key.'.'.(['image/png' => 'png', 'image/webp' => 'webp'][$mime] ?? 'jpg') : basename($p['img']);
+				$f = cfile::put($bytes, $name, $mime, 'product', $cmp, $t === 'product' ? $pid : 0, $user_id, $p['img']);
+				if (!$f || !cfile::make_public($f['drive_id'])) { $fail[] = ['id' => $key, 'n' => $p['name_kz'], 'msg' => cfile::$err ?: 'Drive қатесі']; continue; }
+				$u = mysqli_real_escape_string(db::$connect, cfile::img_url($f['drive_id']));
+				$old = mysqli_real_escape_string(db::$connect, $p['img']);
+				db::query("update $t set img = '$u'".($t === 'product' ? ", upd_dt = NOW()" : '')." where id = '$pid' and company_id = '$cmp' and img = '$old'");
+				$done[] = ['id' => $key, 'n' => $p['name_kz'], 'url' => cfile::img_url($f['drive_id'], 200)];
+			}
 		}
 		exit(json_encode(['ok' => 1, 'done' => $done, 'fail' => $fail, 'left' => $left()], JSON_UNESCAPED_UNICODE));
 	}
@@ -50,7 +78,7 @@
 		<? if (!cfile::drive_on()): ?>
 			<p>Алдымен Google Drive-ты қосыңыз: <a href="/files/drive.php">/files/drive.php</a></p>
 		<? else: ?>
-			<p>Хостингте тұрған фото: <b class="mg_left"><?=$n?></b>. Олар «Berik POS / Меню фотолары / <?=htmlspecialchars(cfile::cmp_label($cmp))?>» папкасына көшеді, касса мен админ суретті Drive-тан ашатын болады.</p>
+			<p>Drive-қа көшірілмеген фото (тағам мен санат): <b class="mg_left"><?=$n?></b>. Олар «Berik POS / Меню фотолары / <?=htmlspecialchars(cfile::cmp_label($cmp))?>» папкасына көшеді, касса мен админ суретті Drive-тан ашатын болады.</p>
 			<? if ($n): ?><div class="wb_btn wb_btn_green mg_go"><i class="fal fa-cloud-upload"></i> Көшіруді бастау</div><? endif ?>
 			<div class="mg_log"></div>
 		<? endif ?>
