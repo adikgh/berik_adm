@@ -174,7 +174,7 @@
 				<label class="qr_sw qr_sw_s"><input type="checkbox" name="search" value="1" <?=($look['search'] ? 'checked' : '')?>><span></span><b>Мәзірден іздеу</b></label>
 				<label class="qr_sw qr_sw_s"><input type="checkbox" name="card" value="1" <?=($look['card'] ? 'checked' : '')?>><span></span><b>Тағамды басқанда карточкасы ашылады</b> <i class="cl_small">(өшірулі болса, бірден себетке қосылады)</i></label>
 				<label class="qr_sw qr_sw_s"><input type="checkbox" name="upsell" value="1" <?=($look['upsell'] ? 'checked' : '')?>><span></span><b>«Тағы қосасыз ба?» ұсынысы</b></label>
-				<label class="qr_sw qr_sw_s"><input type="checkbox" name="start" value="1" <?=($look['start'] ? 'checked' : '')?>><span></span><b>Басында санаттардың фото-торы</b> <i class="cl_small">(санатты басса, тағамдары осы шаблонмен ашылады)</i></label>
+				<label class="qr_sw qr_sw_s"><input type="checkbox" name="start" value="1" <?=($look['start'] ? 'checked' : '')?>><span></span><b>Каталог: басында санаттардың фото-торы</b> <i class="cl_small">(тек қарау мәзірі: себет пен тапсырыс жоқ, тағам карточкасы фото, атау, баға)</i></label>
 			</div>
 			<div class="qr_up">
 				<div class="qr_up_h"><i class="fas fa-star"></i> <span>QR мәзірде тек ★ белгіленген тағамдар көрінеді. Оларды <a href="/products/">Мәзір бетінде</a> (жеке тағам) не <a href="/products/catalog/">Каталогта</a> (бүкіл санат) белгілейсіз. Олар «Тағы қосасыз ба?» ұсынысына да шығады.</span></div>
