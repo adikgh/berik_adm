@@ -46,6 +46,9 @@
 
 	// Мәзір көрінісі (company_menu.look, JSON)
 	$look_col = $has && mysqli_num_rows(db::query("SHOW COLUMNS FROM company_menu LIKE 'look'")) > 0;
+	// Шаблондар тізімі мен бизнес түрі (company.biz_type, NULL = түр таңдалмаған)
+	include_once "../config/menu_tpls.php";
+	$biz = fun::has_col('company', 'biz_type') ? (int)@mysqli_fetch_row(db::query("select biz_type from company where id = '$cmp'"))[0] : 0;
 	$look = ['tpl' => 0, 'accent' => '#0ea768', 'layout' => 'list', 'photos' => 1, 'search' => 1, 'card' => 1, 'upsell' => 1, 'start' => 0];
 	if (!empty($m['look']) && is_array($lj = json_decode((string)$m['look'], true))) $look = array_merge($look, array_intersect_key($lj, $look));
 	// Ұсынылатын тағамдар енді Мәзір бетінде ★-пен (product.recommend, product_catalog.recommend)
@@ -154,12 +157,32 @@
 		<? if (!$look_col): ?>
 			<div class="cl_small">Бұл баптау үшін базаға <b>berik_004_menu_look.sql</b> іске қосу керек.</div>
 		<? else: ?>
-		<div class="qr_tpl">
-			<? foreach ([0 => 'Негізгі'] + array_combine(range(1, 17), array_map(fn($n) => 'Шаблон-'.$n, range(1, 17))) as $k => $v): ?>
-				<label class="qr_tpl_i qr_tpl_<?=$k?>"><input type="radio" name="tpl" value="<?=$k?>" <?=((int)$look['tpl'] === $k ? 'checked' : '')?>>
-					<span class="qr_tpl_p" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b><?=$v?></b></label>
-			<? endforeach ?>
-		</div>
+		<?
+			// Шаблондар бизнес түріне қарай: Арнайы (тек осы компанияға), Стандарт 10, Вип 5, қалғаны «Басқа шаблондар» ішінде
+			$tg = mtpl_for($biz, $slug);
+			$ta = mtpl_all();
+			$tcur = mtpl_valid($look['tpl'], $slug);
+			$tpl_i = function ($k) use ($ta, $tcur) {
+				$t = $ta[$k];
+				return '<label class="qr_tpl_i qr_tpl_'.$k.'"><input type="radio" name="tpl" value="'.$k.'"'.($tcur === $k ? ' checked' : '').'>'
+					.'<span class="qr_tpl_p" aria-hidden="true"><i></i><i></i><i></i><i></i>'.($t[1] === 'vip' ? '<em>VIP</em>' : '').'</span>'
+					.'<b>'.htmlspecialchars($t[0]).'</b><small>№'.$k.'</small></label>';
+			};
+			$bname = mtpl_type_name($biz);
+		?>
+		<? if ($tg['own']): ?>
+			<div class="qr_tpl_h"><b>Арнайы</b><span class="cl_small">Тек сіздің компанияға жасалған</span></div>
+			<div class="qr_tpl"><? foreach ($tg['own'] as $k) echo $tpl_i($k); ?></div>
+		<? endif ?>
+		<div class="qr_tpl_h"><b>Стандарт</b><span class="cl_small"><?=($bname !== '' ? htmlspecialchars($bname).' үшін' : 'Бизнес түрін <a href="/company/">Компания баптауларында</a> таңдасаңыз, соған сай шаблондар бірінші шығады')?></span></div>
+		<div class="qr_tpl"><? foreach ($tg['std'] as $k) echo $tpl_i($k); ?></div>
+		<div class="qr_tpl_h"><b>Вип</b><span class="cl_small"><?=($bname !== '' ? htmlspecialchars($bname).' үшін мұқият жасалған' : 'Мұқият жасалған премиум шаблондар')?></span></div>
+		<div class="qr_tpl"><? foreach ($tg['vip'] as $k) echo $tpl_i($k); ?></div>
+		<? if ($tg['rest']): ?>
+			<details class="qr_tpl_more"<?=(in_array($tcur, $tg['rest'], true) ? ' open' : '')?>><summary>Басқа шаблондар (<?=count($tg['rest'])?>)</summary>
+				<div class="qr_tpl"><? foreach ($tg['rest'] as $k) echo $tpl_i($k); ?></div>
+			</details>
+		<? endif ?>
 		<div class="qr_look_g">
 			<div class="qr_look_c">
 				<div class="qr_row qr_row2">

@@ -69,8 +69,10 @@
 	// Мәзір көрінісі: company_menu.look (JSON)
 	if (isset($_GET['look'])) {
 		if (!mysqli_num_rows(db::query("SHOW COLUMNS FROM company_menu LIKE 'look'"))) out(false, 'Базаға berik_004_menu_look.sql іске қосу керек');
+		include_once "../config/menu_tpls.php";
+		include_once "../config/company_slug.php";
 		$look = [
-			'tpl' => (int)@$_POST['tpl'] >= 1 && (int)@$_POST['tpl'] <= 17 ? (int)$_POST['tpl'] : 0, // 1..17 = Шаблон-N
+			'tpl' => mtpl_valid(@$_POST['tpl'], slug_of($cmp)), // config/menu_tpls.php: жоқ не басқа компанияның арнайы шаблоны => 0
 			'accent' => preg_match('/^#[0-9a-f]{6}$/i', (string)@$_POST['accent']) ? strtolower($_POST['accent']) : '#0ea768',
 			'layout' => in_array(@$_POST['layout'], ['list', 'grid'], true) ? $_POST['layout'] : 'list',
 			'photos' => (int)!empty($_POST['photos']),
