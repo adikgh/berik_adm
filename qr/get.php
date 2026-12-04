@@ -77,6 +77,7 @@
 			'search' => (int)!empty($_POST['search']),
 			'card' => (int)!empty($_POST['card']),
 			'upsell' => (int)!empty($_POST['upsell']),
+			'start' => (int)!empty($_POST['start']), // басында санаттардың фото-торы
 		];
 		$j = json_encode($look);
 		$st = mysqli_prepare(db::$connect, "insert into company_menu (company_id, look, upd_dt) values (?, ?, now()) on duplicate key update look = values(look), upd_dt = now()");
