@@ -137,7 +137,7 @@
 						<div class="form_im">
 							<div class="form_span">Точка:</div>
 							<div class="tm_chips tm_in_branch">
-								<div class="tm_chip" data-val="0">Барлығы</div>
+								<div class="tm_chip" data-val="0">Барлық точка</div>
 								<? foreach ($branches as $bid => $b): ?>
 									<div class="tm_chip" data-val="<?=$bid?>"><?=htmlspecialchars($b['name'])?></div>
 								<? endforeach ?>

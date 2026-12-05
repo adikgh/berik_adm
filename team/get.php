@@ -55,6 +55,8 @@
 		if (strlen($phone) < 10) { echo 'phone'; exit(); }
 		if ($pos < 2 || !mysqli_num_rows(db::query("select id from company_staff_positions where id = '$pos'"))) { echo 'pos'; exit(); }
 		if ($code != '' && strlen($code) != 4) { echo 'code'; exit(); }
+		// точка тек өз компаниясынікі болсын, әйтпесе NULL (барлық точка)
+		if ($branch_id && !mysqli_num_rows(db::query("select id from company_branch where id = '$branch_id' and company_id = '$company'"))) $branch_id = 0;
 		$br = $branch_id ? "'$branch_id'" : "NULL";
 		$set_code = $code != '' ? ", `code` = '$code'" : "";
 		$set_pass = $pass != '' ? ", `password` = '".pass_sql(@$_POST['pass'])."'" : "";
