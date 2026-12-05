@@ -202,6 +202,10 @@
 									</a>
 								<? else: ?>
 								<? if (@$user_right['positions_id'] != 3): // Компания баптаулары: company/index.php ?>
+									<a class="menu_ci" href="/start/"><? // «Жұмысты бастау»: виджет X-пен жабылса осы жерден ашылады ?>
+										<div class="menu_cin"><i class="fal fa-rocket"></i></div>
+										<div class="menu_cih"><?=t::w('Get started', 'Жұмысты бастау')?></div>
+									</a>
 									<a class="menu_ci" href="/company/">
 										<div class="menu_cin"><i class="fal fa-cog"></i></div>
 										<div class="menu_cih"><?=t::w('Company settings', 'Компания баптаулары')?></div>

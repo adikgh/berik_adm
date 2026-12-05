@@ -17,7 +17,9 @@
 					<div class="ob_t"><?=$ob_h(onboard::w('ob:Get started'))?></div>
 					<div class="ob_sub"><?=$ob_h(str_replace(['{n}', '{m}'], [$ob_n, $ob_m], onboard::w('ob:Done {n} of {m}')))?></div>
 				</div>
+				<span class="ob_cnt"><?=$ob_n?>/<?=$ob_m?></span>
 				<i class="far fa-angle-down ob_ar" title="<?=$ob_h(onboard::w('ob:Collapse'))?>"></i>
+				<button type="button" class="ob_x" title="<?=$ob_h(onboard::w('ob:Hide'))?>" aria-label="<?=$ob_h(onboard::w('ob:Hide'))?>"><i class="far fa-times"></i></button>
 			</div>
 			<div class="ob_bar"><i style="width: <?=round($ob_n / $ob_m * 100)?>%"></i></div>
 			<div class="ob_bd">

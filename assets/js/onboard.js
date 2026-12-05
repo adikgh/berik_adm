@@ -6,9 +6,9 @@
 	var w = document.getElementById('ob_w');
 	if (w) {
 		var cmp = w.getAttribute('data-cmp'), key = 'ob_col_' + cmp, hd = w.querySelector('.ob_hd');
-		// жию күйі сақталады; алғаш телефонда жиылып тұрады
+		// жию күйі сақталады; алғаш кішкене түйме болып тұрады (контентті жаппасын)
 		var col = ls(key);
-		if (col === '1' || (col === null && window.innerWidth <= 768)) w.classList.add('ob_col');
+		if (col !== '0') w.classList.add('ob_col');
 		hd.setAttribute('aria-expanded', w.classList.contains('ob_col') ? 'false' : 'true');
 		w.hidden = false;
 		function toggle() {
@@ -18,8 +18,12 @@
 		}
 		hd.addEventListener('click', toggle);
 		hd.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle() } });
+		// X және «Жасыру»: виджет барлық бетте жасырылады; қайта ашу — Аккаунт мәзірі ▸ «Жұмысты бастау» (/start/)
+		function hideW(e) { if (e) { e.preventDefault(); e.stopPropagation() } setCookie('ob_hide_' + cmp, '1'); w.remove() }
+		var x = w.querySelector('.ob_x');
+		if (x) { x.addEventListener('click', hideW); x.addEventListener('keydown', function (e) { e.stopPropagation() }) }
 		var hide = w.querySelector('.ob_hide');
-		if (hide) hide.addEventListener('click', function () { setCookie('ob_hide_' + cmp, '1'); w.remove() });
+		if (hide) hide.addEventListener('click', hideW);
 	}
 
 	// /start/: «Әр бетте көрсету» ауыстырғышы
