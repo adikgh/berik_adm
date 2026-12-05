@@ -580,8 +580,4 @@
 	bottom: -50px;
 }
 .uc_ui:last-child .uc_uibs_act .uc_uibs, .uc_ui:nth-last-child(2) .uc_uibs_act .uc_uibs{bottom:0}/* Точкалар блогы: үлес тапсырыс санымен (сызық), сома үлесі қосымша */
-.op_pc{ display: flex; flex-direction: column; gap: 3px; }
-.op_pc small{ font-size: 11px; color: #8a918d; }
-.op_bar{ display: block; height: 4px; width: 100%; max-width: 90px; background: #edf0ee; border-radius: 4px; overflow: hidden; }
-.op_bar i{ display: block; height: 100%; background: #0EA768; border-radius: 4px; }
 .op_br_act{ background: #eef8f2; }

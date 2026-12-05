@@ -98,7 +98,7 @@
                     </div>
                 </div>
                 <div class="uc_uc">
-                    <? $bn = 0; foreach ($br_sale as $bid => $b): $bn++; $pc = $bs_cnt ? round($b['cnt'] * 100 / $bs_cnt) : 0; $ps = $bs_total ? round($b['total'] * 100 / $bs_total) : 0; ?>
+                    <? $bn = 0; foreach ($br_sale as $bid => $b): $bn++; $pc = $bs_cnt ? round($b['cnt'] * 100 / $bs_cnt) : 0; ?>
                         <div class="uc_ui<?=($f_branch == $bid ? ' op_br_act' : '')?>">
                             <div class="uc_uil">
                                 <div class="uc_ui_number"><?=$bn?></div>
@@ -106,7 +106,7 @@
                                 <div class="uc_uin_other"><b><?=$b['cnt']?></b> <?=t::w('op:orders short', 'тапсырыс')?></div>
                                 <div class="uc_uin_other"><b><?=$b['qn']?></b> шт</div>
                                 <div class="uc_uin_other fr_price"><?=$b['total']?></div>
-                                <div class="uc_uin_other op_pc"><b><?=$pc?>%</b><small title="<?=t::h('op:sum share', 'Сомадағы үлесі')?>"><?=$ps?>% ₸</small><span class="op_bar"><i style="width:<?=$pc?>%"></i></span></div>
+                                <div class="uc_uin_other"><?=$pc?>%</div>
                             </div>
                         </div>
                     <? endforeach ?>
