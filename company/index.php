@@ -105,6 +105,14 @@
 			} elseif ($sec == 'branches') {
 				// 2026-12-05: точка бойынша бөлек мәзір, ортақ шығынды бөлу (ОПиУ)
 				if ($has('branch_menu')) $set[] = "branch_menu = '".$sw('branch_menu')."'";
+				// Тапсырыс нөмірлеу: 0 точка бойынша бөлек (белгісі company_branch.code), 1 ортақ нөмір
+				if ($has('order_num_mode') && isset($_POST['order_num_mode'])) {
+					$onm = (int)$_POST['order_num_mode']; $set[] = "order_num_mode = '".(in_array($onm, [0, 1], true) ? $onm : 0)."'";
+					if ($onm == 0 && $bhas('code')) foreach ((array)@$_POST['br_code'] as $bid => $v) {
+						$v = mb_substr(preg_replace('/[^\p{L}\p{N}\-]/u', '', (string)$v), 0, 5);
+						db::query("update company_branch set code = ".($v === '' ? 'NULL' : "'".$e($v)."'")." where id = '".(int)$bid."' and company_id = '$cmp'");
+					}
+				}
 				if ($has('cost_split')) { $cs = (string)@$_POST['cost_split']; $set[] = "cost_split = '".(in_array($cs, ['orders', 'sales', 'fixed'], true) ? $cs : 'orders')."'"; }
 				if ($bhas('cost_share')) foreach ((array)@$_POST['cost_share'] as $bid => $v) {
 					$bid = (int)$bid; $v = trim(str_replace(',', '.', (string)$v));
@@ -367,11 +375,33 @@
 
 		<? // 3б. Точкалар: бөлек мәзір және ортақ шығынды бөлу (2+ точка не бұрыннан қосулы болса)
 		$br_all = []; $bq = db::query("select * from company_branch where company_id = '$cmp' order by number, id"); while ($bq && $bx = mysqli_fetch_assoc($bq)) $br_all[] = $bx;
-		if ($has('branch_menu') && (count($br_all) > 1 || (int)$c['branch_menu'])): $csp = $has('cost_split') ? (string)$c['cost_split'] : 'orders'; ?>
+		if (($has('branch_menu') || $has('order_num_mode')) && (count($br_all) > 1 || (int)@$c['branch_menu'])): $csp = $has('cost_split') ? (string)$c['cost_split'] : 'orders'; ?>
 		<?=$form('branches')?>
 			<div class="cl_box_h"><div><i class="fal fa-store"></i> <?=t::w('br:Branches', 'Точкалар')?></div><a class="cmp_lnk" href="/opiu/"><?=t::w('br:P&L', 'ОПиУ')?> <i class="far fa-angle-right"></i></a></div>
 			<div class="lc_body">
-				<?=$swh('branch_menu', (int)$c['branch_menu'], t::w('br:Separate menu', 'Точка бойынша бөлек мәзір'), t::w('br:separate_menu_note', 'Әр точканың өз тағамы мен бағасы. Кассада оператордың точкасының мәзірі шығады; точкасы жоқ адам кассаның үстінен точка таңдайды.'))?>
+				<? if ($has('order_num_mode') && count($br_all) > 1): $onm = (int)$c['order_num_mode']; ?>
+				<div class="lc_row">
+					<label class="cl_lbl"><?=t::w('on:Numbering', 'Тапсырыс нөмірі')?></label>
+					<select name="order_num_mode" class="cl_inp cmp_inp" onchange="var f=this.form.querySelector('.on_mark');if(f)f.hidden=this.value!='0'">
+						<? foreach ([0 => t::w('on:Separate', 'Точка бойынша бөлек'), 1 => t::w('on:Shared', 'Ортақ нөмір')] as $k => $n): ?>
+						<option value="<?=$k?>"<?=($onm == $k ? ' selected' : '')?>><?=$h($n)?></option>
+						<? endforeach ?>
+					</select>
+					<div class="cl_small"><?=t::w('on:note', 'Бөлек — әр точка 1-ден бастайды (бөлек ғимарат), белгісі толтырылса нөмір алдында шығады (Y-1, V-1). Ортақ — барлық точка бір ретпен (бір ас үй), белгісіз. Нөмір күнде 06:00-де 1-ден басталады.')?></div>
+				</div>
+				<? if ($bhas('code')): ?>
+				<div class="on_mark"<?=($onm != 0 ? ' hidden' : '')?>>
+					<? foreach ($br_all as $bx): ?>
+					<div class="lc_row">
+						<label class="cl_lbl"><?=$h($bx['name'])?> · <?=t::w('on:Mark', 'Белгі')?></label>
+						<input type="text" name="br_code[<?=(int)$bx['id']?>]" class="cl_inp cmp_inp" maxlength="5" placeholder="Y-" value="<?=$h((string)$bx['code'])?>">
+					</div>
+					<? endforeach ?>
+					<div class="cl_small"><?=t::w('on:mark_note', 'Мысалы Y- не V-. Бос қалса, белгісіз. Ең көбі 5 таңба: әріп, сан, сызықша.')?></div>
+				</div>
+				<? endif ?>
+				<? endif ?>
+				<? if ($has('branch_menu')): ?><?=$swh('branch_menu', (int)$c['branch_menu'], t::w('br:Separate menu', 'Точка бойынша бөлек мәзір'), t::w('br:separate_menu_note', 'Әр точканың өз тағамы мен бағасы. Кассада оператордың точкасының мәзірі шығады; точкасы жоқ адам кассаның үстінен точка таңдайды.'))?><? endif ?>
 				<? if ($has('cost_split')): ?>
 				<div class="lc_row">
 					<label class="cl_lbl"><?=t::w('br:Cost split', 'Ортақ шығынды бөлу (аренда, коммуналка, жалақы)')?></label>

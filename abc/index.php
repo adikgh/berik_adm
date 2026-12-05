@@ -108,7 +108,7 @@
 	// точка бойынша бөлек мәзір: аттас тағамдар әр точкада бөлек жол (product_id бойынша), атауына точка аты қосылады
 	require_once __DIR__.'/../config/pbranch.php';
 	$abr_on = pbr::load($company) && fun::has_col('product', 'branch_id');
-	$abr = function ($r) use ($abr_on, $f_branch) { return $abr_on && !$f_branch && !empty($r['br']) ? ' · '.pbr::name($r['br']) : ''; };
+	$abr = function ($r) use ($abr_on, $f_branch) { return $abr_on ? pbr::lbl('', @$r['br'], $f_branch) : ''; }; // « (Vimo)»
 	if (!$is_future) {
 		$q = db::query("select op.product_id, COALESCE(SUM(op.quantity), 0) as qty, COALESCE(SUM(op.quantity * op.price), 0) as rev,
 			MAX(p.name_kz) as name_kz, MAX(p.name_ru) as name_ru".($abr_on ? ", MAX(p.branch_id) as br" : "")."

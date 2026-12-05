@@ -19,7 +19,7 @@
 	$o_branches = [];
 	$o_br_code = [];
 	$obq = db::query("select * from company_branch where company_id = '$company' order by number asc");
-	while ($ob = mysqli_fetch_assoc($obq)) { $o_branches[] = $ob; $o_br_code[$ob['id']] = (string)@$ob['code']; }
+	while ($ob = mysqli_fetch_assoc($obq)) { $o_branches[] = $ob; $o_br_code[$ob['id']] = fun::onum_pfx($ob['id']); } // белгі тек order_num_mode = 2
 	if ($f_staff == 'off') $where .= " and order_type = 1 and сourier_id is null";
 	elseif ($f_staff == 'soboi') $where .= " and order_type = 2";
 	elseif ($f_staff) $where .= " and сourier_id = '".intval($f_staff)."'";

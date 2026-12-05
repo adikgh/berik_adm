@@ -171,7 +171,36 @@
 		// филиал, компания (Раздача экраны, API)
 		public static function branch($id) {
 			$sql = db::query("select * from company_branch where id = '".(int)$id."'");
-			if (mysqli_num_rows($sql)) return mysqli_fetch_array($sql); else return 0;
+			if (!mysqli_num_rows($sql)) return 0;
+			$b = mysqli_fetch_array($sql);
+			$b['code'] = self::onum_pfx($b['id']); // ортақ нөмірде (1) белгі көрсетілмейді
+			return $b;
+		}
+		// Тапсырыс нөмірлеу (company.order_num_mode, 2026-12-05): 0 — әр точка бөлек, 1 — барлық точкаға ортақ нөмір.
+		// 0-режимде точка белгісі (company_branch.code, мыс. «Y-») толтырылса нөмір алдында көрсетіледі; 1-режимде белгі жоқ.
+		public static function onum_mode($cid) {
+			static $c = [], $col = null;
+			$cid = (int)$cid;
+			if ($col === null) $col = (bool)mysqli_num_rows(db::query("SHOW COLUMNS FROM `company` LIKE 'order_num_mode'"));
+			if (!$col) return -1;
+			if (!isset($c[$cid])) $c[$cid] = (int)@mysqli_fetch_row(db::query("select order_num_mode from company where id = '$cid'"))[0];
+			return $c[$cid];
+		}
+		// Нөмір алдындағы точка белгісі ('' — белгісіз)
+		public static function onum_pfx($bid) {
+			static $c = [];
+			$bid = (int)$bid;
+			if (!$bid) return '';
+			if (!isset($c[$bid])) {
+				$b = mysqli_fetch_assoc(db::query("select company_id, code from company_branch where id = '$bid'"));
+				$m = $b ? self::onum_mode($b['company_id']) : 0;
+				$c[$bid] = ($b && $m != 1) ? trim((string)$b['code']) : '';
+			}
+			return $c[$bid];
+		}
+		// Көрсетілетін нөмір: «J-12» не «12»
+		public static function onum($o) {
+			return self::onum_pfx(@$o['branch_id']).@$o['number'];
 		}
 		public static function company($id) {
 			return mysqli_fetch_array(db::query("select * from company where id = '".(int)$id."'"));

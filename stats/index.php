@@ -510,7 +510,7 @@
 				<div class="st_list">
 					<? foreach ($top as $i => $tp): ?>
 						<div class="st_li st_li_bar">
-							<div class="st_li_n"><span class="st_rank"><?=$i + 1?></span><?=htmlspecialchars(trim(strip_tags(html_entity_decode($tp['name_kz'] ?: ($tp['name_ru'] ?: '#'.$tp['product_id'])))))?><? if (!empty($tp['br'])): ?> <small class="cl_small">· <?=htmlspecialchars(pbr::name($tp['br']))?></small><? endif ?></div>
+							<div class="st_li_n"><span class="st_rank"><?=$i + 1?></span><?=htmlspecialchars(trim(strip_tags(html_entity_decode($tp['name_kz'] ?: ($tp['name_ru'] ?: '#'.$tp['product_id'])))))?><?=htmlspecialchars(pbr::lbl('', @$tp['br'], $f_branch))?></div>
 							<div class="st_li_p"><?=st_num($tp['qty'])?> шт</div>
 							<div class="st_li_v"><?=st_money($tp['total'])?></div>
 							<div class="st_li_line"><div style="width:<?=round($tp['total'] / $top_max * 100, 1)?>%"></div></div>

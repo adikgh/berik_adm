@@ -14,14 +14,17 @@
 
 	// компанияның барлық тағамы, каталог бойынша
 	$all = []; $cats = [];
-	$q = db::query("select p.id, p.name_kz, p.name_ru, p.price, p.img, c.id cid, c.name_kz cname from product p
+	// бөлек мәзір (branch_menu): бірнеше точканың санаты/тағамы бірге — атауы соңында (точка)
+	require_once __DIR__.'/../../config/pbranch.php';
+	$sbr = pbr::load($cmp);
+	$q = db::query("select p.id, p.name_kz, p.name_ru, p.price, p.img, c.id cid, c.name_kz cname".($sbr ? ", p.branch_id pbr, c.branch_id cbr" : "")." from product p
 		join product_catalog c on c.id = p.catalog_id
 		where c.company_id = '$cmp' and (c.arh is null or c.arh = 0) and p.arh = 0
-		order by c.number, c.id, p.name_kz");
+		order by ".($sbr ? pbr::cat_order('c.') : "c.number, c.id").", p.name_kz");
 	while ($q && $r = mysqli_fetch_assoc($q)) {
-		$r['nm'] = trim(strip_tags($r['name_kz'] ?: $r['name_ru']));
+		$r['nm'] = pbr::lbl(trim(strip_tags($r['name_kz'] ?: $r['name_ru'])), @$r['pbr']);
 		$all[(int)$r['id']] = $r;
-		$cats[(int)$r['cid']]['name'] = strip_tags($r['cname']);
+		$cats[(int)$r['cid']]['name'] = pbr::lbl(strip_tags($r['cname']), @$r['cbr']);
 		$cats[(int)$r['cid']]['items'][] = (int)$r['id'];
 	}
 	// сет неге стопта: ішіндегі стоптағы тағамдар

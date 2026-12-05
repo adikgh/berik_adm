@@ -36,6 +36,13 @@
 			if (!self::$on) return "{$a}number asc, {$a}id asc";
 			return "{$a}branch_id is null asc, field({$a}branch_id, ".implode(',', array_map('intval', array_keys(self::$list))).") asc, {$a}number asc, {$a}id asc";
 		}
+		// Бірнеше точканың санаты/тағамы бір тізімде көрінсе — атауынан кейін точкасы: «Пицца (Vimo)».
+		// $f — беттегі таңдалған точка (0 = барлығы): бір точка таңдалса не branch_menu өшік болса, жақшасыз.
+		public static function lbl($name, $b, $f = 0) {
+			$name = (string)$name;
+			if ($f || !self::$on || !$b || !isset(self::$list[(int)$b])) return $name;
+			return $name.' ('.self::$list[(int)$b].')';
+		}
 		public static function name($b) { return $b && isset(self::$list[(int)$b]) ? self::$list[(int)$b] : t::w('All branches', 'Барлық точка'); }
 
 		// Тағамды басқа точкаға көшіру: атау, сипаттама, фото, түрі, граммовка (product_item), сет құрамы (product_set_item).
