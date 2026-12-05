@@ -170,10 +170,10 @@
 			};
 			$bname = mtpl_type_name($biz);
 		?>
-		<? if ($tg['own']): ?>
-			<div class="qr_tpl_h"><b>Арнайы</b><span class="cl_small">Тек сіздің компанияға жасалған</span></div>
-			<div class="qr_tpl"><? foreach ($tg['own'] as $k) echo $tpl_i($k); ?></div>
-		<? endif ?>
+		<? if ($tg['own']): // арнайы шаблон бекітілген: басқа шаблонға ауыспайды ?>
+			<div class="qr_tpl_h"><b>Арнайы</b><span class="cl_small">Сіздің компанияңызға арнап жасалған. Мәзір осы шаблонмен ғана ашылады, басқа шаблонға ауыспайды.</span></div>
+			<div class="qr_tpl qr_tpl_lock"><? foreach ($tg['own'] as $k) echo $tpl_i($k); ?></div>
+		<? else: ?>
 		<div class="qr_tpl_h"><b>Стандарт</b><span class="cl_small"><?=($bname !== '' ? htmlspecialchars($bname).' үшін' : 'Бизнес түрін <a href="/company/">Компания баптауларында</a> таңдасаңыз, соған сай шаблондар бірінші шығады')?></span></div>
 		<div class="qr_tpl"><? foreach ($tg['std'] as $k) echo $tpl_i($k); ?></div>
 		<div class="qr_tpl_h"><b>Вип</b><span class="cl_small"><?=($bname !== '' ? htmlspecialchars($bname).' үшін мұқият жасалған' : 'Мұқият жасалған премиум шаблондар')?></span></div>
@@ -183,10 +183,21 @@
 				<div class="qr_tpl"><? foreach ($tg['rest'] as $k) echo $tpl_i($k); ?></div>
 			</details>
 		<? endif ?>
+		<? endif ?>
 		<div class="qr_look_g">
 			<div class="qr_look_c">
 				<div class="qr_row qr_row2">
-					<label><span>Негізгі түс (батырмалар)</span><input type="color" name="accent" value="<?=htmlspecialchars($look['accent'])?>"></label>
+					<? // Негізгі түс: дайын түстер + өз түсі (түрлі түсті шеңбер). Белсендісі сақинамен, қасында hex.
+						$pal = ['#0ea768' => 'Жасыл', '#2f8a4f' => 'Шөп', '#0b7a75' => 'Теңіз', '#1d4ed8' => 'Көк', '#7c3aed' => 'Күлгін', '#c2547a' => 'Таңқурай',
+							'#d7263d' => 'Қызыл', '#b5462b' => 'Терракота', '#ff7a1a' => 'Қызғылт сары', '#d98a32' => 'Бал', '#b38b4d' => 'Алтын', '#5b6b3a' => 'Зәйтүн', '#111111' => 'Қара'];
+						$acc = strtolower((string)$look['accent']); ?>
+					<div class="qr_clr"><span>Негізгі түс (батырмалар)</span>
+						<div class="qr_clr_r">
+							<? foreach ($pal as $hx => $nm): ?><button type="button" class="qr_cs<?=($hx === $acc ? ' on' : '')?>" data-c="<?=$hx?>" style="--c:<?=$hx?>" title="<?=htmlspecialchars($nm)?>" aria-label="<?=htmlspecialchars($nm)?>"></button><? endforeach ?>
+							<label class="qr_cs qr_cs_own<?=(isset($pal[$acc]) ? '' : ' on')?>" title="Өз түсіңіз" style="--c:<?=htmlspecialchars($acc)?>"><input type="color" name="accent" value="<?=htmlspecialchars($acc)?>" aria-label="Өз түсіңіз"></label>
+						</div>
+						<div class="qr_clr_v"><i style="background:<?=htmlspecialchars($acc)?>"></i><b><?=htmlspecialchars(strtoupper($acc))?></b></div>
+					</div>
 					<div class="qr_opt"><span>Тағамдар</span>
 						<? foreach (['list' => 'Тізім', 'grid' => 'Тор (2 бағана)'] as $k => $v): ?>
 							<label><input type="radio" name="layout" value="<?=$k?>" <?=($look['layout'] == $k ? 'checked' : '')?>><i><?=$v?></i></label>

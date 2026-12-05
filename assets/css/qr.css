@@ -152,6 +152,27 @@
 .qr_tpl_i small { margin-top: -6px; color: #8a938f; font-size: 11px; }
 .qr_tpl_p em { position: absolute; right: 6px; top: 5px; padding: 1px 5px; border-radius: 6px; background: #1d2421; color: #f3d38b; font: 700 9px/1.4 system-ui, sans-serif; letter-spacing: .5px; font-style: normal; }
 .qr_tpl_more { margin: 14px 0 0; }
+.qr_tpl_lock .qr_tpl_i { cursor: default; }
+/* Негізгі түс: дайын түстер + өз түсі */
+.qr_clr { display: grid; gap: 8px; font-size: 13px; color: #545a56; }
+.qr_clr_r { display: flex; flex-wrap: wrap; gap: 8px; }
+.qr_cs { position: relative; display: block; width: 30px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--c); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); transition: transform .12s, box-shadow .12s; }
+.qr_cs:hover { transform: scale(1.08); }
+.qr_cs.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c); }
+.qr_cs:focus-visible { outline: 2px solid #1d2421; outline-offset: 3px; }
+.qr_cs_own { background: conic-gradient(#ff4d4d, #ffb84d, #f5f54d, #4dff88, #4dd2ff, #6b4dff, #ff4dd2, #ff4d4d); }
+.qr_cs_own::after { content: "+"; position: absolute; inset: 5px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #1d2421; font: 700 15px/1 system-ui, sans-serif; }
+.qr_cs_own.on::after { background: var(--c); color: transparent; }
+.qr_cs_own.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c); }
+.qr_cs_own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.qr_clr_v { display: inline-flex; align-items: center; gap: 8px; width: max-content; padding: 5px 12px 5px 6px; border-radius: 99px; background: #f3f5f4; }
+.qr_clr_v i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); }
+.qr_clr_v b { font: 600 12.5px/1 ui-monospace, Menlo, Consolas, monospace; color: #1d2421; letter-spacing: .5px; }
+/* QR дизайн түстері: жұмсақ шеңбер-пилл */
+.qr_row input[type=color] { -webkit-appearance: none; appearance: none; height: 42px; padding: 4px; border-radius: 12px; }
+.qr_row input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+.qr_row input[type=color]::-webkit-color-swatch { border: 0; border-radius: 9px; }
+.qr_row input[type=color]::-moz-color-swatch { border: 0; border-radius: 9px; }
 .qr_tpl_more summary { cursor: pointer; font-weight: 600; font-size: 14px; color: #4b5551; margin-bottom: 10px; }
 /* Вип шаблондар 18..25 */
 .qr_tpl_18 .qr_tpl_p { background: #101011; border-color: #28282b; }

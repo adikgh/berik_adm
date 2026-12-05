@@ -171,8 +171,24 @@
 		var a = this.form.elements.accent, def = ['#0ea768', '#ff4d6d', '#ff6a2b', '#f4511e', '#b7ce59', '#c6f432', '#f26b1d', '#2f8a4f',
 			'#d9b86a', '#b08a3e', '#ff7751', '#111111', '#d98a32', '#eb4302', '#1d4ed8', '#2d8747', '#ff8a3d', '#e34923',
 			'#d7263d', '#ff5a1f', '#d6402b', '#c2547a', '#b38b4d', '#0b7a75', '#ff7a1a', '#5b6b3a'];
-		if (a && def.indexOf(a.value.toLowerCase()) >= 0) a.value = def[this.value] || def[0];
+		if (a && def.indexOf(a.value.toLowerCase()) >= 0) { a.value = def[this.value] || def[0]; clrSync(a.form); }
 	});
+
+	// Негізгі түс: дайын түс басылса не өз түсі таңдалса — белсенді сақина мен hex жаңарады
+	function clrSync(f) {
+		var a = f && f.elements.accent, box = f && f.querySelector('.qr_clr');
+		if (!a || !box) return;
+		var v = a.value.toLowerCase(), hit = false;
+		box.querySelectorAll('button.qr_cs').forEach(function (b) { var on = b.dataset.c === v; b.classList.toggle('on', on); hit = hit || on; });
+		var own = box.querySelector('.qr_cs_own');
+		own.classList.toggle('on', !hit); own.style.setProperty('--c', v);
+		box.querySelector('.qr_clr_v i').style.background = v;
+		box.querySelector('.qr_clr_v b').textContent = v.toUpperCase();
+	}
+	$(document).on('click', '.qr_clr button.qr_cs', function () {
+		var f = this.closest('form'); f.elements.accent.value = this.dataset.c; clrSync(f);
+	});
+	$(document).on('input change', '.qr_clr input[type=color]', function () { clrSync(this.form); });
 	$(document).on('submit', '.qr_look', function (e) {
 		e.preventDefault();
 		var btn = this.querySelector('.qr_lsave');
