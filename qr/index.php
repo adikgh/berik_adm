@@ -20,8 +20,8 @@
 	// Точка бойынша бөлек мәзір (company.branch_menu): әр точкаға өз сілтемесі ?b=id
 	$bmenu = fun::has_col('company', 'branch_menu') && count($branches) > 1 && (int)@mysqli_fetch_row(db::query("select branch_menu from company where id = '$cmp'"))[0];
 	// QR мәзір (company.branch_qr): 0 Бірге — бір QR, мәзірде точка чиптері; 1 Бөлек — әр точкаға өз QR коды мен сілтемесі
-	$bqr_col = $bmenu && fun::has_col('company', 'branch_qr');
-	$bqr = $bqr_col && (int)@mysqli_fetch_row(db::query("select branch_qr from company where id = '$cmp'"))[0];
+	$bqr_col = fun::has_col('company', 'branch_qr');
+	$bqr = $bmenu && $bqr_col && (int)@mysqli_fetch_row(db::query("select branch_qr from company where id = '$cmp'"))[0];
 
 	// Мәзір ашылатын сайттар: QR меню (qr.* алиасы) және жеке кабинет
 	$live = preg_match('~gprog\.kz$~i', (string)@$_SERVER['HTTP_HOST']);
@@ -33,14 +33,14 @@
 	// Компанияның өз домені (company.domain, dev-те жазылады): QR мен сілтемелер сол доменмен, ?c керек емес
 	$own = fun::has_col('company', 'domain') ? (string)@mysqli_fetch_row(db::query("select domain from company where id = '$cmp'"))[0] : '';
 	$menu_url = $own !== '' ? 'https://'.$own.'/' : $qr_base.'/?c='.$code;
-	// Точка сілтемесі. Бөлек режимде таза сілтеме: бірінші (негізгі) точка — компания сілтемесінің өзі,
+	// Точка сілтемесі (бет ауыстырғышпен жаңармай-ақ ауысады, сондықтан бөлек режимнің сілтемелері әрқашан есептеледі). Таза сілтеме: бірінші (негізгі) точка — компания сілтемесінің өзі,
 	// біріктірілген компанияның точкасы — сол компанияның ескі атауы (?c=vimo-sushi), қалғаны ?b=<id>
 	$blinks = [];
 	$bsrc = fun::has_col('company_branch', 'src_company_id');
 	$bi = 0;
 	foreach ($branches as $bid => $bn) {
 		$u = $menu_url.($own !== '' ? '?' : '&').'b='.$bid;
-		if ($bqr) {
+		if ($bqr_col) {
 			$src = $bsrc ? (int)@mysqli_fetch_row(db::query("select src_company_id from company_branch where id = '".(int)$bid."'"))[0] : 0;
 			if ($bi === 0) $u = $menu_url;
 			elseif ($src && $own === '' && ($ss = slug_of($src)) !== '') $u = $qr_base.'/?c='.$ss;
@@ -72,8 +72,8 @@
 	$look = ['tpl' => 0, 'accent' => '#0ea768', 'layout' => 'list', 'photos' => 1, 'search' => 1, 'card' => 1, 'upsell' => 1, 'start' => 0];
 	if (!empty($m['look']) && is_array($lj = json_decode((string)$m['look'], true))) $look = array_merge($look, array_intersect_key($lj, $look));
 	// Бөлек режимде точканың өз көрінісі (company_branch.menu_look), ?lb=<точка id>; бос болса — компанияныкі
-	$blook_col = $bqr && fun::has_col('company_branch', 'menu_look');
-	$lb = $blook_col && isset($branches[(int)@$_GET['lb']]) ? (int)$_GET['lb'] : 0;
+	$blook_col = $bmenu && fun::has_col('company_branch', 'menu_look');
+	$lb = $bqr && $blook_col && isset($branches[(int)@$_GET['lb']]) ? (int)$_GET['lb'] : 0;
 	$lb_own = false;
 	if ($lb) {
 		$bl = (string)@mysqli_fetch_row(db::query("select menu_look from company_branch where id = '$lb' and company_id = '$cmp'"))[0];
@@ -97,7 +97,7 @@
 ?>
 <? include "../block/header.php"; ?>
 
-<div class="bl_c cl_page qr_page" data-csrf="<?=$_SESSION['csrf']?>" data-qr="<?=htmlspecialchars($qr_base)?>" data-my="<?=htmlspecialchars($my_base)?>" data-code="<?=htmlspecialchars($code)?>" data-dom="<?=htmlspecialchars($own)?>" data-name="<?=htmlspecialchars($c['name'])?>">
+<div class="bl_c cl_page qr_page" data-csrf="<?=$_SESSION['csrf']?>" data-qr="<?=htmlspecialchars($qr_base)?>" data-my="<?=htmlspecialchars($my_base)?>" data-code="<?=htmlspecialchars($code)?>" data-dom="<?=htmlspecialchars($own)?>" data-name="<?=htmlspecialchars($c['name'])?>" data-bqr="<?=(int)$bqr?>">
 
 	<? if (!$has): ?>
 		<div class="cl_box cl_empty">Базада company_menu кестесі жоқ. Алдымен berik_004_menu.sql іске қосу керек.</div>
@@ -164,28 +164,40 @@
 					</div>
 				</form>
 			</div>
-			<div class="qr_urls">
-				<div><div class="cl_small">QR меню (кірусіз ашылады)</div><a class="qr_url" href="<?=htmlspecialchars($menu_url)?>" target="_blank"><?=htmlspecialchars($menu_url)?></a></div>
-				<div><div class="cl_small">Жеке кабинетте</div><a class="qr_url" href="<?=htmlspecialchars($my_base.'/?c='.$code)?>" target="_blank"><?=htmlspecialchars($my_base.'/?c='.$code)?></a></div>
-				<button type="button" class="cl_btn cl_btn_light qr_copy" data-url="<?=htmlspecialchars($menu_url)?>"><i class="fal fa-copy"></i> Көшіру</button>
-			</div>
-			<? if ($bmenu): ?>
+			<? if ($bmenu): // QR мәзір: Бірге | Бөлек — бет жаңармай ауысады (data-bqr), төмендегі блоктардың бірі көрінеді ?>
 			<div class="qr_urls qr_burls">
-				<? if ($bqr_col): ?>
 				<div class="qr_opt qr_bqr"><span><?=t::w('QR menu', 'QR мәзір')?></span>
 					<label><input type="radio" name="branch_qr" value="0" <?=(!$bqr ? 'checked' : '')?>><i><?=t::w('Together', 'Бірге')?></i></label>
 					<label><input type="radio" name="branch_qr" value="1" <?=($bqr ? 'checked' : '')?>><i><?=t::w('Separate per branch', 'Точка бойынша бөлек')?></i></label>
 				</div>
-				<? endif ?>
-				<div class="cl_small"><?=(!$bqr_col
-					? t::w('Each branch has its own menu. The main link asks the guest to choose a branch.', 'Әр точканың мәзірі бөлек. Негізгі сілтеме қонаққа точка таңдатады.')
-					: ($bqr
-						? t::w('Each branch has its own QR code and link: it opens only that branch menu, the guest does not see other branches. The main link above opens the first branch.', 'Әр точканың өз QR коды мен сілтемесі бар: тек сол точканың мәзірін ашады, қонақ басқа точканы көрмейді. Жоғарғы негізгі сілтеме бірінші точканы ашады.')
-						: t::w('One QR code for the whole company. The menu shows branch chips at the top, the guest switches between them; one order goes to one branch.', 'Бүкіл компанияға бір QR код. Мәзір үстінде точка чиптері шығады, қонақ ауыстырады; бір тапсырыс бір точкаға түседі.')))?></div>
-				<? if (!$bqr_col): foreach ($branches as $bid => $bn): $bu = $blinks[$bid]; ?>
-				<div><div class="cl_small"><?=htmlspecialchars($bn)?></div><a class="qr_url" href="<?=htmlspecialchars($bu)?>" target="_blank"><?=htmlspecialchars($bu)?></a>
-					<button type="button" class="cl_btn cl_btn_light qr_copy" data-url="<?=htmlspecialchars($bu)?>"><i class="fal fa-copy"></i></button></div>
-				<? endforeach; endif ?>
+				<? if (!$bqr_col): ?><div class="cl_small cl_red"><?=t::w('To use «Separate per branch», run the SQL first: live_qr_branch_20261205.sql', '«Точка бойынша бөлек» үшін алдымен SQL салыңыз: live_qr_branch_20261205.sql')?></div><? endif ?>
+				<div class="cl_small qr_m0"><?=t::w('One QR code for the whole company. The menu shows branch chips at the top, the guest switches between them; one order goes to one branch.', 'Бүкіл компанияға бір QR код. Мәзір үстінде точка чиптері шығады, қонақ ауыстырады; бір тапсырыс бір точкаға түседі.')?></div>
+				<div class="cl_small qr_m1"><?=t::w('Each branch has its own QR code and link: it opens only that branch menu, the guest does not see other branches.', 'Әр точканың өз QR коды мен сілтемесі бар: тек сол точканың мәзірін ашады, қонақ басқа точканы көрмейді.')?></div>
+			</div>
+			<? endif ?>
+			<div class="qr_urls<?=($bmenu ? ' qr_m0' : '')?>">
+				<div><div class="cl_small">QR меню (кірусіз ашылады)</div><a class="qr_url" href="<?=htmlspecialchars($menu_url)?>" target="_blank"><?=htmlspecialchars($menu_url)?></a></div>
+				<div><div class="cl_small">Жеке кабинетте</div><a class="qr_url" href="<?=htmlspecialchars($my_base.'/?c='.$code)?>" target="_blank"><?=htmlspecialchars($my_base.'/?c='.$code)?></a></div>
+				<button type="button" class="cl_btn cl_btn_light qr_copy" data-url="<?=htmlspecialchars($menu_url)?>"><i class="fal fa-copy"></i> Көшіру</button>
+			</div>
+			<? if ($bmenu): // Бөлек: әр точканың сілтемесі мен QR коды (атауы астыңғы жазуда), PNG және басып шығару ?>
+			<div class="qr_brs qr_m1">
+				<div class="qr_brs_h"><b><?=t::w('Branch links and QR codes', 'Точкалардың сілтемесі мен QR коды')?></b>
+					<button type="button" class="cl_btn cl_btn_light qr_bprint"><i class="fal fa-print"></i> <?=t::w('Print all', 'Барлығын басып шығару')?></button></div>
+				<? foreach ($branches as $bid => $bn): $bu = $blinks[$bid]; ?>
+				<div class="qr_br qr_bt" data-url="<?=htmlspecialchars($bu)?>" data-name="<?=htmlspecialchars($bn)?>" data-b="<?=$bid?>">
+					<canvas></canvas>
+					<div class="qr_br_i">
+						<b class="qr_bt_n"><?=htmlspecialchars($bn)?></b>
+						<a class="qr_url" href="<?=htmlspecialchars($bu)?>" target="_blank"><?=htmlspecialchars($bu)?></a>
+						<span class="qr_ct_b">
+							<button type="button" class="cl_btn cl_btn_light qr_copy" data-url="<?=htmlspecialchars($bu)?>"><i class="fal fa-copy"></i> <?=t::w('Copy', 'Көшіру')?></button>
+							<a class="cl_btn cl_btn_light" href="<?=htmlspecialchars($bu)?>" target="_blank"><i class="fal fa-external-link"></i> <?=t::w('Open', 'Ашу')?></a>
+							<button type="button" class="cl_btn cl_btn_light qr_bpng"><i class="fal fa-download"></i> PNG</button>
+						</span>
+					</div>
+				</div>
+				<? endforeach ?>
 			</div>
 			<? endif ?>
 			<? if (slug_col()): ?>
@@ -201,9 +213,9 @@
 
 	<form class="cl_box qr_look" id="look" autocomplete="off">
 		<div class="cl_box_h"><div class="qr_h">Мәзір көрінісі</div><a class="cl_btn cl_btn_light" href="<?=htmlspecialchars($lb ? $blinks[$lb] : $menu_url)?>" target="_blank"><i class="fal fa-external-link"></i> Мәзірді ашу</a></div>
-		<? if ($blook_col): // әр точка — өз бренді: шаблон, түс т.б. точкаға бөлек ?>
+		<? if ($blook_col): // әр точка — өз бренді: шаблон, түс т.б. точкаға бөлек (тек бөлек режимде) ?>
 			<input type="hidden" name="look_b" value="<?=$lb?>">
-			<div class="qr_opt qr_lbr"><span><?=t::w('Look of', 'Кімнің көрінісі')?></span>
+			<div class="qr_opt qr_lbr qr_m1"><span><?=t::w('Look of', 'Кімнің көрінісі')?></span>
 				<a href="?lb=0#look"<?=(!$lb ? ' class="on"' : '')?>><i><?=t::w('Company (default)', 'Компания (әдепкі)')?></i></a>
 				<? foreach ($branches as $bid => $bn): ?><a href="?lb=<?=$bid?>#look"<?=($lb === (int)$bid ? ' class="on"' : '')?>><i><?=htmlspecialchars($bn)?></i></a><? endforeach ?>
 			</div>
@@ -275,17 +287,6 @@
 		<div class="qr_b"><button type="submit" class="cl_btn cl_btn_green qr_lsave"><i class="fal fa-check"></i> Сақтау</button></div>
 		<? endif ?>
 	</form>
-
-	<? if ($bqr): // Бөлек: әр точканың QR коды (атауы астыңғы жазуда), PNG және басып шығару ?>
-	<div class="cl_box qr_cats_box qr_brs_box">
-		<div class="cl_box_h">
-			<div class="qr_h"><?=t::w('Branch QR codes', 'Точкалардың QR кодтары')?></div>
-			<div class="qr_tb"><button type="button" class="cl_btn cl_btn_green qr_bprint"><i class="fal fa-print"></i> <?=t::w('Print', 'Басып шығару')?></button></div>
-		</div>
-		<div class="qr_list qr_cats"><? foreach ($branches as $bid => $bn): $bu = $blinks[$bid]; ?><div class="qr_t qr_bt" data-url="<?=htmlspecialchars($bu)?>" data-name="<?=htmlspecialchars($bn)?>" data-b="<?=$bid?>"><b class="qr_bt_n"><?=htmlspecialchars($bn)?></b><canvas></canvas>
-			<span class="qr_ct_b"><a class="cl_small" href="<?=htmlspecialchars($bu)?>" target="_blank"><?=t::w('Open', 'Ашу')?></a> <button type="button" class="cl_btn cl_btn_light qr_copy" data-url="<?=htmlspecialchars($bu)?>" aria-label="<?=t::w('Copy link', 'Сілтемені көшіру')?>"><i class="fal fa-copy"></i></button> <button type="button" class="cl_btn cl_btn_light qr_bpng"><i class="fal fa-download"></i> PNG</button></span></div><? endforeach ?></div>
-	</div>
-	<? endif ?>
 
 	<div class="cl_box qr_tables" id="tables">
 		<div class="cl_box_h">

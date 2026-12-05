@@ -85,7 +85,7 @@
 		// Точканың өз көрінісі (бөлек режим): company_branch.menu_look; look_reset — компанияныкіне қайтару
 		$lb = (int)@$_POST['look_b'];
 		if ($lb) {
-			if (!fun::has_col('company_branch', 'menu_look')) out(false, 'Базаға live_qr_branch_20261205.sql іске қосу керек');
+			if (!fun::has_col('company_branch', 'menu_look')) out(false, 'Алдымен SQL салыңыз: live_qr_branch_20261205.sql');
 			if (!empty($_POST['look_reset'])) $j = null;
 			$st = mysqli_prepare(db::$connect, "update company_branch set menu_look = ? where id = ? and company_id = ?");
 			mysqli_stmt_bind_param($st, 'sii', $j, $lb, $cmp);
@@ -98,7 +98,7 @@
 
 	// QR мәзір точкалар бойынша (company.branch_qr): 0 бірге (точка чиптері), 1 әр точкаға бөлек QR
 	if (isset($_GET['bqr'])) {
-		if (!fun::has_col('company', 'branch_qr')) out(false, 'Базаға live_qr_branch_20261205.sql іске қосу керек');
+		if (!fun::has_col('company', 'branch_qr')) out(false, 'Алдымен SQL салыңыз: live_qr_branch_20261205.sql');
 		$v = (int)(@$_POST['branch_qr'] === '1');
 		$st = mysqli_prepare(db::$connect, "update company set branch_qr = ? where id = ?");
 		mysqli_stmt_bind_param($st, 'ii', $v, $cmp);

@@ -270,12 +270,22 @@
 		});
 	});
 
-	// QR мәзір: Бірге | Точка бойынша бөлек (company.branch_qr), сақталса бет жаңарады
+	// QR мәзір: Бірге | Точка бойынша бөлек (company.branch_qr). Бет жаңармайды: data-bqr ауысады,
+	// жоғарғы бір сілтеме не точкалардың сілтемесі мен QR коды көрінеді (CSS .qr_m0/.qr_m1). Сақталмаса, таңдау қайтады.
 	$(document).on('change', '.qr_bqr input', function () {
-		var d = new FormData(); d.append('branch_qr', this.value);
+		var p = page(), v = this.value, was = p.dataset.bqr, box = this.closest('.qr_bqr');
+		p.dataset.bqr = v;
+		box.classList.add('qr_wait');
+		var d = new FormData(); d.append('branch_qr', v);
 		post('bqr', d, function (r) {
-			mess(r.ok ? 'Сәтті сақталды' : (r.msg || 'Қате'));
-			if (r.ok) location.reload();
+			box.classList.remove('qr_wait');
+			if (!r.ok) {
+				p.dataset.bqr = was;
+				var back = box.querySelector('input[value="' + was + '"]'); if (back) back.checked = true;
+				return mess(r.msg || 'Қате');
+			}
+			mess('Сәтті сақталды');
+			render();
 		});
 	});
 

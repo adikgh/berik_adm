@@ -220,3 +220,11 @@
 .qr_lbr { margin-bottom: 12px; }
 .qr_lbr a i { display: block; font-style: normal; padding: 6px 12px; border-radius: 99px; border: 1px solid #e6e8e4; font-size: 13px; font-weight: 600; color: inherit; }
 .qr_lbr a.on i { background: #0EA768; border-color: #0EA768; color: #fff; }
+.qr_page[data-bqr="1"] .qr_m0, .qr_page[data-bqr="0"] .qr_m1 { display: none !important; }
+.qr_brs { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e6e8e4; display: grid; gap: 10px; }
+.qr_brs_h { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.qr_br { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; padding: 10px; border: 1px solid #e6e8e4; border-radius: 12px; }
+.qr_br canvas { width: 96px; height: auto; }
+.qr_br_i { display: grid; gap: 6px; min-width: 0; justify-items: start; }
+.qr_br .qr_ct_b { flex-wrap: wrap; justify-content: flex-start; }
+.qr_br .qr_ct_b a.cl_btn { text-decoration: none; }
