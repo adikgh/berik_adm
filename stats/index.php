@@ -314,8 +314,11 @@
 
 	// ---------- Ең көп сатылған тағамдар ----------
 	$top = [];
+	// точка бойынша бөлек мәзір: аттас тағамның точкасы атауында көрінеді
+	require_once __DIR__.'/../config/pbranch.php';
+	$tbr_on = pbr::load($company) && !$f_branch;
 	$tp_q = db::query("select op.product_id, COALESCE(SUM(op.quantity), 0) as qty, COALESCE(SUM(op.quantity * op.price), 0) as total,
-		MAX(p.name_kz) as name_kz, MAX(p.name_ru) as name_ru
+		MAX(p.name_kz) as name_kz, MAX(p.name_ru) as name_ru".($tbr_on ? ", MAX(p.branch_id) as br" : "")."
 		from retail_orders_products op
 		join retail_orders o on o.id = op.order_id
 		left join product p on p.id = op.product_id
@@ -507,7 +510,7 @@
 				<div class="st_list">
 					<? foreach ($top as $i => $tp): ?>
 						<div class="st_li st_li_bar">
-							<div class="st_li_n"><span class="st_rank"><?=$i + 1?></span><?=htmlspecialchars(trim(strip_tags(html_entity_decode($tp['name_kz'] ?: ($tp['name_ru'] ?: '#'.$tp['product_id'])))))?></div>
+							<div class="st_li_n"><span class="st_rank"><?=$i + 1?></span><?=htmlspecialchars(trim(strip_tags(html_entity_decode($tp['name_kz'] ?: ($tp['name_ru'] ?: '#'.$tp['product_id'])))))?><? if (!empty($tp['br'])): ?> <small class="cl_small">· <?=htmlspecialchars(pbr::name($tp['br']))?></small><? endif ?></div>
 							<div class="st_li_p"><?=st_num($tp['qty'])?> шт</div>
 							<div class="st_li_v"><?=st_money($tp['total'])?></div>
 							<div class="st_li_line"><div style="width:<?=round($tp['total'] / $top_max * 100, 1)?>%"></div></div>

@@ -12,6 +12,7 @@
 		db::query("CREATE TABLE IF NOT EXISTS `company_pnl` (
 			`id` int(11) NOT NULL AUTO_INCREMENT,
 			`company_id` int(11) NOT NULL,
+			`branch_id` int(11) NOT NULL DEFAULT 0 COMMENT '0 = бүкіл компания (ортақ шығын)',
 			`day` date NOT NULL COMMENT 'жоспар үшін айдың 1-күні',
 			`plan` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = айлық жоспар',
 			`row_key` varchar(40) NOT NULL,
@@ -19,9 +20,83 @@
 			`upd_by` int(11) DEFAULT NULL,
 			`upd_dt` datetime DEFAULT NULL,
 			PRIMARY KEY (`id`),
-			UNIQUE KEY `company_plan_day_row` (`company_id`, `plan`, `day`, `row_key`),
+			UNIQUE KEY `company_branch_plan_day_row` (`company_id`, `branch_id`, `plan`, `day`, `row_key`),
 			KEY `company_day` (`company_id`, `day`)
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='ОПиУ: күндік шығындар мен жоспар'");
+	}
+
+	// ---------- Точкалар (2026-12-05: біріктірілген компания) ----------
+	// company_pnl.branch_id: 0 = бүкіл компанияның ортақ шығыны, N = тек сол точканың шығыны.
+	// Точка көрінісінде: сатылым/тапсырыс/курьер — сол точканың тапсырыстарынан; қолмен жазылғандар — точканың өзінікі
+	// + ортақ шығынның үлесі. Үлес company.cost_split бойынша: orders (тапсырыс саны, әдепкі) | sales (сатылым) | fixed (company_branch.cost_share %).
+	// «Себес продукт» (cost) ортақ жазылса — точканың өзі сатқан тағамның граммовкасы бойынша (product_raw_move sale), дерек жоқ болса сатылым үлесімен.
+	function rnp_col_ok($t, $c) { $q = db::query("SHOW COLUMNS FROM `$t` LIKE '$c'"); return $q && mysqli_num_rows($q) > 0; }
+	function rnp_branches($company) {
+		$b = [];
+		$q = db::query("select id, name from company_branch where company_id = '".intval($company)."' order by number asc, id asc");
+		while ($q && $r = mysqli_fetch_assoc($q)) $b[intval($r['id'])] = $r['name'];
+		return $b;
+	}
+	function rnp_fbranch($branches) { $f = intval(@$_GET['branch']); return (count($branches) > 1 && isset($branches[$f])) ? $f : 0; }
+
+	// [баған => үлес 0..1] екі түрі: 'sh' — ортақ шығын, 'cost' — себес
+	function rnp_shares($company, $fb, $branches, $cols, $b_ord, $p_start, $p_to) {
+		$company = intval($company); $fb = intval($fb);
+		$sh = []; $cs = [];
+		foreach ($cols as $d) { $sh[$d] = 1; $cs[$d] = 1; }
+		if (!$fb) return ['sh' => $sh, 'cost' => $cs];
+		$cmp = mysqli_fetch_assoc(db::query("select * from company where id = '$company'"));
+		$mode = in_array(@$cmp['cost_split'], ['orders', 'sales', 'fixed'], true) ? $cmp['cost_split'] : 'orders';
+		// бекітілген %: бос болса — тең бөлінеді
+		$fx = 1 / max(1, count($branches));
+		if (rnp_col_ok('company_branch', 'cost_share')) {
+			$set = 0; $n_null = 0; $mine = null;
+			$q = db::query("select id, cost_share from company_branch where company_id = '$company'");
+			while ($q && $r = mysqli_fetch_assoc($q)) { if ($r['cost_share'] === null) $n_null++; else $set += floatval($r['cost_share']); if (intval($r['id']) == $fb) $mine = $r['cost_share']; }
+			$fx = $mine !== null ? floatval($mine) / 100 : ($n_null ? max(0, 100 - $set) / 100 / $n_null : 0);
+		}
+		$ok_st = "order_status in (1, 8, 2, 11, 3, 9, 4)";
+		$ord = []; $sal = [];
+		$q = db::query("select $b_ord as d, SUM(IF(branch_id = '$fb', 1, 0)) as cb, COUNT(*) as ca, SUM(IF(branch_id = '$fb', total, 0)) as sb, SUM(total) as sa
+			from retail_orders where company_id = '$company' and number is not null and $ok_st and ins_dt >= '$p_start' and ins_dt < '$p_to' group by d");
+		while ($q && $r = mysqli_fetch_assoc($q)) {
+			if (intval($r['ca'])) $ord[$r['d']] = intval($r['cb']) / intval($r['ca']);
+			if (floatval($r['sa']) > 0) $sal[$r['d']] = floatval($r['sb']) / floatval($r['sa']);
+		}
+		$raw = [];
+		$q = db::query("select ".str_replace('ins_dt', 'dt', $b_ord)." as d, SUM(IF(branch_id = '$fb', -qty * price, 0)) as cb, SUM(-qty * price) as ca
+			from product_raw_move where company_id = '$company' and type = 'sale' and dt >= '$p_start' and dt < '$p_to' group by d");
+		while ($q && $r = mysqli_fetch_assoc($q)) if (floatval($r['ca']) > 0) $raw[$r['d']] = floatval($r['cb']) / floatval($r['ca']);
+		foreach ($cols as $d) {
+			$sh[$d] = $mode == 'fixed' ? $fx : ($mode == 'sales' ? ($sal[$d] ?? $fx) : ($ord[$d] ?? $fx));
+			$cs[$d] = $raw[$d] ?? ($sal[$d] ?? $sh[$d]);
+		}
+		return ['sh' => $sh, 'cost' => $cs, 'mode' => $mode];
+	}
+
+	// Қолмен жазылғандар (company_pnl, plan = 0): [баған][row_key] => сома. $fb = 0 — бәрі қосылады.
+	function rnp_pnl_vals($company, $fb, $shares, $b_pnl, $r_start, $r_end, $keys_sql = '') {
+		$company = intval($company); $fb = intval($fb);
+		$out = [];
+		$has_b = rnp_col_ok('company_pnl', 'branch_id');
+		$bc = $has_b ? 'branch_id' : '0';
+		$bw = ($fb && $has_b) ? " and branch_id in (0, '$fb')" : '';
+		$q = db::query("select $b_pnl as d, row_key, $bc as b, SUM(amount) as amount from company_pnl
+			where company_id = '$company' and `plan` = 0 and `day` >= '$r_start' and `day` < '$r_end'$bw$keys_sql group by d, row_key, b");
+		while ($q && $r = mysqli_fetch_assoc($q)) {
+			$d = $r['d']; $k = $r['row_key']; $a = floatval($r['amount']);
+			if ($fb && !intval($r['b'])) $a *= $k == 'cost' ? ($shares['cost'][$d] ?? 1) : ($shares['sh'][$d] ?? 1);
+			$out[$d][$k] = (isset($out[$d][$k]) ? $out[$d][$k] : 0) + $a;
+		}
+		foreach ($out as $d => $x) foreach ($x as $k => $v) $out[$d][$k] = intval(round($v));
+		return $out;
+	}
+	// Точка ауыстырғышы (Статистика бетіндегідей)
+	function rnp_branch_seg($branches, $fb, $q_period) {
+		if (count($branches) < 2) return '';
+		$h = '<div class="rnp_seg rnp_seg_sub"><a class="rnp_seg_i'.(!$fb ? ' rnp_seg_act' : '').'" href="?'.htmlspecialchars($q_period).'">Барлығы</a>';
+		foreach ($branches as $id => $n) $h .= '<a class="rnp_seg_i'.($fb == $id ? ' rnp_seg_act' : '').'" href="?'.htmlspecialchars($q_period).'&branch='.$id.'">'.htmlspecialchars($n).'</a>';
+		return $h.'</div>';
 	}
 
 	// Сату арналары: тапсырыс түрі (retail_orders_type) бойынша
@@ -201,7 +276,8 @@
 		}
 		// бүгін осы кезеңге кірсе, бүгінгі баған белгіленеді
 		$cur = $pm == 'y' ? substr($today_bd, 0, 7) : (isset($cur_w) ? $cur_w : $today_bd);
-		$q_by = $by == 'w' ? '&by=w' : '';
+		$q_br = intval(@$_GET['branch']) ? '&branch='.intval($_GET['branch']) : ''; // точка сүзгісі сілтемелерде сақталады
+		$q_by = ($by == 'w' ? '&by=w' : '').$q_br;
 		$prev_link = "?mode=$mode&d=$prev_d$q_by";
 		$next_link = "?mode=$mode&d=$next_d$q_by";
 		$single = $pm == 'd';
@@ -209,19 +285,20 @@
 		// Күн | Апта | Ай | Жыл ауыстырғышы: таңдалған күн сақталады (бүгін кезеңде болса — бүгін)
 		$keep = ($today_bd >= $r_start && $today_bd < $r_end) ? $today_bd : $r_start;
 		$mode_names = ['w' => 'Апта', 'm' => 'Ай', 'y' => 'Жыл']; // «Күн» көрінісі алынды (пайдаланушы): апта әдепкі
-		$q_keep = $keep == $today_bd ? '' : '&d='.$keep;
+		$q_keep = ($keep == $today_bd ? '' : '&d='.$keep).$q_br;
 		// Негізгісі — Қарау (Күн | Апта | Ай | Жыл). Толтыру — оң жақтағы бөлек «Запис қосу» батырмасы, ол әрқашан БҮГІНГІ күнді ашады.
 		$mode_seg = '<div class="rnp_seg">';
 		foreach ($mode_names as $k => $n) $mode_seg .= '<a class="rnp_seg_i'.($k == $mode ? ' rnp_seg_act' : '').'" href="?mode='.$k.$q_keep.'">'.$n.'</a>';
 		$mode_seg .= '</div>';
 		// Ай: қалай бөлінеді — Күндер не Апталар
 		if ($mode == 'm') $mode_seg .= '<div class="rnp_seg rnp_seg_sub"><a class="rnp_seg_i'.($by != 'w' ? ' rnp_seg_act' : '').'" href="?mode=m'.$q_keep.'">Күндер</a><a class="rnp_seg_i'.($by == 'w' ? ' rnp_seg_act' : '').'" href="?mode=m'.$q_keep.'&by=w">Апталар</a></div>';
-		$mode_add = !$fill ? '' : '<a class="rnp_add'.($mode == 'f' ? ' rnp_add_act' : '').'" href="?mode=f"><i class="fal fa-pen"></i>Запис қосу</a>';
+		$mode_add = !$fill ? '' : '<a class="rnp_add'.($mode == 'f' ? ' rnp_add_act' : '').'" href="?mode=f'.$q_br.'"><i class="fal fa-pen"></i>Запис қосу</a>';
 		$mode_name = $mode == 'f' ? 'Толтыру' : $mode_names[$mode];
 		$ym = substr($r_start, 0, 7);
 
 		$p_start = "$r_start 06:00:00";
 		$p_end = "$r_end 06:00:00";
 		$p_to = ($now_dt < $p_end) ? $now_dt : $p_end; // алдағы предзаказдар есепке кірмейді
-		return compact('mode', 'cols', 'heads', 'cur', 'r_start', 'r_end', 'p_start', 'p_end', 'p_to', 'b_ord', 'b_pnl', 'bd', 'title', 'prev_link', 'next_link', 'ym', 'mode_name', 'mode_seg', 'mode_add', 'single', 'by');
+		$q_period = 'mode='.$mode.($keep == $today_bd ? '' : '&d='.$keep).($by == 'w' ? '&by=w' : ''); // точка ауыстырғышы үшін
+		return compact('q_period', 'q_br', 'mode', 'cols', 'heads', 'cur', 'r_start', 'r_end', 'p_start', 'p_end', 'p_to', 'b_ord', 'b_pnl', 'bd', 'title', 'prev_link', 'next_link', 'ym', 'mode_name', 'mode_seg', 'mode_add', 'single', 'by');
 	}

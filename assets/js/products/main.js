@@ -175,6 +175,7 @@ $(document).ready(function() {
 					name: $('.pr_name').attr('data-val'), 
 					price: $('.pr_price').attr('data-val'), 
 					catalog: $('.pr_catalog').attr('data-val'),
+					branch: $('.pr_branch').val() || '',
 					// warehouses: $('.pr_warehouses').attr('data-val'),
 				}),
 				success: function(data){
@@ -182,7 +183,7 @@ $(document).ready(function() {
 						mess('Сақталды')
 						$('.product_add_block, .product2_add_block').removeClass('pop_bl_act'); $('#html').removeClass('ovr_h')
 						ajxReload('.pr_page')
-					} else mess('Ошибка!'); console.log(data);
+					} else mess(data == 'branch' ? 'Точканы таңдаңыз' : 'Ошибка!'); console.log(data);
 				},
 				beforeSend: function(){ mess('Отправка..') },
 				error: function(data){ }
@@ -233,13 +234,14 @@ $(document).ready(function() {
 					img: $('.dpr_img').attr('data-val'), brand: $('.dpr_brand').val(),
 					color: $('.dpr_color').val(), size: $('.dpr_size').val(),
 					warehouses: $('.pr_warehouses').attr('data-val'),
+					branch: $('.dpr_branch').val() || '',
 				}),
 				success: function(data){
 					if (data == 'yes') {
 						mess('Сақталды')
 						$('.product_add_block, .product2_add_block').removeClass('pop_bl_act'); $('#html').removeClass('ovr_h')
 						ajxReload('.pr_page')
-					} else mess('Ошибка!'); console.log(data);
+					} else mess(data == 'branch' ? 'Точканы таңдаңыз' : 'Ошибка!'); console.log(data);
 				},
 				beforeSend: function(){ mess('Отправка..') },
 				error: function(data){ }

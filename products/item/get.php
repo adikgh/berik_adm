@@ -280,6 +280,9 @@
 					$d = mb_substr($d, 0, 1000);
 					$desc_sql = ", `description` = ".($d === '' ? "NULL" : "'".mysqli_real_escape_string(db::$connect, $d)."'");
 				}
+				// точка (company.branch_menu): тағам міндетті түрде бір точкада
+				require_once __DIR__.'/../../config/pbranch.php';
+				if (isset($_POST['branch']) && pbr::load($cmp)) { $pb = (int)$_POST['branch']; if (!pbr::ok($pb)) exit('branch'); $desc_sql .= ", `branch_id` = '$pb'"; }
 				$upd = db::query("UPDATE `product` SET `name_kz` = '$nkz', `name_ru` = '$nru', `catalog_id` = ".($cat ? "'$cat'" : "NULL").", `price` = '$price'$desc_sql, `upd_dt` = '$datetime' WHERE id = '$id' and company_id = '$cmp'");
 				exit($upd ? 'yes' : 'error');
 			} catch (Throwable $e) { exit('error'); }

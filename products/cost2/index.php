@@ -64,8 +64,11 @@
 		$km = pkind::map($cmp); $kn = pkind::names(); $kind_on = pkind::ready();
 		// Мәзірдегі тағамдар және олардың граммовкасы
 		$prd = [];
-		$q = db::query("select p.id, p.name_ru, p.name_kz, p.price, p.arh from product p where p.company_id = '$cmp'");
-		while ($q && $r = mysqli_fetch_assoc($q)) if (($km[(int)$r['id']] ?? 0) != 4) $prd[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => trim(strip_tags($r['name_ru'] ?: $r['name_kz'])), 'price' => (int)preg_replace('/\D+/', '', (string)$r['price']), 'arh' => (int)$r['arh']];
+		// точка бойынша бөлек мәзір: аттас тағамдар араласпайды, атауына точка аты қосылады
+		require_once __DIR__.'/../../config/pbranch.php';
+		$cbr_on = pbr::load($cmp);
+		$q = db::query("select p.id, p.name_ru, p.name_kz, p.price, p.arh".($cbr_on ? ", p.branch_id" : "")." from product p where p.company_id = '$cmp'");
+		while ($q && $r = mysqli_fetch_assoc($q)) if (($km[(int)$r['id']] ?? 0) != 4) $prd[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => trim(strip_tags($r['name_ru'] ?: $r['name_kz'])).($cbr_on && !empty($r['branch_id']) ? ' · '.pbr::name($r['branch_id']) : ''), 'price' => (int)preg_replace('/\D+/', '', (string)$r['price']), 'arh' => (int)$r['arh']];
 		$dishes = [];
 		$q = db::query("select pi.id, pi.product_id, pi.comp_id, pi.quantity from product_item pi join product p on p.id = pi.product_id where p.company_id = '$cmp' and pi.comp_id > 0 order by pi.product_id, pi.id");
 		while ($q && $r = mysqli_fetch_assoc($q)) {

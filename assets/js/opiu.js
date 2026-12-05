@@ -123,7 +123,7 @@ function rnpInit() {
 		pending++;
 		status('Сақталуда...', 'rnp_save_w');
 		$.ajax({
-			url: (R.url || '/opiu/get.php') + '?save', type: 'POST', dataType: 'json',
+			url: (R.url || '/opiu/get.php') + '?save' + (R.bq || ''), type: 'POST', dataType: 'json',
 			data: { items: JSON.stringify(items) },
 			success: function (d) {
 				pending--;
@@ -220,7 +220,7 @@ function rnpInit() {
 	// 2-қадам: сол күннің толтыратын жолдары (мәндер серверден алынады)
 	function openPop(d) {
 		if (d > R.today_bd) return;
-		$.ajax({ url: (R.url || '/opiu/get.php') + '?day=' + d, dataType: 'json', success: function (r) { showPop(d, (r && r.ok && r.vals && !Array.isArray(r.vals)) ? r.vals : {}); }, error: function () { showPop(d, {}); } });
+		$.ajax({ url: (R.url || '/opiu/get.php') + '?day=' + d + (R.bq || ''), dataType: 'json', success: function (r) { showPop(d, (r && r.ok && r.vals && !Array.isArray(r.vals)) ? r.vals : {}); }, error: function () { showPop(d, {}); } });
 	}
 	function showPop(d, vals) {
 		var h = '<div class="rnp_pop_h"><div><div class="rnp_pop_t">Запис қосу</div><div class="rnp_pop_d">' + dayName(d) + (d === R.today_bd ? ' · бүгін' : '') + '</div></div><a class="rnp_pop_x" title="Жабу">&times;</a></div><div class="rnp_pop_b">';
@@ -261,7 +261,7 @@ function rnpInit() {
 				popChanged = true;
 				st.textContent = 'Сақталуда...'; st.className = 'rnp_pop_s rnp_save_w';
 				$.ajax({
-					url: (R.url || '/opiu/get.php') + '?save', type: 'POST', dataType: 'json',
+					url: (R.url || '/opiu/get.php') + '?save' + (R.bq || ''), type: 'POST', dataType: 'json',
 					data: { items: JSON.stringify([{ d: d, k: k, v: v, p: 0 }]) },
 					success: function (r) { if (r && r.ok) { st.textContent = 'Сақталды'; st.className = 'rnp_pop_s rnp_save_ok'; } else { st.textContent = 'Қате: ' + ((r && r.err) || 'сақталмады'); st.className = 'rnp_pop_s rnp_save_err'; } },
 					error: function () { st.textContent = 'Қате: интернетті тексеріңіз'; st.className = 'rnp_pop_s rnp_save_err'; }

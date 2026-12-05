@@ -37,6 +37,11 @@
 		$upd_dt = '';
 		foreach (['upd_dt', 'ubd_dt'] as $dc) if (fun::has_col('product_catalog', $dc)) { $upd_dt = ", `$dc` = '".date('Y-m-d H:i:s')."'"; break; }
 
+		// точка (company.branch_menu): '' = барлық точка (NULL), id = тек сол точка
+		$br_sql = null;
+		require_once __DIR__.'/../../config/pbranch.php';
+		if (isset($_POST['branch']) && pbr::load($company)) { $b = (int)$_POST['branch']; $br_sql = pbr::ok($b) ? "'$b'" : 'NULL'; }
+
 		if ($id) {
 			$upd = db::query("UPDATE `product_catalog` SET `name_kz` = '$name_kz', `name_ru` = '$name_ru', `color` = '$color', `icon` = $icon$upd_dt WHERE id = '$id' and company_id = '$company'");
 		} else {
@@ -45,6 +50,7 @@
 			$upd = db::query("INSERT INTO `product_catalog` (`id`, `name_kz`, `name_ru`, `number`, `company_id`, `type`, `color`, `level`, `icon`) VALUES ('$new_id', '$name_kz', '$name_ru', '$number', '$company', 'main', '$color', 1, $icon)");
 			$id = $new_id;
 		}
+		if ($upd && $br_sql !== null) db::query("UPDATE `product_catalog` SET `branch_id` = $br_sql WHERE id = '".(int)$id."' and company_id = '$company'");
 		echo $upd ? 'yes:'.$id : 'error: '.mysqli_error(db::$connect); // id: жаңа санатқа фотоны бірден жүктеу үшін
 		exit();
 	}

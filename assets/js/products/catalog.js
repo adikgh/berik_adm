@@ -63,6 +63,7 @@ $(document).ready(function() {
 		$('.ctg_name_ru_in').val(ru || '');
 		ctgSetColor(color || '#698cc8');
 		ctgFile = null; ctgImg = img || ''; ctgSetIcon(icon || '');
+		var br = $('.ctg_br_in'); if (br.length) br.val(arguments.length > 6 ? (arguments[6] || '') : (br.attr('data-def') || ''));
 		$('.ctg_block').addClass('pop_bl_act');
 		$('#html').addClass('ovr_h');
 		setTimeout(function(){ $('.ctg_name_kz_in').focus() }, 100);
@@ -78,7 +79,7 @@ $(document).ready(function() {
 	$('.ctg_back').on('click', ctgClose);
 	$('html').on('click', '.ctg_edit', function(){
 		var b = $(this);
-		ctgOpen(b.closest('.ctg_i').attr('data-id'), b.attr('data-name-kz'), b.attr('data-name-ru'), b.attr('data-color'), b.attr('data-icon'), b.attr('data-img'));
+		ctgOpen(b.closest('.ctg_i').attr('data-id'), b.attr('data-name-kz'), b.attr('data-name-ru'), b.attr('data-color'), b.attr('data-icon'), b.attr('data-img'), b.attr('data-br'));
 	});
 	$('html').on('click', '.ctg_color', function(){ ctgSetColor($(this).attr('data-color')) });
 	$('.ctg_color_in').on('input change', function(){ ctgSetColor($(this).val()) });
@@ -89,7 +90,7 @@ $(document).ready(function() {
 		if ($.trim($('.ctg_name_kz_in').val()) == '') { mess('Атауын жазыңыз'); return; }
 		$.ajax({
 			url: '/products/catalog/get.php?save', type: 'POST', dataType: 'html',
-			data: { id: btn.attr('data-id'), name_kz: $('.ctg_name_kz_in').val(), name_ru: $('.ctg_name_ru_in').val(), color: ctgColor, icon: ctgIcon },
+			data: { id: btn.attr('data-id'), name_kz: $('.ctg_name_kz_in').val(), name_ru: $('.ctg_name_ru_in').val(), color: ctgColor, icon: ctgIcon, branch: $('.ctg_br_in').length ? $('.ctg_br_in').val() : null },
 			beforeSend: function(){ mess('Сақталуда..') },
 			success: function(data){
 				if (String(data).indexOf('yes') === 0) {

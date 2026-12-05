@@ -21,7 +21,12 @@
 		return '🍽️';
 	};
 	$ctg_img = function ($c) { return !empty($c['img']) ? (preg_match('~^https?://~', $c['img']) ? $c['img'] : '/assets/uploads/catalog/'.rawurlencode($c['img'])) : ''; };
-	$catalog = db::query("select * from product_catalog where company_id = '$company' and (arh is null or arh = 0) order by number asc, id asc");
+	// точка бойынша бөлек мәзір: санат бір точкаға не «Барлық точка» (NULL); ?br=id сүзгі
+	require_once __DIR__.'/../../config/pbranch.php';
+	$pbon = pbr::load($company);
+	$pf = $pbon ? (int)@$_GET['br'] : 0;
+	if (!pbr::ok($pf)) $pf = 0;
+	$catalog = db::query("select * from product_catalog where company_id = '$company' and (arh is null or arh = 0)".($pf ? " and (branch_id is null or branch_id = '$pf')" : '')." order by number asc, id asc");
 
 	// site setting
 	$menu_name = 'products';
@@ -47,6 +52,13 @@
 		<? include "../aheader.php"; ?>
 
 		<div class="ctg_c">
+			<? if ($pbon): ?>
+			<div class="ctg_hint ctg_brf"><i class="fal fa-store"></i><span><?=t::w('Branch', 'Точка')?>:</span>
+				<a href="?br=0" class="<?=(!$pf ? 'ctg_brf_on' : '')?>"><?=t::w('All', 'Барлығы')?></a>
+				<? foreach (pbr::$list as $bid => $bn): ?><a href="?br=<?=$bid?>" class="<?=($pf == $bid ? 'ctg_brf_on' : '')?>"><?=htmlspecialchars($bn)?></a><? endforeach ?>
+			</div>
+			<style>.ctg_brf{ flex-wrap: wrap; gap: 6px 12px; } .ctg_brf a{ color: #5d6470; font-weight: 600; text-decoration: none; } .ctg_brf a.ctg_brf_on{ color: var(--bp-green, #0EA768); text-decoration: underline; } .ctg_brb{ display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #eef4ff; color: #2f5bd3; } .ctg_brb_all{ background: #eefaf4; color: #08794b; }</style>
+			<? endif ?>
 			<div class="ctg_hint"><i class="fal fa-arrows-alt-v"></i><span>Ретін ауыстыру үшін жолды сүйреңіз немесе ↑ ↓ басыңыз. Рет өзі сақталады.</span></div>
 			<? if ($rec_on): ?><div class="ctg_hint"><i class="fas fa-star" style="color:#f5a700"></i><span>QR мәзірде тек ★ белгіленген санаттар мен тағамдар көрінеді, олар «Тағы қосасыз ба?» ұсынысына да шығады. Жеке тағамды <a href="/products/">Тағамдар</a> бетінде белгілеуге болады. Ештеңе белгіленбесе, мәзірде барлық тағам көрінеді.</span></div><? endif ?>
 
@@ -63,6 +75,7 @@
 							<div class="ctg_name">
 								<div class="ctg_name_kz"><?=htmlspecialchars($c['name_kz'])?></div>
 								<? if ($c['name_ru'] && $c['name_ru'] != $c['name_kz']): ?><div class="ctg_name_ru"><?=htmlspecialchars($c['name_ru'])?></div><? endif ?>
+								<? if ($pbon): ?><span class="ctg_brb<?=($c['branch_id'] === null ? ' ctg_brb_all' : '')?>"><?=htmlspecialchars(pbr::name($c['branch_id']))?></span><? endif ?>
 							</div>
 							<div class="ctg_cnt"><?=$pr_ct?> тағам</div>
 							<div class="ctg_btns">
@@ -74,7 +87,7 @@
 									data-name-ru="<?=htmlspecialchars($c['name_ru'])?>"
 									data-color="<?=htmlspecialchars($c['color'] ?: '#666666')?>"
 									data-icon="<?=htmlspecialchars((string)@$c['icon'])?>"
-									data-img="<?=htmlspecialchars($ctg_img($c))?>"><i class="fal fa-pen"></i></div>
+									data-img="<?=htmlspecialchars($ctg_img($c))?>" data-br="<?=htmlspecialchars((string)@$c['branch_id'])?>"><i class="fal fa-pen"></i></div>
 								<div class="ctg_b ctg_b_red ctg_del" title="Архивке" data-cnt="<?=$pr_ct?>"><i class="fal fa-archive"></i></div>
 							</div>
 						</div>
@@ -107,6 +120,15 @@
 						<input type="text" class="form_txt ctg_name_ru_in" placeholder="Бос қалса, қазақшасы жазылады">
 						<i class="fal fa-text form_icon"></i>
 					</div>
+					<? if ($pbon): ?>
+					<div class="form_im">
+						<div class="form_span"><?=t::w('Branch', 'Точка')?>:</div>
+						<select class="form_txt ctg_br_in" data-def="<?=($pf ?: '')?>">
+							<option value=""><?=t::w('All branches', 'Барлық точка')?></option>
+							<? foreach (pbr::$list as $bid => $bn): ?><option value="<?=$bid?>"><?=htmlspecialchars($bn)?></option><? endforeach ?>
+						</select>
+					</div>
+					<? endif ?>
 					<div class="form_im">
 						<div class="form_span">Түсі (кассадағы батырма):</div>
 						<div class="ctg_colors">

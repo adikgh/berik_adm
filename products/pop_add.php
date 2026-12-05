@@ -24,7 +24,7 @@
                   <div class="form_txt sel_clc pr_catalog" data-val="">Каталогты таңдаңыз</div>
                   <i class="fal fa-caret-down form_icon_sel"></i>
                   <div class="form_im_sel sel_clc_i">
-                     <? $catalog = db::query("select * from product_catalog where company_id = '$company' and (arh is null or arh = 0) order by number asc"); ?>
+                     <? $catalog = db::query("select * from product_catalog where company_id = '$company' and (arh is null or arh = 0)".(isset($pf_k) ? $pf_k : '')." order by number asc"); ?>
                      <? while ($catalog_d = mysqli_fetch_assoc($catalog)): ?>
                         <div class="form_im_seli" data-val="<?=$catalog_d['id']?>"><?=htmlspecialchars($catalog_d['name_'.$lang] ?: $catalog_d['name_ru'])?></div>
                      <? endwhile ?>
@@ -32,6 +32,17 @@
                </div>
             </div>
 
+            <? if (class_exists('pbr') && pbr::load($company)): $pdef = isset($pf) && $pf > 0 ? $pf : 0; ?>
+            <div class="form_c">
+               <div class="form_im">
+                  <div class="form_span">Точка:</div>
+                  <select class="form_txt pr_branch">
+                     <? if (!$pdef): ?><option value="">Точканы таңдаңыз</option><? endif ?>
+                     <? foreach (pbr::$list as $bid => $bn): ?><option value="<?=$bid?>" <?=($bid == $pdef ? 'selected' : '')?>><?=htmlspecialchars($bn)?></option><? endforeach ?>
+                  </select>
+               </div>
+            </div>
+            <? endif ?>
             <div class="form_c">
                <div class="form_im">
                   <div class="btn product_add"><i class="far fa-check"></i><span>Қосу</span></div>

@@ -8,6 +8,12 @@
 	$company = intval($company);
 	if (!$company) rnp_out(['ok' => 0, 'err' => 'Компания таңдалмаған']);
 	rnp_table();
+	// точка: ?b=id — тек сол точканың шығыны (company_pnl.branch_id), жоқ болса 0 = бүкіл компания
+	$pb = intval(@$_GET['b']);
+	if ($pb && !mysqli_num_rows(db::query("select id from company_branch where id = '$pb' and company_id = '$company'"))) rnp_out(['ok' => 0, 'err' => 'Точка қате']);
+	$has_b = rnp_col_ok('company_pnl', 'branch_id');
+	if ($pb && !$has_b) rnp_out(['ok' => 0, 'err' => 'SQL қосылмаған (company_pnl.branch_id)']);
+	$pb_w = $has_b ? " and branch_id = '$pb'" : '';
 
 	// Мәндерді сақтау: items = [{d: 'YYYY-MM-DD', k: 'cost', v: 12000, p: 0}, ...]
 	// p = 1 болса — айлық жоспар (d = айдың 1-күні). Бос мән — жолды өшіреді.
@@ -32,12 +38,12 @@
 
 			$v = trim((string)@$it['v']);
 			if ($v === '') {
-				db::query("DELETE FROM company_pnl WHERE company_id = '$company' and `plan` = '$p' and `day` = '$d' and row_key = '$k'");
+				db::query("DELETE FROM company_pnl WHERE company_id = '$company' and `plan` = '$p' and `day` = '$d' and row_key = '$k'$pb_w");
 				continue;
 			}
 			$v = intval(round(floatval(str_replace([' ', ','], ['', '.'], $v))));
-			db::query("INSERT INTO company_pnl (company_id, `day`, `plan`, row_key, amount, upd_by, upd_dt)
-				VALUES ('$company', '$d', '$p', '$k', '$v', '$uid', '$now')
+			db::query("INSERT INTO company_pnl (company_id, ".($has_b ? "branch_id, " : "")."`day`, `plan`, row_key, amount, upd_by, upd_dt)
+				VALUES ('$company', ".($has_b ? "'$pb', " : "")."'$d', '$p', '$k', '$v', '$uid', '$now')
 				ON DUPLICATE KEY UPDATE amount = VALUES(amount), upd_by = VALUES(upd_by), upd_dt = VALUES(upd_dt)");
 		}
 		rnp_out(['ok' => 1]);
@@ -48,7 +54,7 @@
 		$d = (string)$_GET['day'];
 		if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d)) rnp_out(['ok' => 0, 'err' => 'Күн қате']);
 		$vals = [];
-		$q = db::query("select row_key, amount from company_pnl where company_id = '$company' and `plan` = 0 and `day` = '$d'");
+		$q = db::query("select row_key, amount from company_pnl where company_id = '$company' and `plan` = 0 and `day` = '$d'$pb_w");
 		while ($q && $r = mysqli_fetch_assoc($q)) $vals[$r['row_key']] = intval($r['amount']);
 		rnp_out(['ok' => 1, 'vals' => (object)$vals]);
 	}

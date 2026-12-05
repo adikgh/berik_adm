@@ -101,6 +101,14 @@
 					elseif (!$ap && !$af && !$al) $err = t::w('xp:Need option', 'Кемінде бір төлем түрін қосыңыз.');
 					else db::query("update company_xpay set prepay_sum = '$pre', allow_prepay = '$ap', allow_full = '$af', allow_later = '$al', upd_dt = now() where company_id = '$cmp'");
 				}
+			} elseif ($sec == 'branches') {
+				// 2026-12-05: точка бойынша бөлек мәзір, ортақ шығынды бөлу (ОПиУ)
+				if ($has('branch_menu')) $set[] = "branch_menu = '".$sw('branch_menu')."'";
+				if ($has('cost_split')) { $cs = (string)@$_POST['cost_split']; $set[] = "cost_split = '".(in_array($cs, ['orders', 'sales', 'fixed'], true) ? $cs : 'orders')."'"; }
+				if ($bhas('cost_share')) foreach ((array)@$_POST['cost_share'] as $bid => $v) {
+					$bid = (int)$bid; $v = trim(str_replace(',', '.', (string)$v));
+					db::query("update company_branch set cost_share = ".($v === '' ? 'NULL' : "'".max(0, min(100, round((float)$v, 2)))."'")." where id = '$bid' and company_id = '$cmp'");
+				}
 			} elseif ($sec == 'branch') {
 				$bid = (int)@$_POST['id'];
 				$own = $bid ? mysqli_num_rows(db::query("select id from company_branch where id = '$bid' and company_id = '$cmp'")) : 0;
@@ -355,6 +363,40 @@
 			</div>
 			<?=$save?>
 		</form>
+
+		<? // 3б. Точкалар: бөлек мәзір және ортақ шығынды бөлу (2+ точка не бұрыннан қосулы болса)
+		$br_all = []; $bq = db::query("select * from company_branch where company_id = '$cmp' order by number, id"); while ($bq && $bx = mysqli_fetch_assoc($bq)) $br_all[] = $bx;
+		if ($has('branch_menu') && (count($br_all) > 1 || (int)$c['branch_menu'])): $csp = $has('cost_split') ? (string)$c['cost_split'] : 'orders'; ?>
+		<?=$form('branches')?>
+			<div class="cl_box_h"><div><i class="fal fa-store"></i> <?=t::w('br:Branches', 'Точкалар')?></div><a class="cmp_lnk" href="/opiu/"><?=t::w('br:P&L', 'ОПиУ')?> <i class="far fa-angle-right"></i></a></div>
+			<div class="lc_body">
+				<?=$swh('branch_menu', (int)$c['branch_menu'], t::w('br:Separate menu', 'Точка бойынша бөлек мәзір'), t::w('br:separate_menu_note', 'Әр точканың өз тағамы мен бағасы. Кассада оператордың точкасының мәзірі шығады; точкасы жоқ адам кассаның үстінен точка таңдайды.'))?>
+				<? if ($has('cost_split')): ?>
+				<div class="lc_row">
+					<label class="cl_lbl"><?=t::w('br:Cost split', 'Ортақ шығынды бөлу (аренда, коммуналка, жалақы)')?></label>
+					<select name="cost_split" class="cl_inp cmp_inp" onchange="var f=this.form.querySelector('.br_fix');if(f)f.hidden=this.value!='fixed'">
+						<? foreach (['orders' => t::w('br:By orders', 'Тапсырыс санына қарай'), 'sales' => t::w('br:By sales', 'Сатылым сомасына қарай'), 'fixed' => t::w('br:Fixed', 'Точкаға бекітілген %')] as $k => $n): ?>
+						<option value="<?=$k?>"<?=($csp == $k ? ' selected' : '')?>><?=$h($n)?></option>
+						<? endforeach ?>
+					</select>
+					<div class="cl_small"><?=t::w('br:cost_split_note', 'Мысалы 70 және 50 тапсырыс болса, ортақ шығын 58% мен 42% болып бөлінеді. Себес бөлінбейді: әр точка өзі сатқан тағамның граммовкасы бойынша.')?></div>
+				</div>
+				<? if ($bhas('cost_share')): ?>
+				<div class="br_fix"<?=($csp != 'fixed' ? ' hidden' : '')?>>
+					<? foreach ($br_all as $bx): ?>
+					<div class="lc_row">
+						<label class="cl_lbl"><?=$h($bx['name'])?></label>
+						<div class="lc_num lc_num_sum"><input type="number" name="cost_share[<?=(int)$bx['id']?>]" class="cl_inp" min="0" max="100" step="0.01" value="<?=($bx['cost_share'] === null ? '' : $h($bx['cost_share'] + 0))?>"><span>%</span></div>
+					</div>
+					<? endforeach ?>
+					<div class="cl_small"><?=t::w('br:fixed_note', 'Бос қалса, қалған пайыз тең бөлінеді.')?></div>
+				</div>
+				<? endif ?>
+				<? endif ?>
+			</div>
+			<?=$save?>
+		</form>
+		<? endif ?>
 
 	</div>
 

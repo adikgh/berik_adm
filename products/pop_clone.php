@@ -106,6 +106,7 @@
 
       <div class="form_c">
          <div class="form_im">
+            <input type="hidden" class="dpr_branch" value="<?=(int)@$product_d['branch_id']?>">
             <div class="btn dproduct_add">
                <span>Добавить</span>
             </div>

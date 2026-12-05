@@ -4,13 +4,22 @@
 	if (!$user_id) { header('location: /'); exit(); }
 
 
+	// Точка бойынша бөлек мәзір (company.branch_menu): ?br=id — сол точка, ?br=-1 — точкасы жоқтар, 0 — барлығы
+	require_once __DIR__.'/../config/pbranch.php';
+	$pbon = pbr::load($company);
+	$pf = $pbon ? (int)@$_GET['br'] : 0;
+	if ($pf > 0 && !pbr::ok($pf)) $pf = 0;
+	$pf_p = $pf > 0 ? " and branch_id = '$pf'" : ($pf < 0 ? " and branch_id is null" : '');
+	$pf_k = $pf > 0 ? " and (branch_id is null or branch_id = '$pf')" : '';
+	$pb_null = $pbon ? (int)mysqli_fetch_row(db::query("select count(*) from product where company_id = '$company' and arh = 0 and branch_id is null"))[0] : 0;
+
 	// тағамдар каталог бойынша топталады, каталогтар өз ретімен (number)
 	$catalogs = [];
-	$cq = db::query("select * from product_catalog where company_id = '$company' and (arh is null or arh = 0) order by number asc, id asc");
+	$cq = db::query("select * from product_catalog where company_id = '$company' and (arh is null or arh = 0)$pf_k order by number asc, id asc");
 	while ($c = mysqli_fetch_assoc($cq)) { $c['items'] = []; $catalogs[$c['id']] = $c; }
 	$cat_list = $catalogs; // попаптағы каталог тізімі үшін
 	$no_catalog = ['id' => 0, 'name_kz' => 'Каталогсыз', 'name_ru' => 'Каталогсыз', 'color' => '#b3bac7', 'items' => []];
-	$product = db::query("select * from product where company_id = '$company' and arh = 0 order by COALESCE(NULLIF(TRIM(name_kz), ''), name_ru) asc, id asc");
+	$product = db::query("select * from product where company_id = '$company' and arh = 0$pf_p order by COALESCE(NULLIF(TRIM(name_kz), ''), name_ru) asc, id asc");
 	$page_result = mysqli_num_rows($product);
 	// түрі (products/cost2/kind.php) мен граммовка анализі (products/cost2/gram.php) — Себес бетімен бір ереже, бір функция
 	require_once __DIR__.'/cost2/kind.php'; require_once __DIR__.'/cost2/gram.php';
@@ -34,7 +43,7 @@
 	if ($no_catalog['items']) $catalogs[0] = $no_catalog;
 	// архивтегі тағамдар бөлек «Архив» санатында (жалпы тізімде көрінбейді)
 	$arh_items = [];
-	$aq = db::query("select * from product where company_id = '$company' and arh = 1 order by COALESCE(NULLIF(TRIM(name_kz), ''), name_ru) asc, id asc");
+	$aq = db::query("select * from product where company_id = '$company' and arh = 1$pf_p order by COALESCE(NULLIF(TRIM(name_kz), ''), name_ru) asc, id asc");
 	while ($aq && $x = mysqli_fetch_assoc($aq)) $arh_items[] = $x;
 	// QR мәзірдегі «Ұсыныс» (★): тағам өзі не бүкіл санаты белгіленеді
 	$rec_on = fun::has_col('product', 'recommend') && fun::has_col('product_catalog', 'recommend');
@@ -95,6 +104,20 @@
 						<button type="button" class="pr_ai_b pr_addon_b" title="<?=htmlspecialchars(t::w('Drink addon hint', 'Атаудағы «+ кола», «+ сок», «+ компот» бөлігін БАС ӘРІППЕН қызыл етеді (базада бір рет)'))?>"><i class="fal fa-tint"></i> <span><?=t::w('Highlight drinks', 'Сусынды ерекшелеу')?></span></button>
 						<div class="btn btn_cl product_add_pop pr_add_b"><i class="fal fa-plus"></i><span><?=t::w('Add dish', 'Тағам қосу')?></span></div>
 					</div>
+					<? if ($pbon): ?>
+					<div class="pr_tr">
+						<span class="pr_lbl"><?=t::w('Branch', 'Точка')?>:</span>
+						<div class="pr_seg">
+							<a class="pr_seg_b<?=(!$pf ? ' pr_seg_on' : '')?>" href="?br=0"><?=t::w('All', 'Барлығы')?></a>
+							<? foreach (pbr::$list as $bid => $bn): ?><a class="pr_seg_b<?=($pf == $bid ? ' pr_seg_on' : '')?>" href="?br=<?=$bid?>"><i class="fal fa-store"></i> <?=htmlspecialchars($bn)?></a><? endforeach ?>
+							<? if ($pb_null): ?><a class="pr_seg_b pr_seg_red<?=($pf < 0 ? ' pr_seg_on' : '')?>" href="?br=-1"><?=t::w('No branch', 'Точкасыз')?> <small><?=$pb_null?></small></a><? endif ?>
+						</div>
+						<? if ($pb_null): ?>
+						<span class="pr_bind">
+							<select class="form_txt pr_bind_sel"><? foreach (pbr::$list as $bid => $bn): ?><option value="<?=$bid?>"><?=htmlspecialchars($bn)?></option><? endforeach ?></select>
+							<button type="button" class="pr_ai_b pr_bind_b" data-n="<?=$pb_null?>"><i class="fal fa-link"></i> <?=sprintf(t::w('Assign all %d to the branch', 'Барлығын (%d) точкаға бекіту'), $pb_null)?></button>
+						</span>
+						<? endif ?>
 					<!-- 2-қатар: сүзгілер (түрі | граммовка) -->
 					<div class="pr_tr pr_tr_flt">
 						<div class="pr_fg">
@@ -136,6 +159,8 @@
 						</div>
 						<a class="k_br_i pr_arh_chip" href="#cat=arh" data-cat="arh"><i class="fal fa-archive"></i> <span><?=t::w('pl Archive', 'Архив')?></span><small class="pr_cat_cnt"><?=count($arh_items)?></small></a>
 					</div>
+					</div>
+					<? endif ?>
 					<? if ($rec_on): ?>
 						<div class="pr_tr pr_rec_info">
 							<i class="fas fa-star"></i>
@@ -149,6 +174,7 @@
 						<span class="pr_grp_clr" style="background:<?=htmlspecialchars($clr)?>"></span>
 						<span class="pr_grp_name"><?=htmlspecialchars($cat['name_'.$lang] ?: $cat['name_ru'])?></span>
 						<span class="pr_grp_cnt"><?=count($cat['items'])?></span>
+						<? if ($pbon && $cat['id']): ?><span class="pr_brb<?=($cat['branch_id'] === null ? ' pr_brb_all' : '')?>"><?=htmlspecialchars(pbr::name($cat['branch_id']))?></span><button type="button" class="pr_brc" data-cat="<?=$cat['id']?>" title="<?=htmlspecialchars(t::w('Copy the category with its dishes to another branch', 'Санатты тағамдарымен басқа точкаға көшіру'))?>"><i class="fal fa-share-square"></i><span><?=t::w('To branch', 'Точкаға көшіру')?></span></button><? endif ?>
 						<? if ($rec_on && $cat['id']): ?><button type="button" class="pr_rec pr_rec_k<?=(!empty($cat['recommend']) ? ' pr_rec_on' : '')?>" data-id="<?=$cat['id']?>" title="Бүкіл санатты QR мәзірде көрсету"><i class="fa<?=(!empty($cat['recommend']) ? 's' : 'l')?> fa-star"></i><span>QR мәзірде</span></button><? endif ?>
 					</div>
 					<div class="ctg_list">
@@ -158,19 +184,21 @@
 								data-name-kz="<?=htmlspecialchars(fun::name_save($pr_d['name_kz']))?>"
 								data-name-ru="<?=htmlspecialchars(fun::name_save($pr_d['name_ru']))?>"
 								data-catalog="<?=(int)$pr_d['catalog_id']?>" data-k="<?=$pr_d['_k']?>" data-g="<?=$pr_d['_g']['st']?>"<?=($pr_d['_k'] == 1 ? ' data-set="1"' : '')?><?=($pr_d['_has'] ? ' data-has="1"' : '')?><?=(!$pr_d['_k'] ? ' data-unk="1"' : '')?><?=(!empty($pr_d['img']) || trim((string)@$pr_d['description']) !== '' ? ' data-pic="1"' : '')?>
-								data-price="<?=(int)$pr_d['price']?>"
+								data-price="<?=(int)$pr_d['price']?>" data-br="<?=(int)@$pr_d['branch_id']?>"
 								data-desc="<?=htmlspecialchars((string)@$pr_d['description'])?>">
 								<div class="ctg_num"><?=$number?></div>
 								<div class="ctg_clr pph<?=(!empty($pr_d['img']) ? ' pph_on' : '')?>" data-id="<?=$pr_d['id']?>" title="<?=t::w('Click to add photo', 'Басып фото қосыңыз')?>" style="background:<?=htmlspecialchars($clr)?>"><? if (!empty($pr_d['img'])): ?><img class="pph_img" src="<?=(preg_match('~^https?://~', $pr_d['img']) ? htmlspecialchars($pr_d['img']) : '/assets/uploads/products/'.rawurlencode($pr_d['img']))?>" alt="" loading="lazy" onerror="this.parentNode.classList.remove('pph_on');this.remove()"><? endif ?><i class="fal fa-camera pph_def"></i><span class="pph_ic"><i class="fal fa-camera"></i></span></div>
 								<a class="ctg_name" href="item/?id=<?=$pr_d['id']?>">
 									<div class="ctg_name_kz pr_nm_kz"><?=fun::name_html($pr_d['name_kz'] ?: $pr_d['name_ru'])?><? $g = $pr_d['_g']; if ($g['st'] == 'none' || $g['st'] == 'part'): ?> <span class="pr_gb pr_gb_<?=$g['st']?>" data-href="/products/cost2/<?=$g['a'] ? '#'.$g['a'] : ''?>" title="<?=htmlspecialchars(t::w('pl Open cost', 'Себес бетінде ашу'))?>"><?=htmlspecialchars(c2gram::why_text($g['why']))?></span><? endif ?></div>
 									<div class="ctg_name_ru pr_nm_ru"><?=($pr_d['name_ru'] && fun::name_text($pr_d['name_ru']) != fun::name_text($pr_d['name_kz']) ? fun::name_html($pr_d['name_ru']) : '')?></div>
+									<? if ($pbon && $pf <= 0): ?><span class="pr_brb<?=($pr_d['branch_id'] === null ? ' pr_brb_none' : '')?>"><?=htmlspecialchars($pr_d['branch_id'] === null ? t::w('No branch', 'Точкасыз') : pbr::name($pr_d['branch_id']))?></span><? endif ?>
 								</a>
 								<div class="ctg_cnt pr_pr"><?=((int)$pr_d['price'] ? number_format((int)$pr_d['price'], 0, '', ' ').' тг' : '<m>'.t::w('No price', 'Бағасы жоқ').'</m>')?></div>
 								<div class="ctg_btns">
 									<? if ($kind_on): $kk = $pr_d['_k']; ?><div class="ctg_b pr_kt pr_kt<?=$kk?>" data-id="<?=$pr_d['id']?>" data-k="<?=$kk?>" title="<?=htmlspecialchars(t::w('pl Kind change', 'Түрін ауыстыру'))?>"><i class="fal <?=[0 => 'fa-question', 1 => 'fa-box-full', 2 => 'fa-hamburger', 3 => 'fa-wine-bottle', 4 => 'fa-ban'][$kk]?>"></i><span><?=htmlspecialchars($kk ? $kn_name[$kk] : t::w('pl Kind q', 'Түрі?'))?></span></div><? endif ?>
 									<? if ($rec_on && $cat['id']): ?><div class="ctg_b pr_rec pr_rec_p<?=(!empty($pr_d['recommend']) ? ' pr_rec_on' : '')?>" data-id="<?=$pr_d['id']?>" title="QR мәзірде көрсету (★)"><i class="fa<?=(!empty($pr_d['recommend']) ? 's' : 'l')?> fa-star"></i></div><? endif ?>
 									<a class="ctg_b cpp_open" href="item/?id=<?=$pr_d['id']?>" data-id="<?=$pr_d['id']?>" title="<?=t::w('Ingredients', 'Құрамы (граммовка)')?>"><i class="fal fa-layer-group"></i></a>
+									<? if ($pbon): ?><div class="ctg_b pr_brc" data-id="<?=$pr_d['id']?>" title="<?=htmlspecialchars(t::w('Copy to another branch', 'Басқа точкаға көшіру'))?>"><i class="fal fa-share-square"></i></div><? endif ?>
 									<div class="ctg_b product2_add_pop" data-id="<?=$pr_d['id']?>" title="<?=t::w('Make copy', 'Көшірме жасау')?>"><i class="fal fa-clone"></i></div>
 									<div class="ctg_b pr_edit" title="<?=t::w('Edit', 'Өзгерту')?>"><i class="fal fa-pen"></i></div>
 									<div class="ctg_b ctg_b_red pr_btn_delete" data-id="<?=$pr_d['id']?>" title="<?=t::w('Send to archive', 'Архивке жіберу')?>"><i class="fal fa-archive"></i></div>
@@ -247,6 +275,12 @@
 							<? endforeach ?>
 						</div>
 					</div>
+					<? if ($pbon): ?>
+					<div class="form_im">
+						<div class="form_span"><?=t::w('Branch', 'Точка')?>:</div>
+						<select class="form_txt pre_br"><? foreach (pbr::$list as $bid => $bn): ?><option value="<?=$bid?>"><?=htmlspecialchars($bn)?></option><? endforeach ?></select>
+					</div>
+					<? endif ?>
 					<div class="form_im">
 						<div class="form_span"><?=t::w('Price', 'Бағасы')?>, тг:</div>
 						<input type="text" class="form_txt pre_price" inputmode="numeric" placeholder="0">
@@ -266,12 +300,42 @@
 		</div>
 	</div>
 
+	<? if ($pbon): ?>
+	<!-- басқа точкаға көшіру -->
+	<div class="pop_bl pop_bl2 pbc_block">
+		<div class="pop_bl_a pbc_back"></div>
+		<div class="pop_bl_c">
+			<div class="head_c">
+				<h4 class="pbc_h"><?=t::w('Copy to another branch', 'Басқа точкаға көшіру')?></h4>
+				<div class="btn btn_dd pbc_back"><i class="fal fa-times"></i></div>
+			</div>
+			<div class="pop_bl_cl">
+				<div class="form_c">
+					<div class="form_im">
+						<div class="form_span"><?=t::w('Which branch', 'Қай точкаға')?>:</div>
+						<select class="form_txt pbc_sel"><? foreach (pbr::$list as $bid => $bn): ?><option value="<?=$bid?>"><?=htmlspecialchars($bn)?></option><? endforeach ?></select>
+					</div>
+					<p class="cl_small"><?=t::w('A copy is made with the price, ingredients (grammovka) and photo. Change the price of the copy for that branch.', 'Бағасы, құрамы (граммовка) және фотосымен көшірме жасалады. Көшірменің бағасын сол точкаға қарай өзгертіңіз.')?></p>
+				</div>
+				<div class="form_c"><div class="form_im"><div class="btn pbc_go"><i class="far fa-check"></i><span><?=t::w('Copy', 'Көшіру')?></span></div></div></div>
+			</div>
+		</div>
+	</div>
+	<? endif ?>
+
 <? include "../block/footer.php"; ?>
 
 	<? include "pop_add.php"; ?>
 	<? include "comp_pop.php"; ?>
 
 	<style>
+		.pr_brb{ display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #eef4ff; color: #2f5bd3; white-space: nowrap; }
+		.pr_brb_all{ background: #eefaf4; color: #08794b; } .pr_brb_none{ background: #fdecec; color: #c0392b; }
+		.pr_grp .pr_brb{ margin: 0 0 0 8px; }
+		.pr_grp .pr_brc{ margin-left: 8px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: #f1f3f5; color: #5d6470; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+		a.pr_seg_b{ text-decoration: none; }
+		.pr_bind{ display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+		.pr_bind_sel{ height: 40px; width: auto; min-width: 140px; padding: 0 10px; }
 		.pr_tools{ background: #fff; border-radius: 16px; box-shadow: var(--bp-shadow, 0 6px 20px rgba(0,0,0,.07)); padding: 14px 16px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 12px; }
 		.pr_tr{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 		.pr_add_b{ margin-left: auto; height: 48px; display: inline-flex; align-items: center; gap: 8px; padding: 0 18px; border-radius: 12px; background: var(--bp-green, #0EA768) !important; color: #fff !important; font-weight:600; cursor: pointer; box-shadow: none; }
@@ -586,6 +650,7 @@
 					pick(pop.querySelector('.cat_pick'), row.dataset.catalog);
 					f('.pre_price').value = row.dataset.price;
 					f('.pre_desc').value = row.dataset.desc || '';
+					if (f('.pre_br')) f('.pre_br').value = row.dataset.br && row.dataset.br !== '0' ? row.dataset.br : '<?=($pf > 0 ? $pf : (int)key(pbr::$list))?>';
 					pop.classList.add('pop_bl_act');
 					f('.pre_kz').parentNode.querySelector('.nm_ce').focus();
 			});
@@ -602,6 +667,8 @@
 				fd.append('catalog', f('.pre_cat').value);
 				fd.append('price', f('.pre_price').value);
 				fd.append('description', f('.pre_desc').value);
+				if (f('.pre_br')) fd.append('branch', f('.pre_br').value);
+				var brMoved = f('.pre_br') && f('.pre_br').value != row.dataset.br;
 				busy = true;
 				fetch('/products/item/get.php?pr_upd', { method: 'POST', body: fd, credentials: 'same-origin' })
 					.then(function (r) { return r.text(); })
@@ -611,7 +678,7 @@
 						msg(T.saved);
 						pop.classList.remove('pop_bl_act');
 						// каталог ауысса, топтау өзгереді — тізімді бет жаңартпай қайта аламыз
-						if (f('.pre_cat').value != row.dataset.catalog) { ajx('.pr_page'); return; }
+						if (f('.pre_cat').value != row.dataset.catalog || brMoved) { ajx('.pr_page'); return; }
 						var kz = nameEd.clean(f('.pre_kz').value), ru = nameEd.clean(f('.pre_ru').value);
 						if (!nameEd.text(kz)) kz = ru; if (!nameEd.text(ru)) ru = kz;
 						var p = parseInt(f('.pre_price').value || '0', 10);
@@ -622,6 +689,38 @@
 						row.querySelector('.pr_nm_ru').innerHTML = nameEd.text(ru) != nameEd.text(kz) ? ru : '';
 						row.querySelector('.pr_pr').textContent = p ? p.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' тг' : '—';
 					})
+					.catch(function () { busy = false; msg(T.err); });
+			});
+
+			// Басқа точкаға көшіру (тағам не бүкіл санат) және точкасыздарды бекіту
+			var pbc = document.querySelector('.pbc_block'), pbcData = null;
+			if (pbc) {
+				document.addEventListener('click', function (e) {
+					var b = e.target.closest('.pr_brc'); if (!b) return;
+					e.preventDefault();
+					pbcData = b.dataset.cat ? { cat: b.dataset.cat } : { id: b.dataset.id };
+					pbc.classList.add('pop_bl_act');
+				});
+				pbc.querySelectorAll('.pbc_back').forEach(function (b) { b.addEventListener('click', function () { pbc.classList.remove('pop_bl_act'); }); });
+				pbc.querySelector('.pbc_go').addEventListener('click', function () {
+					if (busy || !pbcData) return;
+					var fd = new FormData(); fd.append('br', pbc.querySelector('.pbc_sel').value);
+					if (pbcData.cat) fd.append('cat', pbcData.cat); else fd.append('id', pbcData.id);
+					busy = true;
+					fetch('/products/get.php?br_copy', { method: 'POST', body: fd, credentials: 'same-origin' })
+						.then(function (r) { return r.text(); })
+						.then(function (t) { busy = false; if (t.trim() != 'yes') { msg(T.err); return; } msg(T.saved); pbc.classList.remove('pop_bl_act'); ajx('.pr_page'); })
+						.catch(function () { busy = false; msg(T.err); });
+				});
+			}
+			document.addEventListener('click', function (e) {
+				var b = e.target.closest('.pr_bind_b'); if (!b || busy) return;
+				var s = document.querySelector('.pr_bind_sel');
+				if (!confirm(<?=json_encode(t::w('Assign all dishes without a branch to «%s»?', 'Точкасы жоқ барлық тағамды «%s» точкасына бекітеміз бе?'), JSON_UNESCAPED_UNICODE)?>.replace('%s', s.options[s.selectedIndex].text))) return;
+				var fd = new FormData(); fd.append('br', s.value); busy = true;
+				fetch('/products/get.php?br_bind', { method: 'POST', body: fd, credentials: 'same-origin' })
+					.then(function (r) { return r.text(); })
+					.then(function (t) { busy = false; if (t.trim() != 'yes') { msg(T.err); return; } msg(T.saved); location.href = '?br=' + s.value; })
 					.catch(function () { busy = false; msg(T.err); });
 			});
 		})();

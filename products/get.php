@@ -1,4 +1,33 @@
 <? include "../config/core.php";
+	require_once __DIR__.'/../config/pbranch.php';
+
+	// Точка бойынша мәзір: тағамды не бүкіл санатты басқа точкаға көшіру (бағасы, граммовкасы, фотосы бірге)
+	if (isset($_GET['br_copy'])) {
+		if (!$user_id || !$company || !pbr::load($company)) exit('error');
+		$br = (int)@$_POST['br'];
+		if (!pbr::ok($br)) exit('branch');
+		if (!empty($_POST['cat'])) { $r = pbr::copy_catalog($company, (int)$_POST['cat'], $br); exit($r ? 'yes' : 'error'); }
+		$cat = null;
+		// тағам санаты басқа точкада болса, сол точкадағы аттас санатқа салады, жоқ болса каталогсыз
+		$p = mysqli_fetch_assoc(db::query("select catalog_id from product where id = '".(int)@$_POST['id']."' and company_id = '".(int)$company."'"));
+		if ($p && $p['catalog_id']) {
+			$k = mysqli_fetch_assoc(db::query("select branch_id, name_ru, name_kz from product_catalog where id = '".(int)$p['catalog_id']."'"));
+			if ($k && $k['branch_id'] !== null && (int)$k['branch_id'] !== $br) {
+				$nm = mysqli_real_escape_string(db::$connect, (string)$k['name_ru']);
+				$t = mysqli_fetch_row(db::query("select id from product_catalog where company_id = '".(int)$company."' and (arh is null or arh = 0) and name_ru = '$nm' and (branch_id is null or branch_id = '$br') order by branch_id is null, id limit 1"));
+				$cat = $t ? (int)$t[0] : 0;
+			}
+		}
+		exit(pbr::copy_product($company, (int)@$_POST['id'], $br, $cat) ? 'yes' : 'error');
+	}
+	// Точкасы жоқ (NULL) барлық тағамды бір точкаға бекіту
+	if (isset($_GET['br_bind'])) {
+		if (!$user_id || !$company || !pbr::load($company)) exit('error');
+		$br = (int)@$_POST['br'];
+		if (!pbr::ok($br)) exit('branch');
+		$q = db::query("update product set branch_id = '$br' where company_id = '".(int)$company."' and branch_id is null");
+		exit($q ? 'yes' : 'error');
+	}
 
 	// QR мәзірдегі «Ұсыныс» жұлдызшасы: тағамды белгілеу / алу (product.recommend)
 	if (isset($_GET['rec'])) {
@@ -121,6 +150,9 @@
 		$name = mysqli_real_escape_string(db::$connect, fun::addon_hl(trim(strip_tags((string)@$_POST['name'])))); // «+ кола» бірден қызыл
 		$catalog = strip_tags($_POST['catalog']);
 		$price = strip_tags($_POST['price']);
+		// точка бойынша мәзір қосулы болса, жаңа тағамның точкасы міндетті
+		$pbr_id = 0;
+		if (pbr::load($company)) { $pbr_id = (int)@$_POST['branch']; if (!pbr::ok($pbr_id)) exit('branch'); }
 		
 		$id = (mysqli_fetch_assoc(db::query("SELECT max(id) FROM `product`")))['max(id)'] + 1;
 		$ins = db::query("INSERT INTO `product`(`id`, `company_id`) VALUES ('$id', '$company')");
@@ -128,6 +160,7 @@
          	if ($name) $sql = db::query("UPDATE `product` SET `name_kz` = '$name', `name_ru` = '$name' WHERE `id`='$id'");
          	if ($catalog) $sql = db::query("UPDATE `product` SET `catalog_id`='$catalog' WHERE `id`='$id'");
          	if ($price) $sql = db::query("UPDATE `product` SET `price`='$price' WHERE `id`='$id'");
+         	if ($pbr_id) db::query("UPDATE `product` SET `branch_id`='$pbr_id' WHERE `id`='$id'");
 
 			// атауы доплата / пакет / сервис … болса — «Қатысы жоқ» (products/cost2/kind.php)
 			if (is_file(__DIR__.'/cost2/kind.php')) { require_once __DIR__.'/cost2/kind.php'; pkind::apply_rule($company, [$id]); }

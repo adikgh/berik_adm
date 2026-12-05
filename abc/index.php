@@ -105,9 +105,13 @@
 	// ---------- Сатылған тағамдар ----------
 	$ok_st = "o.order_status in (1, 8, 2, 11, 3, 9, 4)";
 	$items = [];
+	// точка бойынша бөлек мәзір: аттас тағамдар әр точкада бөлек жол (product_id бойынша), атауына точка аты қосылады
+	require_once __DIR__.'/../config/pbranch.php';
+	$abr_on = pbr::load($company) && fun::has_col('product', 'branch_id');
+	$abr = function ($r) use ($abr_on, $f_branch) { return $abr_on && !$f_branch && !empty($r['br']) ? ' · '.pbr::name($r['br']) : ''; };
 	if (!$is_future) {
 		$q = db::query("select op.product_id, COALESCE(SUM(op.quantity), 0) as qty, COALESCE(SUM(op.quantity * op.price), 0) as rev,
-			MAX(p.name_kz) as name_kz, MAX(p.name_ru) as name_ru
+			MAX(p.name_kz) as name_kz, MAX(p.name_ru) as name_ru".($abr_on ? ", MAX(p.branch_id) as br" : "")."
 			from retail_orders_products op
 			join retail_orders o on o.id = op.order_id
 			left join product p on p.id = op.product_id
@@ -116,7 +120,8 @@
 			group by op.product_id");
 		while ($q && $r = mysqli_fetch_assoc($q)) {
 			$nm = trim(strip_tags(html_entity_decode((string)($r['name_kz'] ?: $r['name_ru']))));
-			$items[(int)$r['product_id']] = ['id' => (int)$r['product_id'], 'name' => $nm !== '' ? $nm : '#'.$r['product_id'], 'nh' => fun::name_html($r['name_kz'] ?: $r['name_ru']), 'qty' => (float)$r['qty'], 'rev' => (float)$r['rev'], 'cost' => null, 'mrg' => null, 'zero' => false];
+			$bs = $abr($r);
+			$items[(int)$r['product_id']] = ['id' => (int)$r['product_id'], 'name' => ($nm !== '' ? $nm : '#'.$r['product_id']).$bs, 'nh' => fun::name_html($r['name_kz'] ?: $r['name_ru']).($bs !== '' ? ' <small>'.htmlspecialchars($bs).'</small>' : ''), 'qty' => (float)$r['qty'], 'rev' => (float)$r['rev'], 'cost' => null, 'mrg' => null, 'zero' => false];
 		}
 	}
 	$sold_cnt = count($items);
@@ -124,12 +129,13 @@
 	// ---------- Мүлдем өтпейтін тағамдар (тек Ай / Жыл): архивте емес, кезеңде бірде-бір рет сатылмаған — бөлек «0» тобы ----------
 	$zero_cnt = 0;
 	if (!$is_future && $sold_cnt && in_array($mode, ['m', 'y'], true)) {
-		$q = db::query("select id, name_kz, name_ru from product where company_id = '$company' and arh = 0");
+		$q = db::query("select id, name_kz, name_ru".($abr_on ? ", branch_id as br" : "")." from product where company_id = '$company' and arh = 0".($abr_on && $f_branch ? " and (branch_id is null or branch_id = '".(int)$f_branch."')" : ""));
 		while ($q && $r = mysqli_fetch_assoc($q)) {
 			$id = (int)$r['id'];
 			if (isset($items[$id])) continue;
 			$nm = trim(strip_tags(html_entity_decode((string)($r['name_kz'] ?: $r['name_ru']))));
-			$items[$id] = ['id' => $id, 'name' => $nm !== '' ? $nm : '#'.$id, 'nh' => fun::name_html($r['name_kz'] ?: $r['name_ru']), 'qty' => 0.0, 'rev' => 0.0, 'cost' => 0.0, 'mrg' => 0.0, 'zero' => true];
+			$bs = $abr($r);
+			$items[$id] = ['id' => $id, 'name' => ($nm !== '' ? $nm : '#'.$id).$bs, 'nh' => fun::name_html($r['name_kz'] ?: $r['name_ru']).($bs !== '' ? ' <small>'.htmlspecialchars($bs).'</small>' : ''), 'qty' => 0.0, 'rev' => 0.0, 'cost' => 0.0, 'mrg' => 0.0, 'zero' => true];
 			$zero_cnt++;
 		}
 	}

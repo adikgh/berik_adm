@@ -30,7 +30,7 @@
 
 			$v = trim((string)@$it['v']);
 			if ($v === '') {
-				db::query("DELETE FROM company_pnl WHERE company_id = '$cid' and `plan` = 0 and `day` = '$d' and row_key = '$rk'");
+				db::query("DELETE FROM company_pnl WHERE company_id = '$cid' and `plan` = 0 and `day` = '$d' and row_key = '$rk'".(rnp_col_ok('company_pnl', 'branch_id') ? " and branch_id = 0" : ""));
 				continue;
 			}
 			$v = intval(round(floatval(str_replace([' ', ','], ['', '.'], $v))));
@@ -49,7 +49,7 @@
 		$vals = [];
 		$in_map = array_flip(rnp_in_map());
 		$keys = "'".implode("', '", array_keys($in_map))."'";
-		$q = db::query("select company_id as c, row_key as k, amount from company_pnl where company_id in ($ids) and `plan` = 0 and `day` = '$d' and row_key in ($keys)");
+		$q = db::query("select company_id as c, row_key as k, amount from company_pnl where company_id in ($ids) and `plan` = 0 and `day` = '$d' and row_key in ($keys)".(rnp_col_ok('company_pnl', 'branch_id') ? " and branch_id = 0" : ""));
 		while ($q && $r = mysqli_fetch_assoc($q)) $vals['c'.$r['c'].'_'.$in_map[$r['k']]] = intval($r['amount']);
 		rnp_out(['ok' => 1, 'vals' => (object)$vals]);
 	}

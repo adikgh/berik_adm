@@ -17,6 +17,8 @@
 	$branches = [];
 	$bq = db::query("select id, name from company_branch where company_id = '$cmp' order by number asc, id asc");
 	while ($b = mysqli_fetch_assoc($bq)) $branches[$b['id']] = $b['name'];
+	// Точка бойынша бөлек мәзір (company.branch_menu): әр точкаға өз сілтемесі ?b=id
+	$bmenu = fun::has_col('company', 'branch_menu') && count($branches) > 1 && (int)@mysqli_fetch_row(db::query("select branch_menu from company where id = '$cmp'"))[0];
 
 	// Мәзір ашылатын сайттар: QR меню (qr.* алиасы) және жеке кабинет
 	$live = preg_match('~gprog\.kz$~i', (string)@$_SERVER['HTTP_HOST']);
@@ -141,6 +143,15 @@
 				<div><div class="cl_small">Жеке кабинетте</div><a class="qr_url" href="<?=htmlspecialchars($my_base.'/?c='.$code)?>" target="_blank"><?=htmlspecialchars($my_base.'/?c='.$code)?></a></div>
 				<button type="button" class="cl_btn cl_btn_light qr_copy" data-url="<?=htmlspecialchars($menu_url)?>"><i class="fal fa-copy"></i> Көшіру</button>
 			</div>
+			<? if ($bmenu): ?>
+			<div class="qr_urls qr_burls">
+				<div class="cl_small"><?=t::w('Each branch has its own menu. The main link asks the guest to choose a branch.', 'Әр точканың мәзірі бөлек. Негізгі сілтеме қонаққа точка таңдатады.')?></div>
+				<? foreach ($branches as $bid => $bn): $bu = $menu_url.($own !== '' ? '?' : '&').'b='.$bid; ?>
+				<div><div class="cl_small"><?=htmlspecialchars($bn)?></div><a class="qr_url" href="<?=htmlspecialchars($bu)?>" target="_blank"><?=htmlspecialchars($bu)?></a>
+					<button type="button" class="cl_btn cl_btn_light qr_copy" data-url="<?=htmlspecialchars($bu)?>"><i class="fal fa-copy"></i></button></div>
+				<? endforeach ?>
+			</div>
+			<? endif ?>
 			<? if (slug_col()): ?>
 				<form class="qr_slug" autocomplete="off">
 					<label><span class="cl_small">Сілтемедегі атау (компания коды емес, оны клиент көрмейді)</span>
