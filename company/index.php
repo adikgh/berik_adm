@@ -44,8 +44,16 @@
 	// Бет түрге сай (bt::order_types, bt::page): biz_type NULL болса — бәрі бұрынғыдай
 	$bt_t = $bt_on ? bt::load($cmp) : null;
 	$ot = $bt_t ? bt::order_types($bt_t) : [];
-	$pg = $bt_t ? bt::page($bt_t) : ['delivery' => true, 'multi_cart' => true, 'qr' => true, 'prepay' => false];
-	$ot_use = function ($tid) use ($ot) { return !$ot || !empty($ot[$tid]['use']); };
+	$pg = $bt_t ? bt::page($bt_t) : ['delivery' => true, 'multi_cart' => true, 'qr' => true, 'prepay' => false, 'tables' => true];
+	// Бизнес түріне сай емес, бірақ қазір қосулы тұрғаны жасырылмайды, өшірілмейді: адам өзі шешеді
+	$c0 = $cmp ? (mysqli_fetch_assoc(db::query("select * from company where id = '$cmp'")) ?: []) : [];
+	$ot_col = [1 => 'delivery', 2 => 'yourself', 4 => 'coffee', 3 => 'service'];
+	$ot_type = function ($tid) use ($ot) { return !$ot || !empty($ot[$tid]['use']); };
+	$ot_use = function ($tid) use ($ot_type, $c0, $ot_col) { return $ot_type($tid) || (int)@$c0[$ot_col[$tid]]; };
+	if ((int)@$c0['delivery']) $pg['delivery'] = true;
+	if ((int)@$c0['coffee']) $pg['tables'] = true;
+	if ((int)@$c0['multi_cart']) $pg['multi_cart'] = true;
+	if (!$pg['qr'] && mysqli_num_rows(db::query("SHOW TABLES LIKE 'company_menu'")) && (int)@mysqli_fetch_row(db::query("select is_on from company_menu where company_id = '$cmp'"))[0]) $pg['qr'] = true;
 	$ot_name = function ($tid, $def) use ($ot, $w) { return $ot && !empty($ot[$tid]['w']) ? bt::w($ot[$tid]['w']) : $w($def); };
 
 	$msg = ''; $err = '';
@@ -61,11 +69,15 @@
 			if ($sec == 'biz') {
 				$bt_id = (int)@$_POST['biz_type'];
 				if (!$bt_on || !isset(bt::types()[$bt_id])) $err = bt::w('bt:Pick first');
-				else { bt::apply($cmp, $bt_id); unset($_SESSION['ob_'.$cmp]); }
+				else { // бар компанияда тек түр сақталады не керегі қосылады (ештеңе өшпейді); толық шаблон — тек жаңа компанияға
+					$bt_mode = bt::mode($cmp, (string)@$_POST['bt_mode']);
+					bt::apply($cmp, $bt_id, $bt_mode); unset($_SESSION['ob_'.$cmp]);
+					$_SESSION['bt_msg'] = $bt_mode == 'type' ? 'bt:Saved type' : 'bt:Applied';
+				}
 			} elseif ($sec == 'types') {
 				$on = [];
-				foreach ($types as $tid => $t) if ($has($t[0])) { $v = $ot_use($tid) ? $sw($t[0]) : 0; /* бұл түрде қолданылмайтыны қосылмайды */ $set[] = "`$t[0]` = '$v'"; if ($v) $on[] = $tid; }
-				if ($has('table_mode')) $set[] = "table_mode = '".($ot_use(4) ? $sw('table_mode') : 0)."'";
+				foreach ($types as $tid => $t) if ($has($t[0])) { $v = $ot_use($tid) ? $sw($t[0]) : 0; /* түрде жоқ әрі өшік тұрғаны қосылмайды; қосулы тұрғаны өзгермейді өзі */ $set[] = "`$t[0]` = '$v'"; if ($v) $on[] = $tid; }
+				if ($has('table_mode') && ($ot_use(4) || (int)@$c0['table_mode'])) $set[] = "table_mode = '".$sw('table_mode')."'"; // өзі 0-ге түспейді
 				if (!$on) { $err = $w('cs:At least one type'); $set = []; }
 				elseif ($has('type_def')) { $td = (int)@$_POST['type_def']; if (!in_array($td, $on)) $td = $on[0]; $set[] = "type_def = '$td'"; }
 			} elseif ($sec == 'delivery') {
@@ -115,7 +127,7 @@
 			if (!$err) { header('location: /company/?saved='.$sec.'#'.$sec); exit; }
 		}
 	}
-	if (@$_GET['saved']) $msg = $_GET['saved'] == 'biz' ? bt::w('bt:Applied') : $w('cs:Saved');
+	if (@$_GET['saved']) $msg = $_GET['saved'] == 'biz' ? bt::w((string)(@$_SESSION['bt_msg'] ?: 'bt:Applied')) : $w('cs:Saved');
 	if ($err) $msg = $err;
 
 	$c = $cmp ? mysqli_fetch_assoc(db::query("select * from company where id = '$cmp'")) : null;
@@ -179,6 +191,7 @@
 .bt_tx small{font-size:13px;line-height:1.4;color:#767c78}
 .bt_diff{margin-top:16px;padding:14px 16px;border-radius:14px;background:#f7f8f6}
 .bt_diff[hidden]{display:none}
+.bt_btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}.bt_btns small{flex:1 1 260px}
 .bt_dh{font-weight:700;margin-bottom:8px;color:#1c1f1d}
 .bt_dl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .bt_dl li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:baseline;font-size:14px;padding:7px 0;border-bottom:1px solid #e6e8e4}
@@ -225,9 +238,10 @@
 				</label>
 				<? endforeach ?>
 			</div>
-			<? foreach ($bt_all as $bid => $bt): $df = bt::diff($cmp, $bid); $pgf = bt::preset($bid)['gift']; ?>
+			<? $bt_new = bt::is_new($cmp); // жаңа компания (тапсырыс жоқ): толық шаблон; бар компания: тек қосылатыны
+			foreach ($bt_all as $bid => $bt): $df = bt::diff($cmp, $bid, $bt_new ? 'full' : 'add'); $df = array_values(array_filter($df, function ($d) { return $d[0] !== bt::w('bt:Business type'); })); $pgf = bt::preset($bid)['gift']; ?>
 			<div class="bt_diff" data-bt="<?=$bid?>" hidden>
-				<div class="bt_dh"><?=bt::w('bt:Changes')?> · <?=$h(bt::name($bid))?></div>
+				<div class="bt_dh"><?=bt::w($bt_new ? 'bt:Full' : 'bt:Fill')?> · <?=$h(bt::name($bid))?></div>
 				<? if (!$df): ?><div class="cl_small"><?=bt::w('bt:No changes')?></div><? else: ?>
 				<ul class="bt_dl">
 					<? foreach ($df as $d): ?><li><span><?=$h($d[0])?></span><s><?=$h($d[1])?></s><i class="far fa-arrow-right"></i><b><?=$h($d[2])?></b></li><? endforeach ?>
@@ -243,7 +257,12 @@
 			</div>
 			<? endforeach ?>
 		</div>
-		<div class="lc_save"><button type="submit" class="cl_btn cl_btn_green bt_apply" disabled><i class="fal fa-check"></i> <?=bt::w('bt:Apply')?></button></div>
+		<div class="lc_save bt_btns">
+			<input type="hidden" name="bt_mode" value="type">
+			<small class="cl_small"><?=$h(bt::w('bt:save_note').' '.bt::w($bt_new ? 'bt:full_note' : 'bt:fill_note'))?></small>
+			<button type="submit" class="cl_btn cl_btn_light bt_apply" data-mode="type" disabled><i class="fal fa-check"></i> <?=bt::w('bt:Save type')?></button>
+			<button type="submit" class="cl_btn cl_btn_green bt_apply" data-mode="<?=($bt_new ? 'full' : 'add')?>" disabled><i class="fal fa-magic"></i> <?=bt::w($bt_new ? 'bt:Full' : 'bt:Fill')?></button>
+		</div>
 	</form>
 	</section>
 	<? endif ?>
@@ -274,7 +293,7 @@
 			<div class="lc_body cmp_types">
 				<? foreach ($types as $tid => $t): if (!$has($t[0])) continue; $tu = $ot_use($tid);
 					$tl = '<i class="far '.$t[2].' cmp_ti"></i>'.$h($ot_name($tid, $t[1])).($tu && !empty($ot[$tid]['fit']) ? ' <span class="bt_fit">'.bt::w('bt:Fits type').'</span>' : ''); ?>
-					<?=$swh($t[0], (int)$c[$t[0]], $tl, $tu ? '' : bt::w('bt:Not for type'), 't'.$tid, !$tu)?>
+					<?=$swh($t[0], (int)$c[$t[0]], $tl, $tu ? ($ot_type($tid) ? '' : bt::w('bt:Not for type on')) : bt::w('bt:Not for type'), 't'.$tid, !$tu)?>
 					<? if ($tid == 4 && $tu && $has('table_mode')): // Залда: үстел нөмірімен (iiko сияқты) не нөмірсіз ?>
 					<div class="cmp_sub"><?=$swh('table_mode', (int)$c['table_mode'], '<i class="far fa-chair cmp_ti"></i>'.$h(bt::w('bt:Table mode')), $h(tbl::w('tb:mode_note')).(tbl::ok() ? ' <a href="/tables/">'.$h(tbl::w('tb:Manage')).' ›</a>' : ''))?></div>
 					<? endif ?>
@@ -504,8 +523,12 @@ document.addEventListener('change', function (e) {
 	var f = r.closest('form'); if (!f) return;
 	f.querySelectorAll('.bt_card').forEach(function (c) { c.classList.toggle('bt_sel', c.contains(r)); });
 	f.querySelectorAll('.bt_diff').forEach(function (d) { d.hidden = d.getAttribute('data-bt') !== r.value; });
-	var b = f.querySelector('.bt_apply'); if (b) b.disabled = false;
+	f.querySelectorAll('.bt_apply').forEach(function (b) { b.disabled = false; });
 });
+document.addEventListener('click', function (e) { // қай батырма: тек түр / толықтыру / толық шаблон
+	var b = e.target.closest && e.target.closest('.bt_apply'); if (!b) return;
+	var i = b.form && b.form.querySelector('[name=bt_mode]'); if (i) i.value = b.getAttribute('data-mode');
+}, true);
 // Компания баптаулары: санаттар — бөлек табтар, URL #хэште сақталады
 (function () {
 	var cur = '';
