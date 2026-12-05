@@ -208,7 +208,7 @@
 		<? endif ?>
 	</form>
 
-	<div class="cl_box qr_tables">
+	<div class="cl_box qr_tables" id="tables">
 		<div class="cl_box_h">
 			<div class="qr_h">Үстелдердің QR кодтары</div>
 			<div class="qr_tb">
@@ -221,7 +221,11 @@
 			</div>
 		</div>
 		<div class="cl_small qr_tables_e">Үстел санын жазып, сақтаңыз. Әр үстелдің QR коды осы жерде шығады: клиент сканерлесе, тапсырыс сол үстелге түседі.</div>
-		<div class="qr_list" data-tables="<?=(int)$m['tables']?>"></div>
+		<? // «Үстелдер» бетінде үстелдер бар болса — солардың атауымен (точкасына сай), әйтпесе 1..«Үстел саны»
+			require_once __DIR__.'/../config/tables.php';
+			$tb_names = []; foreach (tbl::all($cmp) as $tb) $tb_names[] = [(string)$tb['name'], (int)$tb['branch_id']]; ?>
+		<? if ($tb_names): ?><div class="cl_small"><?=htmlspecialchars(tbl::w('tb:Tables'))?>: <?=count($tb_names)?> · <a href="/tables/"><?=htmlspecialchars(tbl::w('tb:Manage'))?> ›</a></div><? endif ?>
+		<div class="qr_list" data-tables="<?=(int)$m['tables']?>" data-names="<?=htmlspecialchars(json_encode($tb_names, JSON_UNESCAPED_UNICODE))?>"></div>
 	</div>
 
 	<div class="cl_box qr_cats_box">

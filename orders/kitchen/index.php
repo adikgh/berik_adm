@@ -70,7 +70,7 @@
 									<div class="kt_nmb"><?=htmlspecialchars($nm)?></div>
 									<div class="kt_info">
 										<div class="kt_tags">
-											<span class="kt_tp kt_tp<?=$ot?>"><i class="far <?=@$tp_ic[$ot]?>"></i> <?=@$tp_nm[$ot]?></span>
+											<span class="kt_tp kt_tp<?=$ot?>"><i class="far <?=@$tp_ic[$ot]?>"></i> <?=@$tp_nm[$ot]?></span><? if (trim((string)@$o['table_name']) !== ''): ?> <span class="or_tbl" style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:8px;background:#eef6f1;color:#1f7a4d;font-size:12px;font-weight:600;vertical-align:middle"><i class="fal fa-chair"></i> <?=htmlspecialchars($o['table_name'])?></span><? endif ?>
 											<? if (isset($st_nm[$st])): ?><span class="bp_st bp_st<?=$st?>"><?=$st_nm[$st]?></span><? endif ?>
 										</div>
 										<div class="bp_tm">

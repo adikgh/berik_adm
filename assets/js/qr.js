@@ -85,7 +85,17 @@
 
 	function tableUrl(p, n) {
 		var b = p.querySelector('.qr_branch');
-		return menuUrl(p, (b ? 'b=' + b.value + '&' : '') + 't=' + n);
+		return menuUrl(p, (b ? 'b=' + b.value + '&' : '') + 't=' + encodeURIComponent(n));
+	}
+
+	// «Үстелдер» бетіндегі үстелдер (атауы, точкасы) бар болса — солар, әйтпесе 1..«Үстел саны»
+	function tableList(p) {
+		var list = p.querySelector('.qr_list'), names = [], tl = [];
+		try { names = JSON.parse(list.dataset.names || '[]'); } catch (e) {}
+		var bs = p.querySelector('.qr_branch'), br = bs ? +bs.value : 0;
+		if (names.length) names.forEach(function (x) { if (!x[1] || !br || x[1] === br) tl.push(x[0]); });
+		else for (var i = 1; i <= (+list.dataset.tables || 0); i++) tl.push(String(i));
+		return tl;
 	}
 
 	function catUrl(p, k) { return menuUrl(p, 'k=' + k); }
@@ -106,13 +116,13 @@
 			if (cv) draw(cv, cv.dataset.url, st, 520);
 			var list = p.querySelector('.qr_list');
 			if (!list) return;
-			var n = +list.dataset.tables || 0;
+			var tl = tableList(p), n = tl.length;
 			list.innerHTML = '';
-			for (var i = 1; i <= n; i++) {
-				var a = document.createElement('a'); a.className = 'qr_t'; a.href = tableUrl(p, i); a.target = '_blank';
-				var c = document.createElement('canvas'); draw(c, tableUrl(p, i), st, 300, 'Үстел ' + i);
+			tl.forEach(function (t) {
+				var a = document.createElement('a'); a.className = 'qr_t'; a.href = tableUrl(p, t); a.target = '_blank';
+				var c = document.createElement('canvas'); draw(c, tableUrl(p, t), st, 300, 'Үстел ' + t);
 				a.appendChild(c); list.appendChild(a);
-			}
+			});
 			p.querySelectorAll('.qr_ct').forEach(function (el) { draw(el.querySelector('canvas'), catUrl(p, el.dataset.k), st, 300, el.dataset.name); });
 			p.querySelector('.qr_tables_e').classList.toggle('dsp_n', n > 0);
 			p.querySelector('.qr_print').classList.toggle('dsp_n', n === 0);
@@ -260,12 +270,12 @@
 	// Үстелдер: A4 бетке 4-тен, сол дизайнмен
 	$(document).on('click', '.qr_print', function () {
 		withLogo(function () {
-			var p = page(), n = +p.querySelector('.qr_list').dataset.tables || 0, st = style(), h = '';
-			if (!n) return;
-			for (var i = 1; i <= n; i++) {
-				var cv = document.createElement('canvas'); draw(cv, tableUrl(p, i), st, 900, 'Үстел ' + i);
+			var p = page(), tl = tableList(p), st = style(), h = '';
+			if (!tl.length) return;
+			tl.forEach(function (t) {
+				var cv = document.createElement('canvas'); draw(cv, tableUrl(p, t), st, 900, 'Үстел ' + t);
 				h += '<div class="t"><img src="' + cv.toDataURL('image/png') + '"></div>';
-			}
+			});
 			var w = window.open('', '_blank');
 			if (!w) return mess('Терезе ашылмады, браузерде рұқсат беріңіз');
 			w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>QR · ' + $('<div>').text(p.dataset.name).html() + '</title><style>' +

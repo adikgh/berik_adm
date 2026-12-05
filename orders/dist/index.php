@@ -170,7 +170,7 @@
 							<div class="uc_ui" style="--st: <?=htmlspecialchars(@$st_clr[(int)$buy_d['order_status']] ?: '#10a96a')?>">
 								<div class="uc_uil2" >
 									<div class="uc_uil2_top">
-										<div class="uc_uil2_nmb"><?=htmlspecialchars((string)@$branch_d['code'])?><?=$buy_d['number']?></div>
+										<div class="uc_uil2_nmb"><?=htmlspecialchars((string)@$branch_d['code'])?><?=$buy_d['number']?><? if (trim((string)@$buy_d['table_name']) !== ''): ?> <span class="or_tbl" style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:8px;background:#eef6f1;color:#1f7a4d;font-size:12px;font-weight:600;vertical-align:middle"><i class="fal fa-chair"></i> <?=htmlspecialchars($buy_d['table_name'])?></span><? endif ?></div>
 										<div class="uc_uil2_date">
 											<? $st_id = (int)$buy_d['order_status'];
 												$st_nm = [1 => t::st(1), 8 => t::st(8), 2 => t::st(2), 11 => t::st(11), 3 => t::st(3), 9 => t::st(9), 4 => t::st(4), 5 => t::st(5), 6 => t::st(6), 10 => t::st(10)]; ?>

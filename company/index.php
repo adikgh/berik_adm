@@ -39,6 +39,7 @@
 
 	// Бизнес түрі (config/biz_types.php): шаблон таңдалса баптаулар соған сай қойылады
 	require_once __DIR__.'/../config/biz_types.php';
+	require_once __DIR__.'/../config/tables.php';
 	$bt_on = $has('biz_type');
 	// Бет түрге сай (bt::order_types, bt::page): biz_type NULL болса — бәрі бұрынғыдай
 	$bt_t = $bt_on ? bt::load($cmp) : null;
@@ -64,6 +65,7 @@
 			} elseif ($sec == 'types') {
 				$on = [];
 				foreach ($types as $tid => $t) if ($has($t[0])) { $v = $ot_use($tid) ? $sw($t[0]) : 0; /* бұл түрде қолданылмайтыны қосылмайды */ $set[] = "`$t[0]` = '$v'"; if ($v) $on[] = $tid; }
+				if ($has('table_mode')) $set[] = "table_mode = '".($ot_use(4) ? $sw('table_mode') : 0)."'";
 				if (!$on) { $err = $w('cs:At least one type'); $set = []; }
 				elseif ($has('type_def')) { $td = (int)@$_POST['type_def']; if (!in_array($td, $on)) $td = $on[0]; $set[] = "type_def = '$td'"; }
 			} elseif ($sec == 'delivery') {
@@ -273,6 +275,9 @@
 				<? foreach ($types as $tid => $t): if (!$has($t[0])) continue; $tu = $ot_use($tid);
 					$tl = '<i class="far '.$t[2].' cmp_ti"></i>'.$h($ot_name($tid, $t[1])).($tu && !empty($ot[$tid]['fit']) ? ' <span class="bt_fit">'.bt::w('bt:Fits type').'</span>' : ''); ?>
 					<?=$swh($t[0], (int)$c[$t[0]], $tl, $tu ? '' : bt::w('bt:Not for type'), 't'.$tid, !$tu)?>
+					<? if ($tid == 4 && $tu && $has('table_mode')): // Залда: үстел нөмірімен (iiko сияқты) не нөмірсіз ?>
+					<div class="cmp_sub"><?=$swh('table_mode', (int)$c['table_mode'], '<i class="far fa-chair cmp_ti"></i>'.$h(bt::w('bt:Table mode')), $h(tbl::w('tb:mode_note')).(tbl::ok() ? ' <a href="/tables/">'.$h(tbl::w('tb:Manage')).' ›</a>' : ''))?></div>
+					<? endif ?>
 				<? endforeach ?>
 				<? if ($has('type_def')): // кассадағыдай: стандарт түр өшік болса — бірінші қосулысы
 					$tdc = (int)$c['type_def']; $t_on = []; foreach ($types as $tid => $t) if ($has($t[0]) && (int)$c[$t[0]] && $ot_use($tid)) $t_on[] = $tid;
@@ -484,6 +489,7 @@
 		<a href="/clients/gift.php"><i class="fal fa-gift"></i><span><?=$w('cs:Gift')?></span><i class="far fa-angle-right"></i></a>
 		<a href="/promo/"><i class="fal fa-tags"></i><span><?=$w('cs:Promotions')?></span><i class="far fa-angle-right"></i></a>
 		<a href="/receipt/"><i class="fal fa-print"></i><span><?=$w('cs:Receipt')?></span><i class="far fa-angle-right"></i></a>
+		<? if ($pg['tables'] && tbl::ok()): ?><a href="/tables/"><i class="fal fa-chair"></i><span><?=$h(tbl::w('tb:Tables'))?></span><i class="far fa-angle-right"></i></a><? endif ?>
 		<? if ($pg['qr']): ?><a href="/qr/"><i class="fal fa-qrcode"></i><span><?=$w('cs:QR menu')?></span><i class="far fa-angle-right"></i></a><? endif ?>
 		<a href="/kaspi/"><i class="fal fa-credit-card"></i><span><?=t::w('xp:Payments', 'Онлайн төлемдер')?></span><i class="far fa-angle-right"></i></a>
 	</div>
