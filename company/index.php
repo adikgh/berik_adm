@@ -49,7 +49,8 @@
 	$c0 = $cmp ? (mysqli_fetch_assoc(db::query("select * from company where id = '$cmp'")) ?: []) : [];
 	$ot_col = [1 => 'delivery', 2 => 'yourself', 4 => 'coffee', 3 => 'service'];
 	$ot_type = function ($tid) use ($ot) { return !$ot || !empty($ot[$tid]['use']); };
-	$ot_use = function ($tid) use ($ot_type, $c0, $ot_col) { return $ot_type($tid) || (int)@$c0[$ot_col[$tid]]; };
+	$ot_use = function ($tid) { return true; }; // тапсырыс түрін бизнес түрі бұғаттамайды
+	$ot_rare = function ($tid) use ($ot) { return $ot && !empty($ot[$tid]['rare']); };
 	if ((int)@$c0['delivery']) $pg['delivery'] = true;
 	if ((int)@$c0['coffee']) $pg['tables'] = true;
 	if ((int)@$c0['multi_cart']) $pg['multi_cart'] = true;
@@ -301,7 +302,7 @@
 			<div class="lc_body cmp_types">
 				<? foreach ($types as $tid => $t): if (!$has($t[0])) continue; $tu = $ot_use($tid);
 					$tl = '<i class="far '.$t[2].' cmp_ti"></i>'.$h($ot_name($tid, $t[1])).($tu && !empty($ot[$tid]['fit']) ? ' <span class="bt_fit">'.bt::w('bt:Fits type').'</span>' : ''); ?>
-					<?=$swh($t[0], (int)$c[$t[0]], $tl, $tu ? ($ot_type($tid) ? '' : bt::w('bt:Not for type on')) : bt::w('bt:Not for type'), 't'.$tid, !$tu)?>
+					<?=$swh($t[0], (int)$c[$t[0]], $tl, $ot_rare($tid) ? bt::w('bt:Rare') : '', 't'.$tid, !$tu)?>
 					<? if ($tid == 4 && $tu && $has('table_mode')): // Залда: үстел нөмірімен (iiko сияқты) не нөмірсіз ?>
 					<div class="cmp_sub"><?=$swh('table_mode', (int)$c['table_mode'], '<i class="far fa-chair cmp_ti"></i>'.$h(bt::w('bt:Table mode')), $h(tbl::w('tb:mode_note')).(tbl::ok() ? ' <a href="/tables/">'.$h(tbl::w('tb:Manage')).' ›</a>' : ''))?></div>
 					<? endif ?>

@@ -24,7 +24,7 @@ class tbl {
 	}
 
 	// Бизнес түрінде зал бар ма (Кафе, Ресторан, Бургер, Пицца, Кейтеринг; түр таңдалмаса — бар)
-	public static function type_ok() { return !function_exists('bt_has') || bt_has('tables'); }
+	public static function type_ok() { return true; } // бизнес түріне қарамайды: «Залда» қосулы + table_mode = 1 болса жеткілікті
 
 	// Үстелдер: точкасы бос (NULL) үстел барлық точкада көрінеді
 	public static function all($cid, $branch = 0, $arh = false) {
