@@ -212,3 +212,11 @@
 .qr_cats_box { margin-top: 16px; }
 .qr_ct_b { display: flex; gap: 8px; align-items: center; justify-content: center; }
 .qr_ct_b .cl_btn { padding: 4px 10px; font-size: 13px; }
+
+/* QR мәзір точкалар бойынша: ауыстырғыш және точкалардың QR карточкалары */
+.qr_burls { flex-direction: column; align-items: flex-start; }
+.qr_bqr > span { font-weight: 700; color: #1d211f; }
+.qr_bt_n { font-size: 14px; }
+.qr_lbr { margin-bottom: 12px; }
+.qr_lbr a i { display: block; font-style: normal; padding: 6px 12px; border-radius: 99px; border: 1px solid #e6e8e4; font-size: 13px; font-weight: 600; color: inherit; }
+.qr_lbr a.on i { background: #0EA768; border-color: #0EA768; color: #fff; }

@@ -82,8 +82,26 @@
 			'start' => (int)!empty($_POST['start']), // басында санаттардың фото-торы
 		];
 		$j = json_encode($look);
+		// Точканың өз көрінісі (бөлек режим): company_branch.menu_look; look_reset — компанияныкіне қайтару
+		$lb = (int)@$_POST['look_b'];
+		if ($lb) {
+			if (!fun::has_col('company_branch', 'menu_look')) out(false, 'Базаға live_qr_branch_20261205.sql іске қосу керек');
+			if (!empty($_POST['look_reset'])) $j = null;
+			$st = mysqli_prepare(db::$connect, "update company_branch set menu_look = ? where id = ? and company_id = ?");
+			mysqli_stmt_bind_param($st, 'sii', $j, $lb, $cmp);
+			out(mysqli_stmt_execute($st), 'Сақталды');
+		}
 		$st = mysqli_prepare(db::$connect, "insert into company_menu (company_id, look, upd_dt) values (?, ?, now()) on duplicate key update look = values(look), upd_dt = now()");
 		mysqli_stmt_bind_param($st, 'is', $cmp, $j);
+		out(mysqli_stmt_execute($st), 'Сақталды');
+	}
+
+	// QR мәзір точкалар бойынша (company.branch_qr): 0 бірге (точка чиптері), 1 әр точкаға бөлек QR
+	if (isset($_GET['bqr'])) {
+		if (!fun::has_col('company', 'branch_qr')) out(false, 'Базаға live_qr_branch_20261205.sql іске қосу керек');
+		$v = (int)(@$_POST['branch_qr'] === '1');
+		$st = mysqli_prepare(db::$connect, "update company set branch_qr = ? where id = ?");
+		mysqli_stmt_bind_param($st, 'ii', $v, $cmp);
 		out(mysqli_stmt_execute($st), 'Сақталды');
 	}
 

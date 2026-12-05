@@ -124,6 +124,7 @@
 				a.appendChild(c); list.appendChild(a);
 			});
 			p.querySelectorAll('.qr_ct').forEach(function (el) { draw(el.querySelector('canvas'), catUrl(p, el.dataset.k), st, 300, el.dataset.name); });
+			p.querySelectorAll('.qr_bt').forEach(function (el) { draw(el.querySelector('canvas'), el.dataset.url, st, 300, el.dataset.name); });
 			p.querySelector('.qr_tables_e').classList.toggle('dsp_n', n > 0);
 			p.querySelector('.qr_print').classList.toggle('dsp_n', n === 0);
 			var ff = p.querySelector('.qr_frame_f'); if (ff) ff.classList.toggle('dsp_n', !st.frame);
@@ -199,6 +200,15 @@
 		});
 	});
 
+	// Точка көрінісін компанияныкіне қайтару
+	$(document).on('click', '.qr_lreset', function () {
+		var f = this.closest('form'), d = new FormData(f); d.append('look_reset', '1');
+		post('look', d, function (r) {
+			mess(r.ok ? 'Сәтті сақталды' : (r.msg || 'Қате'));
+			if (r.ok) location.reload();
+		});
+	});
+
 	// Дизайн: өзгерген сайын алдын ала көрініс, «Сақтау» базаға (файлға) жазады
 	$(document).on('input change', '.qr_design', render);
 	$(document).on('submit', '.qr_design', function (e) {
@@ -257,6 +267,37 @@
 			var p = page(), cv = document.createElement('canvas');
 			draw(cv, catUrl(p, el.dataset.k), style(), 1400, el.dataset.name);
 			var a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'qr-' + p.dataset.code + '-k' + el.dataset.k + '.png'; a.click();
+		});
+	});
+
+	// QR мәзір: Бірге | Точка бойынша бөлек (company.branch_qr), сақталса бет жаңарады
+	$(document).on('change', '.qr_bqr input', function () {
+		var d = new FormData(); d.append('branch_qr', this.value);
+		post('bqr', d, function (r) {
+			mess(r.ok ? 'Сәтті сақталды' : (r.msg || 'Қате'));
+			if (r.ok) location.reload();
+		});
+	});
+
+	// Точка QR: PNG үлкен өлшемде, точка атауы астыңғы жазуда
+	$(document).on('click', '.qr_bpng', function () {
+		var el = this.closest('.qr_bt');
+		withLogo(function () {
+			var p = page(), cv = document.createElement('canvas');
+			draw(cv, el.dataset.url, style(), 1400, el.dataset.name);
+			var a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'qr-' + p.dataset.code + '-b' + el.dataset.b + '.png'; a.click();
+		});
+	});
+
+	// Точкалар: A4 бетке 4-тен
+	$(document).on('click', '.qr_bprint', function () {
+		withLogo(function () {
+			var p = page(), st = style(), h = '';
+			p.querySelectorAll('.qr_bt').forEach(function (el) {
+				var cv = document.createElement('canvas'); draw(cv, el.dataset.url, st, 900, el.dataset.name);
+				h += '<div class="t"><img src="' + cv.toDataURL('image/png') + '"></div>';
+			});
+			if (h) printPage(p, h);
 		});
 	});
 
