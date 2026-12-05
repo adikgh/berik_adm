@@ -113,19 +113,22 @@ $(document).ready(function() {
 			url: '/products/catalog/get.php?delete', type: 'POST', dataType: 'html',
 			data: { id: row.attr('data-id') },
 			success: function(data){
-				if (data == 'yes') { row.remove(); ctgRenumber(); ctgSaveSort(); mess('Архивке жіберілді', 'ok') }
+				if (data == 'yes') { var lst = row.closest('.ctg_list'); row.remove(); ctgRenumber(); ctgSaveSort(lst); mess('Архивке жіберілді', 'ok') }
 				else { mess('Қате!'); console.log(data) }
 			},
 		}) }, { ok: 'Архивке' });
 	});
 
-	// рет
-	function ctgRenumber() { $('.ctg_list .ctg_i').each(function(i){ $(this).find('.ctg_num').text(i + 1) }) }
-	var sortTimer = null;
-	function ctgSaveSort() {
-		clearTimeout(sortTimer);
-		sortTimer = setTimeout(function(){
-			var ids = $('.ctg_list .ctg_i').map(function(){ return $(this).attr('data-id') }).get();
+	// рет: әр точканың санаттары бөлек тізім (.ctg_list), реті тек сол топ ішінде (1..N), басқа топқа өтпейді
+	function ctgRenumber() { $('.ctg_list').each(function(){ $(this).find('.ctg_i').each(function(i){ $(this).find('.ctg_num').text(i + 1) }) }) }
+	var sortTimer = {};
+	function ctgSaveSort(list) {
+		list = $(list && list.length ? list : '.ctg_list').first();
+		var key = list.attr('data-br') || '-';
+		clearTimeout(sortTimer[key]);
+		sortTimer[key] = setTimeout(function(){
+			var ids = list.find('.ctg_i').map(function(){ return $(this).attr('data-id') }).get();
+			if (!ids.length) return;
 			$.ajax({
 				url: '/products/catalog/get.php?sort', type: 'POST', dataType: 'html',
 				data: { ids: ids },
@@ -153,11 +156,11 @@ $(document).ready(function() {
 	});
 	$('html').on('click', '.ctg_up', function(){
 		var row = $(this).closest('.ctg_i'), prev = row.prev('.ctg_i');
-		if (prev.length) { row.insertBefore(prev); ctgRenumber(); ctgSaveSort() }
+		if (prev.length) { row.insertBefore(prev); ctgRenumber(); ctgSaveSort(row.closest('.ctg_list')) }
 	});
 	$('html').on('click', '.ctg_down', function(){
 		var row = $(this).closest('.ctg_i'), next = row.next('.ctg_i');
-		if (next.length) { row.insertAfter(next); ctgRenumber(); ctgSaveSort() }
+		if (next.length) { row.insertAfter(next); ctgRenumber(); ctgSaveSort(row.closest('.ctg_list')) }
 	});
 
 	// сүйреп ауыстыру (тінтуір)
@@ -169,13 +172,13 @@ $(document).ready(function() {
 	});
 	$('html').on('dragover', '.ctg_i', function(e){
 		e.preventDefault();
-		if (!dragEl || dragEl === this) return;
+		if (!dragEl || dragEl === this || dragEl.parentNode !== this.parentNode) return; // тек өз точкасының тобы ішінде
 		var r = this.getBoundingClientRect();
 		if (e.originalEvent.clientY - r.top > r.height / 2) $(this).after(dragEl); else $(this).before(dragEl);
 	});
 	$('html').on('dragend', '.ctg_i', function(){
 		$(this).removeClass('ctg_i_drag');
-		if (dragEl) { dragEl = null; ctgRenumber(); ctgSaveSort() }
+		if (dragEl) { var lst = $(dragEl).closest('.ctg_list'); dragEl = null; ctgRenumber(); ctgSaveSort(lst) }
 	});
 
 });

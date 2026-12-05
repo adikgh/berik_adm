@@ -16,6 +16,26 @@
 			return self::$on;
 		}
 		public static function ok($b) { return isset(self::$list[(int)$b]); }
+
+		// Каталог/Тағамдар беттеріндегі точка сүзгісі (2026-12-05): ?br= келсе есте сақталады (әр қолданушыға cookie),
+		// келмесе — сақталғаны, ол да жоқ болса — бірінші точка (аралас тізім әдепкі емес). 0 = барлығы, -1 = точкасыз ($neg болса).
+		public static function pick($user_id, $neg = false) {
+			if (!self::$on) return 0;
+			$ck = 'adm_br_'.(int)$user_id;
+			$ok = function ($v) use ($neg) { return $v === 0 || ($neg && $v === -1) || ($v > 0 && self::ok($v)); };
+			if (isset($_GET['br']) && $ok($v = (int)$_GET['br'])) {
+				setcookie($ck, (string)$v, time() + 3600 * 24 * 365, '/');
+				return $v;
+			}
+			if (isset($_COOKIE[$ck]) && $ok($v = (int)$_COOKIE[$ck])) return $v;
+			return (int)key(self::$list);
+		}
+		// Санаттардың реті: әр точканың өз реті (number 1..N әр топта бөлек). Точка таңдалса — өз санаттары, соңынан
+		// «Барлық точка» (NULL) санаттары; барлығы көрінсе — точкалар ретімен топталады, NULL тобы соңында.
+		public static function cat_order($a = '') {
+			if (!self::$on) return "{$a}number asc, {$a}id asc";
+			return "{$a}branch_id is null asc, field({$a}branch_id, ".implode(',', array_map('intval', array_keys(self::$list))).") asc, {$a}number asc, {$a}id asc";
+		}
 		public static function name($b) { return $b && isset(self::$list[(int)$b]) ? self::$list[(int)$b] : t::w('All branches', 'Барлық точка'); }
 
 		// Тағамды басқа точкаға көшіру: атау, сипаттама, фото, түрі, граммовка (product_item), сет құрамы (product_set_item).

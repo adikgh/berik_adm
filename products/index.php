@@ -7,15 +7,14 @@
 	// Точка бойынша бөлек мәзір (company.branch_menu): ?br=id — сол точка, ?br=-1 — точкасы жоқтар, 0 — барлығы
 	require_once __DIR__.'/../config/pbranch.php';
 	$pbon = pbr::load($company);
-	$pf = $pbon ? (int)@$_GET['br'] : 0;
-	if ($pf > 0 && !pbr::ok($pf)) $pf = 0;
+	$pf = pbr::pick($user_id, true); // әдепкі — бірінші точка, таңдалғаны есте қалады (Каталог бетімен ортақ)
 	$pf_p = $pf > 0 ? " and branch_id = '$pf'" : ($pf < 0 ? " and branch_id is null" : '');
 	$pf_k = $pf > 0 ? " and (branch_id is null or branch_id = '$pf')" : '';
 	$pb_null = $pbon ? (int)mysqli_fetch_row(db::query("select count(*) from product where company_id = '$company' and arh = 0 and branch_id is null"))[0] : 0;
 
 	// тағамдар каталог бойынша топталады, каталогтар өз ретімен (number)
 	$catalogs = [];
-	$cq = db::query("select * from product_catalog where company_id = '$company' and (arh is null or arh = 0)$pf_k order by number asc, id asc");
+	$cq = db::query("select * from product_catalog where company_id = '$company' and (arh is null or arh = 0)$pf_k order by ".pbr::cat_order());
 	while ($c = mysqli_fetch_assoc($cq)) { $c['items'] = []; $catalogs[$c['id']] = $c; }
 	$cat_list = $catalogs; // попаптағы каталог тізімі үшін
 	$no_catalog = ['id' => 0, 'name_kz' => 'Каталогсыз', 'name_ru' => 'Каталогсыз', 'color' => '#b3bac7', 'items' => []];
@@ -108,8 +107,8 @@
 					<div class="pr_tr">
 						<span class="pr_lbl"><?=t::w('Branch', 'Точка')?>:</span>
 						<div class="pr_seg">
-							<a class="pr_seg_b<?=(!$pf ? ' pr_seg_on' : '')?>" href="?br=0"><?=t::w('All', 'Барлығы')?></a>
 							<? foreach (pbr::$list as $bid => $bn): ?><a class="pr_seg_b<?=($pf == $bid ? ' pr_seg_on' : '')?>" href="?br=<?=$bid?>"><i class="fal fa-store"></i> <?=htmlspecialchars($bn)?></a><? endforeach ?>
+							<a class="pr_seg_b<?=(!$pf ? ' pr_seg_on' : '')?>" href="?br=0"><?=t::w('All branches', 'Барлық точка')?></a>
 							<? if ($pb_null): ?><a class="pr_seg_b pr_seg_red<?=($pf < 0 ? ' pr_seg_on' : '')?>" href="?br=-1"><?=t::w('No branch', 'Точкасыз')?> <small><?=$pb_null?></small></a><? endif ?>
 						</div>
 						<? if ($pb_null): ?>
@@ -169,7 +168,11 @@
 					<? endif ?>
 				</div>
 
-				<? $number = 0; foreach ($catalogs as $cat): if (!$cat['items']) continue; $clr = $cat['color'] ?: '#b3bac7'; ?>
+				<? $number = 0; $gh_last = false; foreach ($catalogs as $cat): if (!$cat['items']) continue; $clr = $cat['color'] ?: '#b3bac7'; ?>
+					<? // «Барлық точка» көрінісінде санаттар точка бойынша топталады, әр топтың тақырыбы
+						if ($pbon && $pf == 0 && $cat['id'] && $gh_last !== ($gh = $cat['branch_id'] === null ? 'all' : (int)$cat['branch_id'])): $gh_last = $gh; ?>
+						<div class="pr_bgh" data-bgh="<?=htmlspecialchars((string)$gh)?>"><i class="fal fa-store"></i> <?=htmlspecialchars($gh === 'all' ? t::w('All branches', 'Барлық точка') : pbr::name($gh))?></div>
+					<? endif ?>
 					<div class="pr_grp" data-cat="<?=$cat['id']?>">
 						<span class="pr_grp_clr" style="background:<?=htmlspecialchars($clr)?>"></span>
 						<span class="pr_grp_name"><?=htmlspecialchars($cat['name_'.$lang] ?: $cat['name_ru'])?></span>
@@ -332,6 +335,7 @@
 		.pr_brb{ display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #eef4ff; color: #2f5bd3; white-space: nowrap; }
 		.pr_brb_all{ background: #eefaf4; color: #08794b; } .pr_brb_none{ background: #fdecec; color: #c0392b; }
 		.pr_grp .pr_brb{ margin: 0 0 0 8px; }
+		.pr_bgh{ display: flex; align-items: center; gap: 8px; margin: 22px 0 0; padding: 10px 16px; border-radius: 10px; background: #eef4ff; color: #2f5bd3; font-size: 15px; font-weight: 700; }
 		.pr_grp .pr_brc{ margin-left: 8px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: #f1f3f5; color: #5d6470; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 		a.pr_seg_b{ text-decoration: none; }
 		.pr_bind{ display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -468,6 +472,12 @@
 					if (ok) { shown[r.dataset.cat] = 1; any = true; }
 				});
 				document.querySelectorAll('.pr_grp[data-cat]').forEach(function (g) { g.style.display = shown[g.dataset.cat] ? '' : 'none'; });
+				// точка тақырыбы: астындағы санаттың бірі көрінсе ғана
+				document.querySelectorAll('.pr_bgh').forEach(function (h) {
+					var v = false, n = h.nextElementSibling;
+					for (; n && !n.classList.contains('pr_bgh'); n = n.nextElementSibling) if (n.classList.contains('pr_grp') && n.style.display !== 'none' && n.dataset.cat !== 'arh') { v = true; break; }
+					h.style.display = v ? '' : 'none';
+				});
 				var none = document.querySelector('.pr_none'); if (none) none.style.display = any ? 'none' : '';
 			}
 			// оқиғалар document-те: тізім AJAX-пен жаңарса да жұмыс істейді

@@ -50,7 +50,16 @@
 			$upd = db::query("INSERT INTO `product_catalog` (`id`, `name_kz`, `name_ru`, `number`, `company_id`, `type`, `color`, `level`, `icon`) VALUES ('$new_id', '$name_kz', '$name_ru', '$number', '$company', 'main', '$color', 1, $icon)");
 			$id = $new_id;
 		}
-		if ($upd && $br_sql !== null) db::query("UPDATE `product_catalog` SET `branch_id` = $br_sql WHERE id = '".(int)$id."' and company_id = '$company'");
+		if ($upd && $br_sql !== null) {
+			// точкасы ауысса (не жаңа санат) — сол точка тобының соңына: әр точканың реті бөлек (1..N)
+			$old_br = mysqli_fetch_row(db::query("select branch_id from product_catalog where id = '".(int)$id."' and company_id = '$company'"));
+			$new_br = $br_sql === 'NULL' ? null : (string)(int)trim($br_sql, "'");
+			if ($old_br && ($old_br[0] !== $new_br || !(int)@$_POST['id'])) {
+				$bw = $new_br === null ? 'branch_id is null' : "branch_id = '$new_br'";
+				$nn = (int)mysqli_fetch_row(db::query("select max(number) from product_catalog where company_id = '$company' and (arh is null or arh = 0) and $bw and id != '".(int)$id."'"))[0] + 1;
+				db::query("UPDATE `product_catalog` SET `branch_id` = $br_sql, `number` = '$nn' WHERE id = '".(int)$id."' and company_id = '$company'");
+			}
+		}
 		echo $upd ? 'yes:'.$id : 'error: '.mysqli_error(db::$connect); // id: жаңа санатқа фотоны бірден жүктеу үшін
 		exit();
 	}
@@ -122,6 +131,12 @@
 	if (isset($_GET['sort'])) {
 		$ids = @$_POST['ids'];
 		if (!is_array($ids)) { echo 'error'; exit(); }
+		// реті тек бір точканың тобы ішінде: әр түрлі точканың санаттары бір ретке қосылмайды
+		$ids = array_values(array_filter(array_map('intval', $ids)));
+		if ($ids && fun::has_col('product_catalog', 'branch_id')) {
+			$bq = mysqli_fetch_row(db::query("select count(distinct coalesce(branch_id, 0)) from product_catalog where company_id = '$company' and id in (".implode(',', $ids).")"));
+			if ((int)$bq[0] > 1) { echo 'mixed'; exit(); }
+		}
 		$n = 0;
 		foreach ($ids as $id) {
 			$id = intval($id); if (!$id) continue;

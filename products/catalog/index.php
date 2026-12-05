@@ -24,9 +24,15 @@
 	// точка бойынша бөлек мәзір: санат бір точкаға не «Барлық точка» (NULL); ?br=id сүзгі
 	require_once __DIR__.'/../../config/pbranch.php';
 	$pbon = pbr::load($company);
-	$pf = $pbon ? (int)@$_GET['br'] : 0;
-	if (!pbr::ok($pf)) $pf = 0;
-	$catalog = db::query("select * from product_catalog where company_id = '$company' and (arh is null or arh = 0)".($pf ? " and (branch_id is null or branch_id = '$pf')" : '')." order by number asc, id asc");
+	$pf = pbr::pick($user_id); // әдепкі — бірінші точка, таңдалғаны есте қалады
+	$catalog = db::query("select * from product_catalog where company_id = '$company' and (arh is null or arh = 0)".($pf ? " and (branch_id is null or branch_id = '$pf')" : '')." order by ".pbr::cat_order());
+	// топтар: әр точканың санаттары бөлек тізім, өз реті (сүйреу/↑↓ тек топ ішінде); «Барлық точка» (NULL) — бөлек топ
+	$groups = [];
+	while ($c = mysqli_fetch_assoc($catalog)) {
+		$gk = $pbon ? ($c['branch_id'] === null ? 'all' : (int)$c['branch_id']) : 'one';
+		if (!isset($groups[$gk])) $groups[$gk] = [];
+		$groups[$gk][] = $c;
+	}
 
 	// site setting
 	$menu_name = 'products';
@@ -53,18 +59,28 @@
 
 		<div class="ctg_c">
 			<? if ($pbon): ?>
-			<div class="ctg_hint ctg_brf"><i class="fal fa-store"></i><span><?=t::w('Branch', 'Точка')?>:</span>
-				<a href="?br=0" class="<?=(!$pf ? 'ctg_brf_on' : '')?>"><?=t::w('All', 'Барлығы')?></a>
-				<? foreach (pbr::$list as $bid => $bn): ?><a href="?br=<?=$bid?>" class="<?=($pf == $bid ? 'ctg_brf_on' : '')?>"><?=htmlspecialchars($bn)?></a><? endforeach ?>
+			<div class="pr_tr ctg_brf">
+				<span class="pr_lbl"><?=t::w('Branch', 'Точка')?>:</span>
+				<div class="pr_seg">
+					<? foreach (pbr::$list as $bid => $bn): ?><a class="pr_seg_b<?=($pf == $bid ? ' pr_seg_on' : '')?>" href="?br=<?=$bid?>"><i class="fal fa-store"></i> <?=htmlspecialchars($bn)?></a><? endforeach ?>
+					<a class="pr_seg_b<?=(!$pf ? ' pr_seg_on' : '')?>" href="?br=0"><?=t::w('All branches', 'Барлық точка')?></a>
+				</div>
 			</div>
-			<style>.ctg_brf{ flex-wrap: wrap; gap: 6px 12px; } .ctg_brf a{ color: #5d6470; font-weight: 600; text-decoration: none; } .ctg_brf a.ctg_brf_on{ color: var(--bp-green, #0EA768); text-decoration: underline; } .ctg_brb{ display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #eef4ff; color: #2f5bd3; } .ctg_brb_all{ background: #eefaf4; color: #08794b; }</style>
+			<style>.ctg_brf .pr_seg{ display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--bp-pill, #f5f5f5); border-radius: 12px; }
+				.ctg_brf .pr_seg_b{ height: 40px; padding: 0 14px; border-radius: 9px; font-size: 14px; font-weight: 600; color: #5d6470; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none; }
+				.ctg_brf .pr_seg_on{ background: #fff; color: var(--bp-green, #0EA768); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+				.ctg_brf .pr_lbl{ font-size: 13px; font-weight: 600; color: var(--bp-muted, #767c78); }
+				.ctg_brf{ display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; } .ctg_brb{ display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; background: #eef4ff; color: #2f5bd3; } .ctg_brb_all{ background: #eefaf4; color: #08794b; }
+				.ctg_c .ctg_gh{ display: flex; align-items: center; gap: 8px; margin: 18px 0 8px; padding: 8px 14px; border-radius: 10px; background: #eef4ff; color: #2f5bd3; font-size: 15px; font-weight: 700; } .ctg_c .ctg_gh i{ color: #2f5bd3; } .ctg_gh small{ font-weight: 500; color: #8a93a0; font-size: 12px; }</style>
 			<? endif ?>
 			<div class="ctg_hint"><i class="fal fa-arrows-alt-v"></i><span>Ретін ауыстыру үшін жолды сүйреңіз немесе ↑ ↓ басыңыз. Рет өзі сақталады.</span></div>
 			<? if ($rec_on): ?><div class="ctg_hint"><i class="fas fa-star" style="color:#f5a700"></i><span>QR мәзірде тек ★ белгіленген санаттар мен тағамдар көрінеді, олар «Тағы қосасыз ба?» ұсынысына да шығады. Жеке тағамды <a href="/products/">Тағамдар</a> бетінде белгілеуге болады. Ештеңе белгіленбесе, мәзірде барлық тағам көрінеді.</span></div><? endif ?>
 
-			<? if (mysqli_num_rows($catalog)): ?>
-				<div class="ctg_list">
-					<? $n = 0; while ($c = mysqli_fetch_assoc($catalog)): $n++; ?>
+			<? if ($groups): ?>
+				<? foreach ($groups as $gk => $gl): ?>
+				<? if ($pbon): ?><div class="ctg_gh"><i class="fal fa-store"></i><?=htmlspecialchars($gk === 'all' ? t::w('All branches', 'Барлық точка') : pbr::name($gk))?><? if ($gk === 'all'): ?> <small><?=t::w('shown in every branch', 'барлық точкада көрінеді')?></small><? endif ?></div><? endif ?>
+				<div class="ctg_list" data-br="<?=htmlspecialchars((string)$gk)?>">
+					<? $n = 0; foreach ($gl as $c): $n++; ?>
 						<? $pr_ct = mysqli_fetch_assoc(db::query("select count(*) c from product where catalog_id = '$c[id]' and arh = 0"))['c']; ?>
 						<div class="ctg_i" draggable="true" data-id="<?=$c['id']?>">
 							<div class="ctg_drag"><i class="fal fa-grip-vertical"></i></div>
@@ -75,7 +91,6 @@
 							<div class="ctg_name">
 								<div class="ctg_name_kz"><?=htmlspecialchars($c['name_kz'])?></div>
 								<? if ($c['name_ru'] && $c['name_ru'] != $c['name_kz']): ?><div class="ctg_name_ru"><?=htmlspecialchars($c['name_ru'])?></div><? endif ?>
-								<? if ($pbon): ?><span class="ctg_brb<?=($c['branch_id'] === null ? ' ctg_brb_all' : '')?>"><?=htmlspecialchars(pbr::name($c['branch_id']))?></span><? endif ?>
 							</div>
 							<div class="ctg_cnt"><?=$pr_ct?> тағам</div>
 							<div class="ctg_btns">
@@ -91,8 +106,9 @@
 								<div class="ctg_b ctg_b_red ctg_del" title="Архивке" data-cnt="<?=$pr_ct?>"><i class="fal fa-archive"></i></div>
 							</div>
 						</div>
-					<? endwhile ?>
+					<? endforeach ?>
 				</div>
+				<? endforeach ?>
 			<? else: ?>
 				<div class="ds_nr"><i class="fal fa-ghost"></i><p>Каталог әлі жоқ</p></div>
 			<? endif ?>
