@@ -8,9 +8,9 @@
 	wb::install();
 	$cmp = (int)$company;
 	$br = wb::branch($cmp, $branch);
-	$br_name = '';
-	$bq = db::query("select name from company_branch where id = '$br' and company_id = '$cmp'");
-	if ($bq && $b = mysqli_fetch_assoc($bq)) $br_name = $b['name'];
+	$br_name = ''; $bin = wb::bin($cmp, $br); // «Бренд» точкалар: ортақ қойма (атаулары бірге)
+	$bq = db::query("select name from company_branch where id in ($bin) and company_id = '$cmp' order by number is null, number, id");
+	while ($bq && $b = mysqli_fetch_assoc($bq)) $br_name .= ($br_name !== '' ? ' + ' : '').$b['name'];
 
 	// сатылымды азайту қай күннен басталады
 	if (isset($_POST['sales_from']) && strtotime($_POST['sales_from'])) {
@@ -30,9 +30,9 @@
 	$list = db::query("select r.id, r.name_kz, r.name_ru, r.unit, r.price, IFNULL(st.quantity, 0) qty,
 			IFNULL(m.q_in, 0) q_in, IFNULL(m.q_sale, 0) q_sale, IFNULL(m.q_rev, 0) q_rev
 		from product_raw r
-		left join product_raw_stock st on st.raw_id = r.id and st.company_id = '$cmp' and st.branch_id = '$br'
+		left join ".wb::stock_sql($cmp, $br)." st on st.raw_id = r.id
 		left join (select raw_id, SUM(IF(type in ('in', 'unpost'), qty, 0)) q_in, SUM(IF(type = 'sale', -qty, 0)) q_sale, SUM(IF(type = 'rev', qty, 0)) q_rev
-			from product_raw_move where company_id = '$cmp' and branch_id = '$br' group by raw_id) m on m.raw_id = r.id
+			from product_raw_move where company_id = '$cmp' and branch_id in ($bin) group by raw_id) m on m.raw_id = r.id
 		where $where order by (IFNULL(st.quantity, 0) < 0) desc, (IFNULL(st.quantity, 0) <> 0 or m.raw_id is not null) desc, r.name_kz");
 
 	$rows = []; $value = 0; $has = 0; $neg = 0;

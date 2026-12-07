@@ -14,6 +14,16 @@
 	mysqli_report(MYSQLI_REPORT_OFF);
 
 	// Чек баптауын сақтау
+	// 2026-12-07: точканың чегі (2+ точка): компанияның чегінен өзгешесі ғана company_branch.receipt_cfg-ке
+	$rb = (int)@$_POST['bid'];
+	if ($rb && !mysqli_num_rows(db::query("select id from company_branch where id = '$rb' and company_id = '$cmp'"))) out(false, 'Точка табылмады');
+	if ($rb && isset($_GET['save'])) {
+		$ok = receipt::save_own($cmp, $rb, receipt::clean($_POST));
+		if ($ok && isset($_POST['has_print']) && class_exists('bt')) bt::bs_save($cmp, $rb, ['print' => isset($_POST['auto_print']) ? 1 : 0]);
+		out($ok, 'Сақталды');
+	}
+	if ($rb && isset($_GET['reset'])) out((bool)db::query("update company_branch set receipt_cfg = NULL where id = '$rb' and company_id = '$cmp'"), 'Сақталды');
+
 	if (isset($_GET['save'])) {
 		$cfg = json_encode(receipt::clean($_POST), JSON_UNESCAPED_UNICODE);
 		$logo = (string)@$_POST['logo'];

@@ -18,7 +18,7 @@
 		return $q && mysqli_num_rows($q) ? mysqli_fetch_assoc($q) : null;
 	};
 	$stock_now = function ($raw_id, $br) use ($cmp) {
-		$r = mysqli_fetch_assoc(db::query("select quantity from product_raw_stock where company_id = '$cmp' and branch_id = '".(int)$br."' and raw_id = '".(int)$raw_id."'"));
+		$r = mysqli_fetch_assoc(db::query("select SUM(quantity) quantity from product_raw_stock where company_id = '$cmp' and branch_id in (".wb::bin($cmp, $br).") and raw_id = '".(int)$raw_id."'")); // «Бренд»: ортақ қойма
 		return $r ? (float)$r['quantity'] : 0;
 	};
 
@@ -30,7 +30,7 @@
 		$id = (int)mysqli_insert_id(db::$connect);
 		if ($id) db::query("insert into revision_item (revision_id, raw_id, expected, price)
 			select '$id', r.id, IFNULL(st.quantity, 0), IFNULL(r.price, 0) from product_raw r
-			left join product_raw_stock st on st.raw_id = r.id and st.company_id = '$cmp' and st.branch_id = '$br'
+			left join ".wb::stock_sql($cmp, $br)." st on st.raw_id = r.id
 			where r.company_id = '$cmp'");
 		header('location: /waybill/revision.php?id='.$id); exit;
 	}

@@ -53,11 +53,13 @@
 		public static function calc($food, $pct) { return max(0, (int)round((int)$food * (float)$pct / 100)); }
 
 		// Бүгін кассада таңдауға болатын акциялар
-		public static function active($company) {
+		// $bid (2026-12-07): точка белгілі болса — барлық точкаға ортақ (branch_id NULL) не осы точканың акциясы
+		public static function active($company, $bid = 0) {
 			$res = [];
 			if (!self::on()) return $res;
 			$d = date('Y-m-d');
-			$q = db::query("select * from company_promo where company_id = '".(int)$company."' and active = 1 and arh = 0 and percent > 0
+			$bw = (int)$bid && @mysqli_num_rows(db::query("SHOW COLUMNS FROM `company_promo` LIKE 'branch_id'")) ? " and (branch_id is null or branch_id = '".(int)$bid."')" : '';
+			$q = db::query("select * from company_promo where company_id = '".(int)$company."' and active = 1 and arh = 0 and percent > 0$bw
 				and (date_from is null or date_from <= '$d') and (date_to is null or date_to >= '$d') order by percent asc, id asc");
 			while ($q && $r = mysqli_fetch_assoc($q)) $res[] = $r;
 			return $res;

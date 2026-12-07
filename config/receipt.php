@@ -47,16 +47,40 @@
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 		}
 
-		// Компанияның баптауы ('logo' — data:image/... не бос)
-		public static function get($cmp) {
+		// Компанияның баптауы ('logo' — data:image/... не бос). $bid — точка (2026-12-07): 2+ точкалы компанияда
+		// company_branch.receipt_cfg-тағы өзгешеліктер үстіне қосылады (бос = компанияның чегі). Логотип барлығына ортақ.
+		public static function get($cmp, $bid = 0) {
 			static $cache = [];
-			if (isset($cache[(int)$cmp])) return $cache[(int)$cmp];
-			return $cache[(int)$cmp] = self::load($cmp);
+			$ck = (int)$cmp.'.'.(int)$bid;
+			if (isset($cache[$ck])) return $cache[$ck];
+			$c = self::load($cmp);
+			if ((int)$bid) $c = array_merge($c, array_intersect_key(self::own($cmp, $bid), $c));
+			return $cache[$ck] = $c;
+		}
+
+		// Точканың өз мәндері (тек компаниядан өзгешелері). Бір точкалы компанияда — бос
+		public static function own($cmp, $bid) {
+			$cmp = (int)$cmp; $bid = (int)$bid; if (!$cmp || !$bid) return [];
+			$q = @db::query("SHOW COLUMNS FROM `company_branch` LIKE 'receipt_cfg'"); if (!$q || !mysqli_num_rows($q)) return [];
+			if ((int)@mysqli_fetch_row(db::query("select count(*) from company_branch where company_id = '$cmp'"))[0] < 2) return [];
+			$r = @mysqli_fetch_row(db::query("select receipt_cfg from company_branch where id = '$bid' and company_id = '$cmp'"));
+			$j = $r ? json_decode((string)$r[0], true) : null;
+			if (!is_array($j)) return [];
+			unset($j['logo']);
+			return $j;
+		}
+
+		// Точкаға сақтау: компанияның чегінен өзгеше кілттер ғана (бәрі бірдей болса NULL)
+		public static function save_own($cmp, $bid, array $cfg) {
+			$base = self::load($cmp); unset($base['logo']); $d = [];
+			foreach ($cfg as $k => $v) if (array_key_exists($k, $base) && (string)$base[$k] !== (string)$v) $d[$k] = $v;
+			$j = $d ? "'".mysqli_real_escape_string(db::$connect, json_encode($d, JSON_UNESCAPED_UNICODE))."'" : 'NULL';
+			return (bool)db::query("update company_branch set receipt_cfg = $j where id = '".(int)$bid."' and company_id = '".(int)$cmp."'");
 		}
 
 		// Чек түрлері: қосулы түрлер тізімі ['client', 'kitchen']
-		public static function kinds($cmp) {
-			$c = self::get($cmp); $k = [];
+		public static function kinds($cmp, $bid = 0) {
+			$c = self::get($cmp, $bid); $k = [];
 			if (!empty($c['client_on'])) $k[] = 'client';
 			if (!empty($c['kitchen'])) $k[] = 'kitchen';
 			return $k ?: ['client'];

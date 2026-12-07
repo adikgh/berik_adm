@@ -7,13 +7,19 @@
 	// Чек редакторы: кассадағы чектің (pos.berik.c/orders/order_print.php) көрінісі, әр компанияға бөлек
 	$cmp = (int)$company;
 	if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
-	$rc = receipt::get($cmp);
+	// 2026-12-07: 2+ точкада әр точканың өз чегі (?b=id). b жоқ — барлық точкаға ортақ чек
+	$brs = []; $q = db::query("select * from company_branch where company_id = '$cmp' order by number is null, number, id"); while ($q && $x = mysqli_fetch_assoc($q)) $brs[(int)$x['id']] = $x;
+	$rb_on = count($brs) > 1 && mysqli_num_rows(db::query("SHOW COLUMNS FROM `company_branch` LIKE 'receipt_cfg'"));
+	$rb = $rb_on ? (int)@$_GET['b'] : 0; if (!isset($brs[$rb])) $rb = 0;
+	$rc = receipt::get($cmp, $rb);
+	$rb_own = $rb ? receipt::own($cmp, $rb) : [];
 	// Автомат чек: company.print (касса «Сақтау» басқанда чек өзі шығады). Мұнда да, Компания баптаулары ▸ Касса-да да өзгереді.
 	$ap = mysqli_fetch_assoc(db::query("select `print` from company where id = '$cmp'"));
+	if ($ap && $rb && class_exists('bt')) $ap = bt::ot($cmp, $rb, $ap + ['id' => $cmp]); // точканың авто чегі
 	$logo = $rc['logo']; unset($rc['logo']);
 
-	// Алдын ала көрініс үшін бірінші филиал (атауы, ені, нөмір коды)
-	$br = mysqli_fetch_assoc(db::query("select * from company_branch where company_id = '$cmp' order by number asc, id asc limit 1")) ?: [];
+	// Алдын ала көрініс үшін точка (атауы, ені, нөмір коды): таңдалғаны не бірінші
+	$br = $rb ? $brs[$rb] : (reset($brs) ?: []);
 	$br_title = trim((string)@$br['print_title']) ?: 'SUSHI - PIZZA';
 	$br_w = (int)@$br['print_width'] == 58 ? 58 : 80;
 	$nbr = (int)@mysqli_fetch_row(db::query("select count(*) from company_branch where company_id = '$cmp'"))[0];
@@ -37,21 +43,29 @@
 
 <div class="bl_c cl_page rc_page" data-csrf="<?=$_SESSION['csrf']?>" data-title="<?=htmlspecialchars($br_title)?>" data-bw="<?=$br_w?>" data-code="<?=htmlspecialchars((string)@$br['code'])?>">
 
+	<? if ($rb_on): ?>
+	<nav class="rc_pts">
+		<a href="/receipt/" class="<?=(!$rb ? 'on' : '')?>"><i class="fal fa-store"></i> <?=t::w('rc:All points', 'Барлық точка')?></a>
+		<? foreach ($brs as $x): $o = receipt::own($cmp, (int)$x['id']); ?><a href="/receipt/?b=<?=(int)$x['id']?>" class="<?=($rb == $x['id'] ? 'on' : '')?>"><i class="fal fa-map-marker-alt"></i> <?=htmlspecialchars($x['name'])?><? if ($o): ?> <span class="rc_dot" title="<?=htmlspecialchars(t::w('rc:Own', 'Өз баптауы бар'))?>"></span><? endif ?></a><? endforeach ?>
+	</nav>
+	<div class="cl_small rc_pts_n"><?=htmlspecialchars($rb ? t::w('rc:point_note', 'Тек осы точканың чегі. «Барлық точка» чегінен өзгерткеніңіз ғана осында сақталады.') : t::w('rc:all_note', 'Барлық точканың чегі. Бір точканың чегі басқаша болса, жоғарыдан сол точканы таңдаңыз.'))?></div>
+	<? endif ?>
 	<div class="rc_grid">
 		<form class="rc_form" autocomplete="off">
+			<? if ($rb): ?><input type="hidden" name="bid" value="<?=$rb?>"><? endif ?>
 
 			<div class="cl_box rc_sec">
 				<div class="cl_box_h"><div class="qr_h">Қағаз және жазу</div></div>
 				<div class="qr_opt"><span>Чек ені</span><?=$opt('width', ['0' => 'Филиал бойынша ('.$br_w.' мм)', '80' => '80 мм', '58' => '58 мм'])?></div>
 				<div class="qr_opt"><span>Тағамдар жазуының өлшемі</span><?=$opt('font', ['s' => 'Кіші', 'm' => 'Орташа', 'l' => 'Үлкен'])?></div>
-				<? if ($nbr > 1): ?><div class="cl_small">Баптау компанияның барлық филиалына ортақ.</div><? endif ?>
+				<? if ($nbr > 1 && !$rb_on): ?><div class="cl_small">Баптау компанияның барлық филиалына ортақ.</div><? endif ?>
 			</div>
 
 			<div class="cl_box rc_sec">
 				<div class="cl_box_h"><div class="qr_h">Чектің басы</div></div>
 				<?=$sw('logo_on', 'Логотип')?>
 				<div class="rc_sub rc_logo_f">
-					<div class="qr_logo_r">
+					<div class="qr_logo_r<?=($rb ? ' dsp_n' : '')?>">
 						<img class="rc_logo_i <?=($logo ? '' : 'dsp_n')?>" src="<?=htmlspecialchars($logo)?>" alt="">
 						<label class="cl_btn cl_btn_light qr_logo_up"><i class="fal fa-image"></i> <span><?=($logo ? 'Ауыстыру' : 'Жүктеу')?></span><input type="file" class="rc_logo_up" accept="image/png,image/jpeg,image/webp" hidden></label>
 						<button type="button" class="cl_btn cl_btn_light rc_logo_del <?=($logo ? '' : 'dsp_n')?>"><i class="fal fa-trash-alt"></i></button>
@@ -126,7 +140,8 @@
 			</div>
 
 			<div class="rc_bar">
-				<button type="button" class="cl_btn cl_btn_light rc_reset"><i class="fal fa-undo"></i> Әдепкі чек</button>
+				<? if ($rb): ?><? if ($rb_own): ?><button type="button" class="cl_btn cl_btn_light rc_reset" data-b="<?=$rb?>"><i class="fal fa-undo"></i> <?=t::w('rc:As all', 'Барлық точкадағыдай')?></button><? endif ?>
+				<? else: ?><button type="button" class="cl_btn cl_btn_light rc_reset"><i class="fal fa-undo"></i> Әдепкі чек</button><? endif ?>
 				<button type="submit" class="cl_btn cl_btn_green rc_save"><i class="fal fa-check"></i> Сақтау</button>
 			</div>
 		</form>

@@ -207,9 +207,29 @@
 			return count($hit) == 1 ? $hit[0] : 0;
 		}
 
+		// 2026-12-07: точкалардың қоймасы. 2+ точкада «Бренд» (company_branch.kind = 1) точкалар бір қойманы бөліседі:
+		// қалдық — топтың қосындысы, жаңа өзгеріс топтың бірінші точкасына жазылады. «Бөлек орын» (kind = 2) — өз қоймасы.
+		// Қозғалыс (product_raw_move.branch_id) нақты точкада қалады: ОПиУ себесті точка бойынша бөледі.
+		private static $grp = [];
+		public static function grp($cmp, $br) {
+			$cmp = (int)$cmp; $br = (int)$br;
+			if (!isset(self::$grp[$cmp])) {
+				self::$grp[$cmp] = []; $kc = fun::has_col('company_branch', 'kind');
+				$q = db::query("select id".($kc ? ", kind" : ", 1 kind")." from company_branch where company_id = '$cmp' order by number is null, number, id");
+				while ($q && $b = mysqli_fetch_assoc($q)) self::$grp[$cmp][(int)$b['id']] = (int)$b['kind'] == 2 ? 2 : 1;
+			}
+			$all = self::$grp[$cmp];
+			if (count($all) < 2 || !isset($all[$br]) || $all[$br] == 2) return [$br];
+			return array_keys(array_filter($all, function ($k) { return $k == 1; }));
+		}
+		public static function sbr($cmp, $br) { return self::grp($cmp, $br)[0]; }
+		public static function bin($cmp, $br) { return implode(',', array_map('intval', self::grp($cmp, $br))); }
+		// Топтың қалдығы: (select raw_id, quantity ...) — left join үшін
+		public static function stock_sql($cmp, $br) { return "(select raw_id, SUM(quantity) quantity from product_raw_stock where company_id = '".(int)$cmp."' and branch_id in (".self::bin($cmp, $br).") group by raw_id)"; }
+
 		// Қалдықты өзгерту (+ немесе -)
 		public static function stock_add($cmp, $branch, $raw_id, $qty) {
-			$cmp = (int)$cmp; $branch = (int)$branch; $raw_id = (int)$raw_id; $qty = round((float)$qty, 3);
+			$cmp = (int)$cmp; $branch = self::sbr($cmp, (int)$branch); $raw_id = (int)$raw_id; $qty = round((float)$qty, 3);
 			$now = date('Y-m-d H:i:s');
 			return db::query("insert into product_raw_stock (company_id, branch_id, raw_id, quantity, upd_dt)
 				values ('$cmp', '$branch', '$raw_id', '$qty', '$now')
@@ -240,7 +260,7 @@
 			foreach ($items as $i) {
 				if (!(int)$i['raw_id']) continue;
 				$q = db::query("select r.name_kz, r.name_ru, r.unit, IFNULL(s.quantity, 0) q from product_raw r
-					left join product_raw_stock s on s.raw_id = r.id and s.company_id = r.company_id and s.branch_id = '".(int)$w['branch_id']."'
+					left join ".self::stock_sql($cmp, $w['branch_id'])." s on s.raw_id = r.id
 					where r.id = '".(int)$i['raw_id']."' limit 1");
 				$r = $q ? mysqli_fetch_assoc($q) : null;
 				if (!$r) continue;
@@ -469,7 +489,7 @@
 				$sold = $q ? (int)mysqli_fetch_assoc($q)['n'] : 0;
 			}
 			$br = self::branch($cmp, $branch);
-			$q = db::query("select COUNT(*) n from product_raw_stock where company_id = '$cmp' and branch_id = '$br' and quantity < 0");
+			$q = db::query("select COUNT(*) n from ".self::stock_sql($cmp, $br)." s where s.quantity < 0");
 			$neg = $q ? (int)mysqli_fetch_assoc($q)['n'] : 0;
 			return $_SESSION[$k] = ['dish' => $sold, 'neg' => $neg, 't' => time()];
 		}

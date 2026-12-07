@@ -145,8 +145,9 @@
 	});
 
 	$(document).on('click', '.rc_reset', function () {
-		ask('Чекті бастапқы күйге қайтарасыз ба? Барлық баптау өшеді.', function () {
-			post('reset', new FormData(), function (r) {
+		var b = this.dataset.b || '', fd = new FormData(); if (b) fd.append('bid', b); // точка: барлық точкадағы чекке қайту
+		ask(b ? 'Бұл точканың чегі барлық точкадағыдай болады. Келісесіз бе?' : 'Чекті бастапқы күйге қайтарасыз ба? Барлық баптау өшеді.', function () {
+			post('reset', fd, function (r) {
 				mess(r.ok ? 'Сәтті: әдепкі чек' : (r.msg || 'Қате'));
 				if (r.ok) ajx('.rc_page', render);
 			});

@@ -12,7 +12,7 @@
 	mysqli_report(MYSQLI_REPORT_OFF);
 
 	// Аудармалар: бірінші ашылғанда site_word-қа 5 тілде жазылады (бар сөз өзгермейді)
-	$cs_ver = 'cs:_v4';
+	$cs_ver = 'cs:_v7';
 	$W = include __DIR__.'/words.php';
 	$wl = ['kz', 'en', 'uz', 'ky', 'ru'];
 	if (mysqli_num_rows(db::query("SHOW TABLES LIKE 'site_word'")) && !mysqli_num_rows(db::query("select id from site_word where name = '$cs_ver' and lang = 'kz'"))) {
@@ -135,6 +135,22 @@
 					$bid = (int)$bid; $v = trim(str_replace(',', '.', (string)$v));
 					db::query("update company_branch set cost_share = ".($v === '' ? 'NULL' : "'".max(0, min(100, round((float)$v, 2)))."'")." where id = '$bid' and company_id = '$cmp'");
 				}
+			} elseif ($sec == 'bset') {
+				// 2026-12-07: точканың касса/жеткізу баптаулары (2+ точка). Компаниямен бірдей мән NULL болып жазылады (bt::bs_save)
+				$bid = (int)@$_POST['id'];
+				if ($bid && bt::bs_ok() && bt::multi($cmp) && isset(bt::branches($cmp)[$bid])) {
+					$v = [];
+					if (isset($_POST['print'])) $v['print'] = $sw('print');
+					if (isset($_POST['red'])) { $r = (int)$_POST['red']; $v['red'] = in_array($r, $reds) ? $r : 0; }
+					if (isset($_POST['multi_cart'])) $v['multi_cart'] = $sw('multi_cart');
+					if (isset($_POST['multi_cart_max'])) $v['multi_cart_max'] = max(2, min(15, (int)$_POST['multi_cart_max']));
+					if (isset($_POST['kv'])) $v['kv'] = $sw('kv');
+					if (isset($_POST['delivery_price'])) $v['delivery_price'] = max(0, min(1000000, (int)preg_replace('/\D+/', '', (string)$_POST['delivery_price'])));
+					if (isset($_POST['menu_order_on'])) $v['menu_order_on'] = $sw('menu_order_on');
+					if (isset($_POST['menu_min_sum'])) $v['menu_min_sum'] = max(0, min(1000000, (int)preg_replace('/\D+/', '', (string)$_POST['menu_min_sum'])));
+					bt::bs_save($cmp, $bid, $v);
+				}
+				header('location: /company/?saved=bset#br'.$bid); exit;
 			} elseif ($sec == 'branch') {
 				$bid = (int)@$_POST['id'];
 				$own = $bid ? mysqli_num_rows(db::query("select id from company_branch where id = '$bid' and company_id = '$cmp'")) : 0;
@@ -259,6 +275,12 @@
 .bt_head .bt_tgl{margin-left:auto}
 .bt_pnl{margin-top:12px}.bt_pnl[hidden]{display:none}
 .bt_badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:12px;background:#e7f5ee;color:#08794b;font-size:13px;font-weight:700;white-space:nowrap}
+.cmp_lead{margin:-2px 2px 12px;font-size:14px;color:#767c78}
+.cmp_more{margin-top:6px;border-top:1px solid #e6e8e4;padding-top:10px}
+.cmp_more>summary{cursor:pointer;font-size:14px;font-weight:600;color:#545a56;list-style:none;padding:4px 0}
+.cmp_more>summary::-webkit-details-marker{display:none}
+.cmp_more>summary::before{content:'+';display:inline-block;width:16px;color:#0c8f59;font-weight:700}
+.cmp_more[open]>summary::before{content:'−'}
 @media (max-width:760px){.bt_grid{grid-template-columns:1fr}.bt_dl li{font-size:13px}}
 </style>
 <div class="bl_c cl_page lc_page cmp_page">
@@ -269,11 +291,13 @@
 
 	<? if ($msg): ?><div class="lc_msg cmp_msg<?=($err ? ' cmp_msg_err' : '')?>"><?=$h($msg)?></div><? endif ?>
 
-	<nav class="cmp_cats"><a href="#c_main"><i class="fal fa-building"></i><?=t::w('xp:cat Main', 'Негізгі')?></a><? if ($multi): ?><a href="#branches"><i class="fal fa-store"></i><?=$h($bt_on ? bt::w('bt:Point') : $w('cs:Branches'))?></a><? endif ?><a href="#c_pos"><i class="fal fa-cash-register"></i><?=$w('cs:Cashbox')?></a><a href="#c_pay"><i class="fal fa-credit-card"></i><?=t::w('xp:cat Pay', 'Онлайн төлем')?></a><? if ($pg['delivery']): ?><a href="#c_dlv"><i class="fal fa-car"></i><?=$w('cs:Delivery')?></a><? endif ?><a href="#c_tg"><i class="fal fa-bell"></i><?=t::w('xp:cat Notify', 'Хабарламалар')?></a><a href="#c_other"><i class="fal fa-sliders-h"></i><?=$w('cs:Other settings')?></a></nav>
+	<? $dl_tab = ($has('delivery') ? (int)$c['delivery'] : $pg['delivery']) && !($multi && bt::bs_ok()) && ($has('delivery_price') || $has('kv')); ?>
+	<nav class="cmp_cats"><a href="#c_main"><i class="fal fa-building"></i><?=t::w('xp:cat Main', 'Негізгі')?></a><? if ($multi): ?><a href="#branches"><i class="fal fa-store"></i><?=$h($bt_on ? bt::w('bt:Point') : $w('cs:Branches'))?></a><? endif ?><a href="#c_pos"><i class="fal fa-cash-register"></i><?=$w('cs:Cashbox')?></a><a href="#c_pay"><i class="fal fa-credit-card"></i><?=t::w('xp:cat Pay', 'Онлайн төлем')?></a><? if ($dl_tab): ?><a href="#c_dlv"><i class="fal fa-car"></i><?=$w('cs:Delivery')?></a><? endif ?><a href="#c_tg"><i class="fal fa-bell"></i><?=t::w('xp:cat Notify', 'Хабарламалар')?></a><a href="#c_other"><i class="fal fa-sliders-h"></i><?=$w('cs:Other settings')?></a></nav>
 
 	<? // Тапсырыс түрлері (2026-12-07): $bid = 0 — компанияныкі (точкасыз не SQL салынбаған), әйтпесе сол точканікі ($cv — точканың нақты мәндері, $btp — точканың бизнес түрі)
 	$t_has = false; foreach ($types as $t) if ($has($t[0])) $t_has = true;
 	$ot_br = $t_has && $multi && bt::ot_ok();
+	$bs_br = $multi && bt::bs_ok(); // 2+ точка: авто чек, Kaspi Red, бірнеше тапсырыс, жеткізу — әр точкада
 	$types_box = function ($bid, $cv, $btp) use ($types, $has, $h, $w, $swh, $save, $ot_use, $form) {
 		$ot = $btp ? bt::order_types($btp) : [];
 		$ot_name = function ($tid, $def) use ($ot, $w) { return $ot && !empty($ot[$tid]['w']) ? bt::w($ot[$tid]['w']) : $w($def); };
@@ -292,7 +316,7 @@
 					$tdc = (int)$cv['type_def']; $t_on = []; foreach ($types as $tid => $t) if ($has($t[0]) && (int)$cv[$t[0]] && $ot_use($tid)) $t_on[] = $tid;
 					if (!in_array($tdc, $t_on) && $t_on) $tdc = $t_on[0]; ?>
 				<div class="lc_row">
-					<label class="cl_lbl"><?=$w('cs:Default type')?></label>
+					<label class="cl_lbl"><?=$w('cs:Default type2')?></label>
 					<select name="type_def" class="cl_inp cmp_inp cmp_tdef">
 						<? foreach ($types as $tid => $t): if (!$has($t[0]) || !$ot_use($tid)) continue; ?>
 							<option value="<?=$tid?>"<?=($tdc == $tid ? ' selected' : '')?><?=(!(int)$cv[$t[0]] ? ' disabled' : '')?>><?=$h($ot_name($tid, $t[1]))?></option>
@@ -317,7 +341,7 @@
 			<div class="bt_head">
 				<span class="bt_lbl"><i class="fal fa-store-alt"></i> <?=bt::w('bt:Business type')?></span>
 				<? if ($eff): ?><b class="bt_main"><?=$bt_all[$eff][1]?> <?=$h(bt::name($eff))?></b><? else: ?><b class="bt_none"><?=bt::w('bt:Not set')?></b><? endif ?>
-				<? if ($inh): ?><small class="bt_src"><?=bt::w('bt:From company')?></small><? elseif ($bid && $bt_multi && $bid == $bt_mb): ?><small class="bt_src bt_src_m"><?=bt::w('bt:Main point')?></small><? endif ?>
+				<? if ($inh): ?><small class="bt_src"><?=bt::w('bt:Like main')?></small><? elseif ($bid && $bt_multi && $bid == $bt_mb): ?><small class="bt_src bt_src_m"><?=bt::w('bt:Main point')?></small><? endif ?>
 				<button type="button" class="cl_btn bt_pick bt_tgl" aria-expanded="<?=($eff ? 'false' : 'true')?>"><?=bt::w($eff ? 'bt:Change' : 'bt:Choose type')?></button>
 			</div>
 			<div class="bt_pnl"<?=($eff ? ' hidden' : '')?>>
@@ -361,6 +385,7 @@
 
 	<section class="cmp_tab" data-tab="c_main">
 	<div class="cmp_h2" id="c_main"><i class="fal fa-building"></i> <?=t::w('xp:cat Main', 'Негізгі')?></div>
+	<p class="cmp_lead"><?=$w('cs:lead_c_main')?></p>
 	<div class="cmp_grid">
 
 		<? // 1. Негізгі ?>
@@ -449,6 +474,57 @@
 			<? endif ?>
 			<? if ($bt_on && $multi) $bt_box($bid); ?>
 			<? if ($ot_br) $types_box($bid, bt::ot($cmp, $bid, $c), $bt_on ? $bt_brs[$bid]['type'] : 0); ?>
+			<? if ($bs_br): // 2+ точка: касса мен жеткізу баптаулары әр точкада (мәндер — осы точкада қазір істейтіні)
+				$bv = bt::ot($cmp, $bid, $c); $bpg = ($bt_on && $bt_brs[$bid]['type']) ? bt::page($bt_brs[$bid]['type']) : $pg;
+				$b_mc = $has('multi_cart') && bt::bs_ok('multi_cart') && ($bpg['multi_cart'] || (int)$bv['multi_cart']);
+				$b_dl = (int)@$bv['delivery'] && bt::bs_ok('delivery_price'); ?>
+			<form class="cmp_brf" method="post" autocomplete="off" data-ajx=".cmp_page" data-ajx-msg=".cmp_msg">
+				<input type="hidden" name="csrf" value="<?=$h($_SESSION['csrf'])?>"><input type="hidden" name="sec" value="bset"><input type="hidden" name="id" value="<?=$bid?>">
+				<div class="cmp_sh"><div><i class="fal fa-cash-register"></i> <?=$w('cs:Point cashbox')?></div></div>
+				<div class="lc_body">
+					<? if ($has('print')): ?><?=$swh('print', (int)$bv['print'] == 1, $w('cs:Auto print'), $w('cs:auto_print_note'))?><? endif ?>
+					<? if ($has('red')): $rv = (int)$bv['red']; $rr = $reds; if (!in_array($rv, $rr)) $rr[] = $rv; sort($rr); ?>
+					<div class="lc_row">
+						<label class="cl_lbl"><?=$w('cs:RED2')?></label>
+						<div class="lc_chips cmp_chips">
+							<input type="hidden" name="red" value="<?=$rv?>">
+							<? foreach ($rr as $v): ?><button type="button" class="lc_chip<?=($rv == $v ? ' lc_chip_on' : '')?>" data-v="<?=$v?>"><?=($v ? $v.'%' : $w('cs:Hidden'))?></button><? endforeach ?>
+						</div>
+						<div class="cl_small"><?=$w('cs:red_note2')?></div>
+					</div>
+					<? endif ?>
+					<? if ($b_mc): $mc = (int)$bv['multi_cart']; ?>
+					<div class="lc_tg cmp_sub<?=($mc ? '' : ' lc_off')?>">
+						<?=$swh('multi_cart', $mc, $w('cs:Multi cart2'), $w('cs:multi_cart_note'))?>
+						<? if ($has('multi_cart_max')): ?><div class="lc_body cmp_sub_b"><div class="lc_row"><label class="cl_lbl"><?=$w('cs:Max carts')?></label><div class="lc_num"><input type="number" name="multi_cart_max" class="cl_inp" min="2" max="15" value="<?=max(2, min(15, (int)$bv['multi_cart_max'] ?: 15))?>"></div></div></div><? endif ?>
+					</div>
+					<? endif ?>
+					<? if ($b_dl): ?>
+					<? if ($has('kv')): ?><?=$swh('kv', (int)$bv['kv'], $w('cs:Address details'), $w('cs:kv_note'))?><? endif ?>
+					<? if ($has('delivery_price')): ?>
+					<div class="lc_row">
+						<label class="cl_lbl"><?=$w('cs:Delivery price2')?></label>
+						<div class="lc_num lc_num_sum"><input type="number" name="delivery_price" class="cl_inp" min="0" step="50" value="<?=(int)$bv['delivery_price']?>"><span>тг</span></div>
+						<div class="cl_small"><?=$w('cs:delivery_price_note2')?> <a href="/delivery/"><?=$w('cs:Delivery zones')?> ›</a></div>
+					</div>
+					<? endif ?>
+					<? endif ?>
+					<? if ($pg['qr'] && bt::bs_ok('menu_order_on')): // QR мәзір қосулы компанияда ?>
+					<?=$swh('menu_order_on', (int)$bv['menu_order_on'], $w('cs:QR orders'), $w('cs:qr_orders_note'))?>
+					<div class="lc_row">
+						<label class="cl_lbl"><?=$w('cs:QR min sum')?></label>
+						<div class="lc_num lc_num_sum"><input type="number" name="menu_min_sum" class="cl_inp" min="0" step="100" value="<?=(int)$bv['menu_min_sum']?>"><span>тг</span></div>
+						<div class="cl_small"><?=$w('cs:qr_min_note')?></div>
+					</div>
+					<? endif ?>
+					<div class="cl_small"><a href="/receipt/?b=<?=$bid?>"><i class="fal fa-print"></i> <?=$w('cs:Point receipt')?> ›</a></div>
+					<? if (trim((string)@$b['chat_id']) !== ''): $tgo = (int)$bv['chat_send'] == 1; ?>
+					<div class="cmp_info"><div><span><?=$w('cs:Telegram group')?></span><b class="<?=($tgo ? 'cl_c_green' : '')?>"><?=$h(trim((string)@$b['tg_title']) ?: $w($tgo ? 'cs:Connected' : 'cs:Off'))?></b></div></div>
+					<? endif ?>
+				</div>
+				<?=$save?>
+			</form>
+			<? endif ?>
 		<form class="cmp_brf" method="post" autocomplete="off" data-ajx=".cmp_page" data-ajx-msg=".cmp_msg">
 			<input type="hidden" name="csrf" value="<?=$h($_SESSION['csrf'])?>"><input type="hidden" name="sec" value="branch"><input type="hidden" name="id" value="<?=$bid?>">
 			<? if ($multi): ?><div class="cmp_sh"><div><i class="fal fa-sliders-h"></i> <?=$w('cs:Branch name')?>, <?=mb_strtolower($w('cs:Pay types'))?></div></div><? endif ?>
@@ -484,6 +560,7 @@
 				</div>
 				<? endif ?>
 				<? endif ?>
+				<details class="cmp_more"><summary><?=$w('cs:More')?>: <?=mb_strtolower($w('cs:Print width'))?>, <?=mb_strtolower($w('cs:Print title'))?></summary>
 				<div class="cmp_2">
 					<? if ($bhas('print_width')): $bpw = (int)@$b['print_width']; ?>
 					<div class="lc_row">
@@ -503,6 +580,7 @@
 					<? endif ?>
 				</div>
 				<? if ($bhas('print_title')): ?><div class="cl_small"><?=$w('cs:print_title_note')?></div><? endif ?>
+				</details>
 			</div>
 			<?=$save?>
 		</form>
@@ -512,6 +590,7 @@
 	<? if ($multi): ?>
 	<section class="cmp_tab" data-tab="branches">
 	<div class="cmp_h2" id="branches"><i class="fal fa-store"></i> <?=$h($bt_on ? bt::w('bt:Point') : $w('cs:Branches'))?></div>
+	<p class="cmp_lead"><?=$w('cs:lead_branches')?></p>
 	<div class="cmp_grid cmp_grid1"><?=$br_cards?></div>
 	</section>
 	<? endif ?>
@@ -519,27 +598,28 @@
 
 	<section class="cmp_tab" data-tab="c_pos">
 	<div class="cmp_h2" id="c_pos"><i class="fal fa-cash-register"></i> <?=$w('cs:Cashbox')?></div>
+	<p class="cmp_lead"><?=$w('cs:lead_c_pos')?></p>
 	<? if (!$multi): // бір точка: төлем мен чек ?><div class="cmp_grid cmp_grid1"><?=$br_cards?><? if (!$branches): ?><div class="cl_box"><div class="cl_empty"><?=$w('cs:No branches')?></div></div><? endif ?></div><? endif ?>
 	<div class="cmp_grid">
 		<? // 3. Касса ?>
 		<?=$form('pos')?>
 			<div class="cl_box_h"><div><i class="fal fa-cash-register"></i> <?=$w('cs:Cashbox')?></div></div>
 			<div class="lc_body">
-				<? if ($has('print')): ?><?=$swh('print', (int)$c['print'] == 1, $w('cs:Auto print'), $w('cs:auto_print_note'))?><? endif ?>
-				<? if ($has('show_branch')): ?><?=$swh('show_branch', (int)$c['show_branch'], $w('cs:Show branch'), $w('cs:show_branch_note'))?><? endif ?>
-				<? if ($has('red')): $rv = (int)$c['red']; if (!in_array($rv, $reds)) $reds[] = $rv; sort($reds); ?>
+				<? if ($has('print') && !$bs_br): ?><?=$swh('print', (int)$c['print'] == 1, $w('cs:Auto print'), $w('cs:auto_print_note'))?><? endif ?>
+				<? if ($has('show_branch') && $multi): ?><?=$swh('show_branch', (int)$c['show_branch'], $w('cs:Show branch'), $w('cs:show_branch_note'))?><? endif ?>
+				<? if ($has('red') && !$bs_br): $rv = (int)$c['red']; if (!in_array($rv, $reds)) $reds[] = $rv; sort($reds); ?>
 				<div class="lc_row">
-					<label class="cl_lbl"><?=$w('cs:RED')?></label>
+					<label class="cl_lbl"><?=$w('cs:RED2')?></label>
 					<div class="lc_chips cmp_chips">
 						<input type="hidden" name="red" value="<?=$rv?>">
 						<? foreach ($reds as $v): ?><button type="button" class="lc_chip<?=($rv == $v ? ' lc_chip_on' : '')?>" data-v="<?=$v?>"><?=($v ? $v.'%' : $w('cs:Hidden'))?></button><? endforeach ?>
 					</div>
-					<div class="cl_small"><?=$w('cs:red_note')?></div>
+					<div class="cl_small"><?=$w('cs:red_note2')?></div>
 				</div>
 				<? endif ?>
-				<? if ($has('multi_cart') && ($pg['multi_cart'] || (int)$c['multi_cart'])): $mc = (int)$c['multi_cart']; // бұл түрде жоқ болса тек қосулы тұрғанда көрінеді ?>
+				<? if ($has('multi_cart') && !$bs_br && ($pg['multi_cart'] || (int)$c['multi_cart'])): $mc = (int)$c['multi_cart']; // бұл түрде жоқ болса тек қосулы тұрғанда көрінеді ?>
 				<div class="lc_tg cmp_sub<?=($mc ? '' : ' lc_off')?>">
-					<?=$swh('multi_cart', $mc, $w('cs:Multi cart'), $w('cs:multi_cart_note'))?>
+					<?=$swh('multi_cart', $mc, $w('cs:Multi cart2'), $w('cs:multi_cart_note'))?>
 					<? if ($has('multi_cart_max')): ?>
 					<div class="lc_body cmp_sub_b">
 						<div class="lc_row">
@@ -561,6 +641,7 @@
 
 	<section class="cmp_tab" data-tab="c_pay">
 	<div class="cmp_h2" id="c_pay"><i class="fal fa-credit-card"></i> <?=t::w('xp:cat Pay', 'Онлайн төлем')?></div>
+	<p class="cmp_lead"><?=$w('cs:lead_c_pay')?></p>
 	<div class="cmp_grid">
 		<? if ($xp_on): ?>
 		<?=$form('xpay')?>
@@ -587,9 +668,10 @@
 
 	</section>
 
-	<? if ($pg['delivery']): // жеткізу жоқ түрлерде (Экспресс, Фудкорт) таб жасырын ?>
+	<? if ($dl_tab): // жеткізу өшік болса не 2+ точкада (баптауы точкада) таб жасырын ?>
 	<section class="cmp_tab" data-tab="c_dlv">
 	<div class="cmp_h2" id="c_dlv"><i class="fal fa-car"></i> <?=$w('cs:Delivery')?></div>
+	<p class="cmp_lead"><?=$w('cs:lead_c_dlv')?></p>
 	<div class="cmp_grid">
 		<? // 4. Жеткізу ?>
 		<? if ($has('delivery_price') || $has('kv')): ?>
@@ -599,9 +681,9 @@
 				<? if ($has('kv')): ?><?=$swh('kv', (int)$c['kv'], $w('cs:Address details'), $w('cs:kv_note'))?><? endif ?>
 				<? if ($has('delivery_price')): ?>
 				<div class="lc_row">
-					<label class="cl_lbl"><?=$w('cs:Delivery price')?></label>
+					<label class="cl_lbl"><?=$w('cs:Delivery price2')?></label>
 					<div class="lc_num lc_num_sum"><input type="number" name="delivery_price" class="cl_inp" min="0" step="50" value="<?=(int)$c['delivery_price']?>"><span>тг</span></div>
-					<div class="cl_small"><?=$w('cs:delivery_price_note')?></div>
+					<div class="cl_small"><?=$w('cs:delivery_price_note2')?></div>
 				</div>
 				<? endif ?>
 			</div>
@@ -616,6 +698,7 @@
 
 	<section class="cmp_tab" data-tab="c_tg">
 	<div class="cmp_h2" id="c_tg"><i class="fal fa-bell"></i> <?=t::w('xp:cat Notify', 'Хабарламалар')?></div>
+	<p class="cmp_lead"><?=$w('cs:lead_c_tg')?></p>
 	<div class="cmp_grid">
 		<? // 5. Telegram ?>
 		<? if ($has('chat_send') || $has('chat_id')): ?>
@@ -624,7 +707,7 @@
 			<div class="lc_body">
 				<div class="cmp_info">
 					<? if ($has('chat_send')): $tgo = (int)$c['chat_send'] == 1 && trim((string)@$c['chat_id']) !== ''; ?><div><span><?=$w('cs:Send orders')?></span><b class="<?=($tgo ? 'cl_c_green' : '')?>"><?=($tgo ? $w('cs:On') : $w('cs:Off'))?></b></div><? endif ?>
-					<? if ($has('chat_id')): ?><div><span><?=$w('cs:Chat ID')?></span><b><?=$h(trim((string)$c['chat_id']) ?: '—')?></b></div><? endif ?>
+					<? if ($has('chat_id') && trim((string)$c['chat_id']) !== ''): ?><div><span><?=$w('cs:Telegram group')?></span><b><?=$h(trim((string)@$c['tg_title']) ?: $w('cs:Connected'))?></b></div><? endif ?>
 				</div>
 				<div class="cl_small"><?=$w('cs:tg_note')?></div>
 			</div>
@@ -639,6 +722,7 @@
 
 	<section class="cmp_tab" data-tab="c_other">
 	<div class="cmp_h2" id="c_other"><i class="fal fa-sliders-h"></i> <?=$w('cs:Other settings')?></div>
+	<p class="cmp_lead"><?=$w('cs:lead_c_other')?></p>
 	<div class="cmp_links">
 		<a href="/team/"><i class="fal fa-user-headset"></i><span><?=$w('cs:Staff')?></span><i class="far fa-angle-right"></i></a>
 		<? if ($pg['delivery']): ?><a href="/delivery/"><i class="fal fa-map-marked-alt"></i><span><?=$w('cs:Delivery zones')?></span><i class="far fa-angle-right"></i></a><? endif ?>

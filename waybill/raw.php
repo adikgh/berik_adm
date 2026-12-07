@@ -20,10 +20,11 @@
 
 	// қалдық қозғалысы (кезеңде, жаңасы басында)
 	$br = wb::branch($cmp, $branch);
-	$st = mysqli_fetch_assoc(db::query("select quantity from product_raw_stock where company_id = '$cmp' and branch_id = '$br' and raw_id = '$id'"));
+	$bin = wb::bin($cmp, $br); // «Бренд» точкалар: ортақ қойма
+	$st = mysqli_fetch_assoc(db::query("select SUM(quantity) quantity from product_raw_stock where company_id = '$cmp' and branch_id in ($bin) and raw_id = '$id'"));
 	$stock = $st ? (float)$st['quantity'] : 0;
 	$moves = [];
-	$mq = db::query("select * from product_raw_move where company_id = '$cmp' and branch_id = '$br' and raw_id = '$id'
+	$mq = db::query("select * from product_raw_move where company_id = '$cmp' and branch_id in ($bin) and raw_id = '$id'
 		and dt between '{$per['pf']} 00:00:00' and '{$per['pt']} 23:59:59' order by dt desc, id desc limit 300");
 	while ($mq && $m = mysqli_fetch_assoc($mq)) $moves[] = $m;
 

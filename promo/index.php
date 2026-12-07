@@ -11,6 +11,15 @@
 	mysqli_report(MYSQLI_REPORT_OFF);
 	$ready = promo::on() ?: promo::install(); // кесте бірінші ашылғанда өзі жасалады
 	$msg = '';
+	// 2026-12-07: 2+ точкада акцияны бір точкаға ғана қосуға болады (company_promo.branch_id, бос = барлық точка)
+	$pbr = []; if ($ready && @mysqli_num_rows(db::query("SHOW COLUMNS FROM `company_promo` LIKE 'branch_id'"))) { $q = db::query("select id, name from company_branch where company_id = '$cmp' order by number is null, number, id"); while ($q && $x = mysqli_fetch_assoc($q)) $pbr[(int)$x['id']] = $x['name']; }
+	if (count($pbr) < 2) $pbr = [];
+	$pb_sel = function ($v) use ($pbr) {
+		if (!$pbr) return '';
+		$h = '<label><span>Точка</span><select name="branch_id" class="cl_inp"><option value="0">Барлық точка</option>';
+		foreach ($pbr as $k => $n) $h .= '<option value="'.$k.'"'.((int)$v == $k ? ' selected' : '').'>'.htmlspecialchars($n).'</option>';
+		return $h.'</select></label>';
+	};
 
 	if ($ready && $_SERVER['REQUEST_METHOD'] == 'POST') {
 		if (!hash_equals($_SESSION['csrf'], (string)@$_POST['csrf'])) $msg = 'Бетті жаңартып, қайта көріңіз';
@@ -34,8 +43,10 @@
 			else {
 				$f = $dt(@$_POST['date_from']); $t = $dt(@$_POST['date_to']);
 				if ($f != 'NULL' && $t != 'NULL' && $t < $f) { $x = $f; $f = $t; $t = $x; }
-				if ($own) db::query("update company_promo set name = '".$e($name)."', percent = '$pct', date_from = $f, date_to = $t, upd_dt = '$now' where id = '$id'");
-				elseif (!$id) db::query("insert into company_promo (company_id, name, percent, date_from, date_to, active, ins_dt, upd_dt) values ('$cmp', '".$e($name)."', '$pct', $f, $t, 1, '$now', '$now')");
+				$pb = (int)@$_POST['branch_id']; $pb = $pbr && isset($pbr[$pb]) ? "'$pb'" : 'NULL';
+				$pbs = $pbr ? ", branch_id = $pb" : '';
+				if ($own) db::query("update company_promo set name = '".$e($name)."', percent = '$pct', date_from = $f, date_to = $t$pbs, upd_dt = '$now' where id = '$id'");
+				elseif (!$id) { db::query("insert into company_promo (company_id, name, percent, date_from, date_to, active, ins_dt, upd_dt) values ('$cmp', '".$e($name)."', '$pct', $f, $t, 1, '$now', '$now')"); if ($pbr) db::query("update company_promo set branch_id = $pb where id = '".(int)mysqli_insert_id(db::$connect)."'"); }
 				header('location: /promo/?saved='.($id ? 1 : 'new')); exit;
 			}
 		}
@@ -99,6 +110,7 @@
 			<label><span>Жеңілдік</span><div class="lc_inp_w"><input type="number" name="percent" class="cl_inp" min="1" max="100" step="0.5" placeholder="10" required><span>%</span></div></label>
 			<label><span>Басталуы (міндетті емес)</span><input type="date" name="date_from" class="cl_inp"></label>
 			<label><span>Аяқталуы (міндетті емес)</span><input type="date" name="date_to" class="cl_inp"></label>
+			<?=$pb_sel(0)?>
 			<button type="submit" class="cl_btn cl_btn_green"><i class="fal fa-plus"></i> Қосу</button>
 		</div>
 		<div class="cl_small">Жеңілдік тек тағам сомасынан есептеледі (жеткізу мен RED-сіз). Оператор кассада төлем терезесінде «Акция» жолынан таңдайды.</div>
@@ -116,6 +128,7 @@
 					<label><span>Жеңілдік</span><div class="lc_inp_w"><input type="number" name="percent" class="cl_inp" min="1" max="100" step="0.5" value="<?=promo::pct($p['percent'])?>" required><span>%</span></div></label>
 					<label><span>Басталуы</span><input type="date" name="date_from" class="cl_inp" value="<?=htmlspecialchars((string)$p['date_from'])?>"></label>
 					<label><span>Аяқталуы</span><input type="date" name="date_to" class="cl_inp" value="<?=htmlspecialchars((string)$p['date_to'])?>"></label>
+					<?=$pb_sel(@$p['branch_id'])?>
 					<button type="submit" class="cl_btn cl_btn_light" title="Сақтау"><i class="fal fa-check"></i> Сақтау</button>
 				</div>
 				<div class="pm_foot">
