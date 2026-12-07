@@ -43,6 +43,20 @@ function alias_gate() {
 			header('location: /stats/');
 			exit();
 		}
+		// 2026-12-08 рөлдер: Раздача (8) мен Повар (9) негізгі админге кірсе — өз хостына бірден кіргізіп жібереміз (alias_sso),
+		// Поставщик (10) — тек өз накладнойлары (/supply/)
+		$p = $user_id ? (int)@$user_right['positions_id'] : 0;
+		if ($p == 8 || $p == 9) {
+			if (!empty($_POST) || basename($self) == 'get.php') { http_response_code(403); exit('none'); }
+			header('location: ' . alias_sso_url($p == 8 ? 'dist' : 'ktc', (int)$user_id));
+			exit();
+		}
+		if ($p == 10 && !preg_match('~^/supply/|^/exit\.php$|^/get\.php$~', $self)) {
+			if (!empty($_POST) || basename($self) == 'get.php') { http_response_code(403); exit('none'); }
+			header('location: /supply/');
+			exit();
+		}
+		if ($p == 10 && $self == '/get.php' && array_diff(array_keys($_GET), ['sign', 'sign_code', 'sign_resend', 'reset_send', 'reset_code', 'reset_pass'])) { http_response_code(403); exit('none'); }
 		return;
 	}
 
@@ -76,4 +90,33 @@ function alias_gate() {
 		}
 		if ($self == '/waybill/revision.php') unset($_POST['finish']);
 	}
+}
+
+// Раздача / Кухня хостына бір реттік кіру сілтемесі (60 с): негізгі хостта кірген адам қайта пароль жазбайды.
+// Хост: adm.x → dist.x / ktc.x, admb.x → dstb.x / ktcb.x (cookie әр хостта бөлек)
+function alias_sso_url($to, $uid) {
+	$host = (string)@$_SERVER['HTTP_HOST'];
+	$p = explode('.', $host, 2);
+	$b = substr($p[0], -1) === 'b';
+	$h = ($to == 'dist' ? ($b ? 'dstb' : 'dist') : ($b ? 'ktcb' : 'ktc')) . '.' . (isset($p[1]) ? $p[1] : '');
+	$ts = time();
+	$sch = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+	return $sch . '://' . $h . '/get.php?sso&u=' . (int)$uid . '&ts=' . $ts . '&s=' . alias_sso_sig($to, $uid, $ts);
+}
+// Кілт: auth_key әр хостта бөлек, сондықтан ортақ құпия (client_link_secret, sys_setting). Жоқ болса — ешбір сілтеме өтпейді
+function alias_sso_sig($to, $uid, $ts) {
+	require_once __DIR__ . '/client_link.php';
+	if (CLIENT_LINK_SECRET === '') return bin2hex(random_bytes(20));
+	return substr(hash_hmac('sha256', 'alias-sso|' . $to . '|' . (int)$uid . '|' . (int)$ts, CLIENT_LINK_SECRET), 0, 40);
+}
+// Alias хостында (get.php?sso): тексеріп кіргіземіз
+function alias_sso_in() {
+	global $alias, $alias_cfg;
+	if (!$alias_cfg) { http_response_code(403); exit('none'); }
+	$uid = (int)@$_GET['u']; $ts = (int)@$_GET['ts']; $s = (string)@$_GET['s'];
+	$ok = $uid && abs(time() - $ts) <= 60 && hash_equals(alias_sso_sig($alias, $uid, $ts), $s);
+	$u = $ok ? auth_user_by_id($uid) : null;
+	if ($u && auth_staff_ok($uid, $alias_cfg['pos'])) auth_login($u);
+	header('location: ' . ($u ? $alias_cfg['home'] : '/'));
+	exit();
 }
