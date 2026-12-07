@@ -102,6 +102,8 @@
 				elseif ($has('type_def')) { $td = (int)@$_POST['type_def']; if (!in_array($td, $on)) $td = $on[0]; $set[] = "type_def = '$td'"; }
 				if (!$err && !$ot_bid && bt::ot_ok() && count(bt::branches($cmp)) < 2) // бір точка: тапсырыс түрлері компанияда
 					db::query("update company_branch set ".implode(', ', array_map(function ($k) { return "`$k` = NULL"; }, bt::OT))." where company_id = '$cmp'");
+				// Ресторан сервис % (2026-12-08): компанияда, «Залда» тапсырысына кассада қосылады
+				if (!$err && $has('service_pct') && isset($_POST['service_pct'])) db::query("update company set service_pct = '".max(0, min(30, (int)$_POST['service_pct']))."' where id = '$cmp'");
 				if (!$err && $ot_bid) {
 					bt::ot_freeze($cmp);
 					db::query("update company_branch set ".implode(', ', $set)." where id = '$ot_bid' and company_id = '$cmp'");
@@ -374,6 +376,10 @@
 					<? if ($tid == 4 && $tu && $has('table_mode')): // Залда: үстел нөмірімен (iiko сияқты) не нөмірсіз ?>
 					<div class="cmp_sub"><?=$swh('table_mode', (int)$cv['table_mode'], '<i class="far fa-chair cmp_ti"></i>'.$h(bt::w('bt:Table mode')), $h(tbl::w('tb:mode_note')).(tbl::ok() ? ' <a href="/tables/">'.$h(tbl::w('tb:Manage')).' ›</a>' : ''))?></div>
 					<? endif ?>
+					<? if ($tid == 4 && $tu && $has('service_pct')): // ресторан сервис % ?>
+					<div class="cmp_sub" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><label class="cl_lbl"><i class="far fa-concierge-bell cmp_ti"></i><?=$h(t::w('Service charge % (dine-in)', 'Сервис % (залда)'))?></label>
+						<input type="number" name="service_pct" class="cl_inp" min="0" max="30" value="<?=(int)@$c0['service_pct']?>" style="width:80px"></div>
+					<? endif ?>
 				<? endforeach ?>
 				<? if ($has('type_def')): // кассадағыдай: стандарт түр өшік болса — бірінші қосулысы
 					$tdc = (int)$cv['type_def']; $t_on = []; foreach ($types as $tid => $t) if ($has($t[0]) && (int)$cv[$t[0]] && $ot_use($tid)) $t_on[] = $tid;
