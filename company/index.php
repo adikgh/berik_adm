@@ -12,7 +12,7 @@
 	mysqli_report(MYSQLI_REPORT_OFF);
 
 	// Аудармалар: бірінші ашылғанда site_word-қа 5 тілде жазылады (бар сөз өзгермейді)
-	$cs_ver = 'cs:_v7';
+	$cs_ver = 'cs:_v8';
 	$W = include __DIR__.'/words.php';
 	$wl = ['kz', 'en', 'uz', 'ky', 'ru'];
 	if (mysqli_num_rows(db::query("SHOW TABLES LIKE 'site_word'")) && !mysqli_num_rows(db::query("select id from site_word where name = '$cs_ver' and lang = 'kz'"))) {
@@ -60,6 +60,16 @@
 	$msg = ''; $err = '';
 	$sw = function ($n) { return !empty($_POST[$n]) ? 1 : 0; };
 	$e = function ($v) { return mysqli_real_escape_string(db::$connect, (string)$v); };
+	// Точканы өшіруге бола ма: еш жерде қолданылмаған болса ғана (жаңа, қате қосылған точка). Жоқ кесте елемейді.
+	$br_used = function ($bid) {
+		foreach (['retail_orders', 'retail_shifts', 'company_staff', 'company_device', 'company_kassa_day', 'product_raw_stock', 'product_raw_move', 'waybill', 'revision', 'product', 'product_catalog', 'company_pnl', 'company_table', 'company_promo', 'company_delivery_zone', 'company_stop_list'] as $tb) {
+			$q = db::query("select 1 from `$tb` where branch_id = '".(int)$bid."' limit 1");
+			if ($q && $q !== true && mysqli_num_rows($q)) return true;
+		}
+		return false;
+	};
+	// Тариф: точка саны (0 = шексіз; тариф белгісіз болса шектелмейді)
+	$br_lim = class_exists('plan', false) && plan::$sub ? plan::lim('branch') : 0;
 
 	if ($cmp && $_SERVER['REQUEST_METHOD'] == 'POST') {
 		$sec = preg_replace('/[^a-z]/', '', (string)@$_POST['sec']);
@@ -151,6 +161,35 @@
 					bt::bs_save($cmp, $bid, $v);
 				}
 				header('location: /company/?saved=bset#br'.$bid); exit;
+			} elseif ($sec == 'addbr') {
+				// 2026-12-07: «Точкаларға бөлу» / «Точка қосу». Жаңа точканың баптаулары NULL = компанияның мәні.
+				$bn = mb_substr(trim(preg_replace('/\s+/u', ' ', strip_tags((string)@$_POST['name']))), 0, 100);
+				$n = (int)@mysqli_fetch_row(db::query("select count(*) from company_branch where company_id = '$cmp'"))[0];
+				if ($bn === '') $err = $w('cs:Enter name');
+				elseif ($br_lim && $n >= $br_lim) $err = sprintf($w('cs:Point limit'), $br_lim);
+				else {
+					if ($n == 1) { // бөлу: 1-точка компанияның қазіргі баптауларымен қалсын (бір точкада қолданылмаған ескі мәндер тазаланады)
+						$nul = [];
+						foreach (array_merge(['biz_type', 'receipt_cfg'], bt::OT, array_diff(bt::BS, ['chat_id', 'chat_send', 'tg_title'])) as $k) if ($bhas($k)) $nul[] = "`$k` = NULL";
+						if ($nul) db::query("update company_branch set ".implode(', ', $nul)." where company_id = '$cmp'");
+					}
+					$cl = ['company_id' => "'$cmp'", 'name' => "'".$e($bn)."'"];
+					if ($bhas('number')) $cl['number'] = "'".((int)@mysqli_fetch_row(db::query("select max(number) from company_branch where company_id = '$cmp'"))[0] + 1)."'";
+					if ($bhas('address')) $cl['address'] = "'".$e(mb_substr(trim(strip_tags((string)@$_POST['address'])), 0, 255))."'";
+					if ($bhas('kind')) $cl['kind'] = "'".((int)@$_POST['kind'] == 2 ? 2 : 1)."'";
+					db::query("insert into company_branch (`".implode('`, `', array_keys($cl))."`) values (".implode(', ', $cl).")");
+					$nb = (int)mysqli_insert_id(db::$connect);
+					if ($nb) { header('location: /company/?saved=addbr#br'.$nb); exit; }
+					$err = $w('cs:Reload');
+				}
+			} elseif ($sec == 'delbr') {
+				// Тек бос точка (тапсырыс, қызметкер, қалдық т.б. жоқ) және негізгі емес
+				$bid = (int)@$_POST['id']; $bl = bt::branches($cmp);
+				if ($bid && isset($bl[$bid]) && count($bl) > 1 && $bid != bt::main_branch($cmp) && !$br_used($bid)) {
+					db::query("delete from company_branch where id = '$bid' and company_id = '$cmp'");
+					header('location: /company/?saved=delbr#'.(count($bl) > 2 ? 'branches' : 'c_main')); exit;
+				}
+				$err = $w('cs:Point used');
 			} elseif ($sec == 'branch') {
 				$bid = (int)@$_POST['id'];
 				$own = $bid ? mysqli_num_rows(db::query("select id from company_branch where id = '$bid' and company_id = '$cmp'")) : 0;
@@ -178,7 +217,7 @@
 			if (!$err) { header('location: /company/?saved='.$sec.'#'.$sec); exit; }
 		}
 	}
-	if (@$_GET['saved']) $msg = $_GET['saved'] == 'biz' ? bt::w((string)(@$_SESSION['bt_msg'] ?: 'bt:Applied')) : $w('cs:Saved');
+	if (@$_GET['saved']) $msg = $_GET['saved'] == 'biz' ? bt::w((string)(@$_SESSION['bt_msg'] ?: 'bt:Applied')) : ($_GET['saved'] == 'addbr' ? $w('cs:Point added') : ($_GET['saved'] == 'delbr' ? $w('cs:Point removed') : $w('cs:Saved')));
 	if ($err) $msg = $err;
 
 	$c = $cmp ? mysqli_fetch_assoc(db::query("select * from company where id = '$cmp'")) : null;
@@ -189,9 +228,10 @@
 	// 2026-12-07: бір точкалы компанияда «точка» бөлінбейді: бизнес түрі мен тапсырыс түрлері — компания баптауы (Негізгі), төлем мен чек — Касса табында.
 	// 2+ точка болғанда «Точка» табы шығады, жаңа точка бос (компанияның мәні) болып басталады.
 	$multi = count($branches) > 1;
+	$br_full = $br_lim && count($branches) >= $br_lim;
 
 	// Қате болса — жазылғанын қайта көрсетеміз (бет тазаланбасын)
-	if ($err && $c && @$sec != 'branch') foreach ($_POST as $k => $v) if (isset($cc[$k]) && is_scalar($v)) $c[$k] = $v;
+	if ($err && $c && !in_array(@$sec, ['branch', 'addbr', 'delbr'], true)) foreach ($_POST as $k => $v) if (isset($cc[$k]) && is_scalar($v)) $c[$k] = $v;
 
 	// Ауыстырғыш (lc_sw стилі loyalty.css-тен)
 	$swh = function ($name, $on, $title, $note = '', $tg = false, $dis = false) use ($w) {
@@ -282,6 +322,29 @@
 .cmp_more>summary::before{content:'+';display:inline-block;width:16px;color:#0c8f59;font-weight:700}
 .cmp_more[open]>summary::before{content:'−'}
 @media (max-width:760px){.bt_grid{grid-template-columns:1fr}.bt_dl li{font-size:13px}}
+.cmp_addr p{margin:0 0 12px;font-size:14px;line-height:1.45;color:#545a56}
+.cmp_addl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+.cmp_lim{font-size:14px;color:#6b5310}.cmp_lim a{color:#08794b;font-weight:600;white-space:nowrap}
+.cmp_del{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 0 4px;border-top:1px solid #e6e8e4}
+.cmp_del small{flex:1 1 240px;font-size:13px;color:#767c78}
+.cmp_del_b{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid #f0d4d1;border-radius:10px;background:#fff;color:#b3261e;font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background-color .2s}
+.cmp_del_b:hover{background:#fdf1f0}
+.cmp_pop{margin:auto;width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:0;border:0;border-radius:18px;background:#fff;color:#1c1f1d;box-shadow:0 20px 60px rgba(28,31,29,.25);box-sizing:border-box}
+.cmp_pop>form{padding:20px}
+.cmp_pop::backdrop{background:rgba(28,31,29,.45)}
+.cmp_pop .lc_row{margin-bottom:12px}
+.cmp_pop_h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.cmp_pop_h b{font-size:18px}
+.cmp_pop_x{width:36px;height:36px;border:0;border-radius:10px;background:#f1f3f0;color:#545a56;font-size:16px;cursor:pointer}
+.cmp_pop_n{margin:0 0 14px;font-size:14px;line-height:1.45;color:#545a56}
+.cmp_kinds{margin:0 0 14px;padding:0;border:0;display:flex;flex-direction:column;gap:8px}
+.cmp_kinds legend{padding:0;margin-bottom:6px}
+.cmp_kind{position:relative;display:block;padding:12px 14px 12px 42px;border:1px solid #e6e8e4;border-radius:12px;cursor:pointer;transition:border-color .2s,background-color .2s}
+.cmp_kind input{-webkit-appearance:radio;appearance:auto;position:absolute;left:14px;top:14px;width:18px;height:18px;margin:0;opacity:1;accent-color:#0c8f59}
+.cmp_kind span{display:flex;flex-direction:column;gap:3px}
+.cmp_kind b{font-size:15px}.cmp_kind small{font-size:13px;line-height:1.4;color:#767c78}
+.cmp_kind:has(input:checked){border-color:#0c8f59;background:#f3faf6}
+.cmp_pop_f{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 </style>
 <div class="bl_c cl_page lc_page cmp_page">
 
@@ -404,6 +467,17 @@
 
 		<? if ($bt_on && !$multi): // бір точка: бизнес түрі — компания баптауы ?><div class="cl_box lc_set cmp_box cmp_br" id="c_biz"><? $bt_box(0); ?></div><? endif ?>
 		<? if ($t_has && !$ot_br) $types_box(0, $c, $bt_t); // бір точка не SQL салынбаған: компанияның тапсырыс түрлері ?>
+
+		<? if (!$multi && $branches): // бір точка: екінші точка қосу ?>
+		<div class="cl_box lc_set cmp_box" id="c_split">
+			<div class="cl_box_h"><div><i class="fal fa-store"></i> <?=$w('cs:Branches')?></div></div>
+			<div class="lc_body cmp_addr">
+				<p><?=$w('cs:split_note')?></p>
+				<? if ($br_full): ?><p class="cmp_lim"><?=$h(sprintf($w('cs:Point limit'), $br_lim))?> <a href="/pay/"><?=$w('cs:Change plan')?> ›</a></p>
+				<? else: ?><button type="button" class="cl_btn" data-pop="brpop"><i class="fal fa-plus"></i> <?=$w('cs:Split points')?></button><? endif ?>
+			</div>
+		</div>
+		<? endif ?>
 
 	</div>
 
@@ -584,17 +658,46 @@
 			</div>
 			<?=$save?>
 		</form>
+		<? if ($multi && $bid != (int)$branches[0]['id'] && !$br_used($bid)): ?>
+		<form class="cmp_del" method="post" data-ask="<?=$h(sprintf($w('cs:remove_ask'), $b['name']))?>" onsubmit="return confirm(this.getAttribute('data-ask'))">
+			<input type="hidden" name="csrf" value="<?=$h($_SESSION['csrf'])?>"><input type="hidden" name="sec" value="delbr"><input type="hidden" name="id" value="<?=$bid?>">
+			<small><?=$w('cs:remove_note')?></small>
+			<button type="submit" class="cmp_del_b"><i class="fal fa-trash-alt"></i> <?=$w('cs:Remove point')?></button>
+		</form>
+		<? endif ?>
 		</div>
 	<? endforeach ?>
 	<? $br_cards = ob_get_clean(); ?>
 	<? if ($multi): ?>
 	<section class="cmp_tab" data-tab="branches">
 	<div class="cmp_h2" id="branches"><i class="fal fa-store"></i> <?=$h($bt_on ? bt::w('bt:Point') : $w('cs:Branches'))?></div>
-	<p class="cmp_lead"><?=$w('cs:lead_branches')?></p>
+	<div class="cmp_lead cmp_addl"><span><?=$w('cs:lead_branches')?></span>
+		<? if ($br_full): ?><span class="cmp_lim"><?=$h(sprintf($w('cs:Point limit'), $br_lim))?> <a href="/pay/"><?=$w('cs:Change plan')?> ›</a></span>
+		<? else: ?><button type="button" class="cl_btn cl_btn_green" data-pop="brpop"><i class="fal fa-plus"></i> <?=$w('cs:Add point')?></button><? endif ?>
+	</div>
 	<div class="cmp_grid cmp_grid1"><?=$br_cards?></div>
 	</section>
 	<? endif ?>
 
+
+	<? if (!$br_full): $b1 = $branches ? $branches[0]['name'] : ''; ?>
+	<dialog class="cmp_pop" id="brpop" aria-labelledby="brpop_t">
+		<form method="post" autocomplete="off">
+			<input type="hidden" name="csrf" value="<?=$h($_SESSION['csrf'])?>"><input type="hidden" name="sec" value="addbr">
+			<div class="cmp_pop_h"><b id="brpop_t"><?=$w($multi ? 'cs:New point' : 'cs:Split points')?></b><button type="button" class="cmp_pop_x" data-close aria-label="<?=$h($w('cs:Cancel'))?>"><i class="fal fa-times"></i></button></div>
+			<p class="cmp_pop_n"><?=($multi ? $w('cs:add_pop') : $h(sprintf($w('cs:split_pop'), $b1)))?></p>
+			<div class="lc_row"><label class="cl_lbl" for="brpop_n"><?=$w('cs:Branch name')?></label><input type="text" id="brpop_n" name="name" class="cl_inp cmp_inp" maxlength="100" required></div>
+			<? if ($bhas('address')): ?><div class="lc_row"><label class="cl_lbl" for="brpop_a"><?=$w('cs:Address')?></label><input type="text" id="brpop_a" name="address" class="cl_inp cmp_inp" maxlength="255"></div><? endif ?>
+			<? if ($bhas('kind')): ?>
+			<fieldset class="cmp_kinds"><legend class="cl_lbl"><?=bt::w('bt:Kind')?></legend>
+				<label class="cmp_kind"><input type="radio" name="kind" value="1" checked><span><b><?=$w('cs:kind1_t')?></b><small><?=$w('cs:kind1_d')?></small></span></label>
+				<label class="cmp_kind"><input type="radio" name="kind" value="2"><span><b><?=$w('cs:kind2_t')?></b><small><?=$w('cs:kind2_d')?></small></span></label>
+			</fieldset>
+			<? endif ?>
+			<div class="cmp_pop_f"><button type="button" class="cl_btn cl_btn_light" data-close><?=$w('cs:Cancel')?></button><button type="submit" class="cl_btn cl_btn_green"><i class="fal fa-plus"></i> <?=$w('cs:Add')?></button></div>
+		</form>
+	</dialog>
+	<? endif ?>
 
 	<section class="cmp_tab" data-tab="c_pos">
 	<div class="cmp_h2" id="c_pos"><i class="fal fa-cash-register"></i> <?=$w('cs:Cashbox')?></div>
@@ -756,6 +859,14 @@ document.addEventListener('click', function (e) { // қай батырма: те
 	var b = e.target.closest && e.target.closest('.bt_apply'); if (!b) return;
 	var i = b.form && b.form.querySelector('[name=bt_mode]'); if (i) i.value = b.getAttribute('data-mode');
 }, true);
+// Точка қосу попапы
+document.addEventListener('click', function (e) {
+	var o = e.target.closest && e.target.closest('[data-pop]');
+	if (o) { var d = document.getElementById(o.getAttribute('data-pop')); if (!d) return; if (d.showModal) d.showModal(); else d.setAttribute('open', ''); var i = d.querySelector('input[type=text]'); if (i) i.focus(); return; }
+	var c = e.target.closest && e.target.closest('[data-close]');
+	if (c) { var p = c.closest('dialog'); if (p) { if (p.close) p.close(); else p.removeAttribute('open'); } return; }
+	if (e.target.tagName === 'DIALOG' && e.target.close) e.target.close(); // фонды басса жабылады
+});
 // Компания баптаулары: санаттар — бөлек табтар, URL #хэште сақталады
 (function () {
 	var cur = '';
