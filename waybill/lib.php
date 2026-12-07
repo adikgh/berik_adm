@@ -480,6 +480,7 @@
 			$cmp = (int)$cmp; $k = 'wbm_'.$cmp;
 			if (!$cmp) return ['dish' => 0, 'neg' => 0];
 			if (isset($_SESSION[$k]) && $_SESSION[$k]['t'] > time() - 120) return $_SESSION[$k];
+			self::auto($cmp); // сатылымнан азаю: қалдық бет ашылмаса да жаңарады (10 минутта бір рет)
 			$miss = self::comp_check($cmp)['dish'];
 			$sold = 0;
 			if ($miss) {
@@ -554,6 +555,32 @@
 		// Тағамның шикізат шығыны: product_item → дайындама (кг/л граммен) → рецепт / шикізат; сет → ішіндегі тағамдар
 		public static $sale_missing = [];      // product_id => сатылған саны (құрамы жоқ)
 		public static $sale_missing_comp = []; // comp_id => аты (шикізатқа байланбаған дайындама)
+
+		// 2026-12-08: сатылымнан азаю өзі жүреді. Бұрын тек Қалдық / Ревизия беті ашылғанда жүретін, сондықтан
+		// ешкім ашпаса қалдық пен «Минус» белгісі ескіріп қалатын. Енді: админнің кез келген беті (мәзір санауышы,
+		// бір адамға 10 минутта бір рет) және 06:00 тапсырмасы (kassa/cron.php → wb::auto_all()).
+		public static function auto($cmp, $every = 600) {
+			$cmp = (int)$cmp; $k = 'wb_auto_'.$cmp;
+			if (!$cmp) return null;
+			$ses = session_status() == PHP_SESSION_ACTIVE;
+			if ($ses && isset($_SESSION[$k]) && $_SESSION[$k] > time() - $every) return null;
+			if ($ses) $_SESSION[$k] = time();
+			try {
+				if (!self::sales_from($cmp)) return null;
+				return self::sales_sync($cmp);
+			} catch (Throwable $e) {
+				@mysqli_rollback(db::$connect);
+				error_log('wb::auto '.$cmp.': '.$e->getMessage());
+				return null;
+			}
+		}
+		// Накладнойы бар барлық компания (06:00 тапсырмасы)
+		public static function auto_all() {
+			$r = [];
+			$q = @db::query("select distinct company_id from waybill where status = 1");
+			while ($q && $q !== true && $c = mysqli_fetch_row($q)) { $x = self::auto((int)$c[0], 0); if ($x) $r[(int)$c[0]] = $x['changed']; }
+			return $r;
+		}
 
 		public static function sales_sync($cmp) {
 			$cmp = (int)$cmp;
