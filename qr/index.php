@@ -75,6 +75,7 @@
 	$blook_col = $bmenu && fun::has_col('company_branch', 'menu_look');
 	$lb = $bqr && $blook_col && isset($branches[(int)@$_GET['lb']]) ? (int)$_GET['lb'] : 0;
 	$lb_own = false;
+	if ($lb && class_exists('bt', false) && ($lbt = bt::branch($cmp, $lb))) $biz = $lbt; // 2026-12-07: шаблондар точканың бизнес түріне қарай
 	if ($lb) {
 		$bl = (string)@mysqli_fetch_row(db::query("select menu_look from company_branch where id = '$lb' and company_id = '$cmp'"))[0];
 		if ($bl !== '' && is_array($lj = json_decode($bl, true))) { $look = array_merge($look, array_intersect_key($lj, $look)); $lb_own = true; }
