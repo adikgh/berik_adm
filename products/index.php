@@ -388,6 +388,7 @@
 		.pr_arh_chip i{ font-size: 13px; opacity: .7; }
 		.pr_arh_note{ margin-left: 12px; font-size: 13px; color: var(--bp-muted, #767c78); }
 		.pr_row_arh{ opacity: .85; } .pr_row_arh .ctg_name{ color: #5d6470; }
+		.pr_row_arh .ctg_clr{ position: relative; overflow: hidden; width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; } .pr_row_arh .ctg_clr .pph_img{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 		.ctg_btns .pr_unarh{ width: auto; padding: 0 12px; gap: 6px; display: inline-flex; align-items: center; font-size: 13px; font-weight:600; color: var(--bp-green, #0EA768); background: #eefaf4; cursor: pointer; }
 		.ctg_btns .pr_unarh i{ color: var(--bp-green, #0EA768); }
 		@media (max-width: 700px){ .ctg_btns .pr_unarh span{ display: none; } .ctg_btns .pr_unarh{ width: 40px; padding: 0; justify-content: center; } .pr_arh_note{ display: block; margin: 4px 0 0; } }
