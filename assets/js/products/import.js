@@ -214,6 +214,7 @@
 			page.querySelector('.mi_step3').hidden = true;
 			var s4 = page.querySelector('.mi_step4'); s4.hidden = false; s4.scrollIntoView({ behavior: 'smooth' });
 			log('ok', d.added.length + ' тағам қосылды' + (d.cats ? ', ' + d.cats + ' жаңа каталог' : '') + (d.photos ? ', ' + d.photos + ' фото' : '') + (d.photos_ex ? ', бар ' + d.photos_ex + ' тағамға фото қойылды' : ''));
+			if (d.lim) log('err', d.lim); // тариф лимиті
 			if ($('.mi_fill').checked && d.added.length) chain(d.added); else finish();
 		}).catch(function () { b.disabled = false; cnt(); say('Байланыс қатесі, қайталаңыз'); });
 	});

@@ -153,6 +153,8 @@
 		// точка бойынша мәзір қосулы болса, жаңа тағамның точкасы міндетті
 		$pbr_id = 0;
 		if (pbr::load($company)) { $pbr_id = (int)@$_POST['branch']; if (!pbr::ok($pbr_id)) exit('branch'); }
+		// тариф лимиті: тағам саны (config/plan.php, жабу қосулы болса)
+		if (class_exists('plan', false) && plan::lim_full('dish', (int)mysqli_fetch_row(db::query("select count(*) from product where company_id = '".(int)$company."' and coalesce(arh, 0) = 0"))[0])) exit('limit:Тариф лимиті: '.plan::lim('dish').' тағам. Тарифті ауыстырыңыз');
 		
 		$id = (mysqli_fetch_assoc(db::query("SELECT max(id) FROM `product`")))['max(id)'] + 1;
 		$ins = db::query("INSERT INTO `product`(`id`, `company_id`) VALUES ('$id', '$company')");

@@ -96,9 +96,10 @@
    require_once __DIR__.'/alias.php';
    alias_gate();
 
-   // тариф: модульдер, лимиттер, жазылым мерзімі (config/plan.php). Әзірге тек ескерту жолағы.
+   // тариф: модульдер, лимиттер, жазылым мерзімі (config/plan.php). Жолақ, ал жабу қосулы болса — жабу.
    require_once __DIR__.'/plan.php';
    plan::load($company);
+   if (!empty($user_id) && $company) plan::gate(); // төлемесе / модуль жоқ болса жабылады (dev ▸ Тарифтер ▸ «Төлемесе жабу» қосулы болса ғана)
 
    // бизнес түрі (config/biz_types.php): bt_has('kitchen') т.б. Түрі таңдалмаса бәрі қосулы (бұрынғыдай)
    require_once __DIR__.'/biz_types.php';

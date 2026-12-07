@@ -183,7 +183,7 @@ $(document).ready(function() {
 						mess('Сақталды')
 						$('.product_add_block, .product2_add_block').removeClass('pop_bl_act'); $('#html').removeClass('ovr_h')
 						ajxReload('.pr_page')
-					} else mess(data == 'branch' ? 'Точканы таңдаңыз' : 'Ошибка!'); console.log(data);
+					} else mess(data == 'branch' ? 'Точканы таңдаңыз' : (String(data).indexOf('limit:') === 0 ? String(data).slice(6) : 'Ошибка!')); console.log(data);
 				},
 				beforeSend: function(){ mess('Отправка..') },
 				error: function(data){ }
@@ -241,7 +241,7 @@ $(document).ready(function() {
 						mess('Сақталды')
 						$('.product_add_block, .product2_add_block').removeClass('pop_bl_act'); $('#html').removeClass('ovr_h')
 						ajxReload('.pr_page')
-					} else mess(data == 'branch' ? 'Точканы таңдаңыз' : 'Ошибка!'); console.log(data);
+					} else mess(data == 'branch' ? 'Точканы таңдаңыз' : (String(data).indexOf('limit:') === 0 ? String(data).slice(6) : 'Ошибка!')); console.log(data);
 				},
 				beforeSend: function(){ mess('Отправка..') },
 				error: function(data){ }

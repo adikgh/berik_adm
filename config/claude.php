@@ -58,6 +58,7 @@ class claude {
 	public static function json($system, array $content, array $schema, $effort = 'medium', $model = null, $max_tokens = 16000) {
 		self::$err = ''; self::$usage = null;
 		if (!self::ready()) { self::$err = 'Claude қосылмаған (config/ai.php ішінде ANTHROPIC_API_KEY жоқ)'; return null; }
+		if (class_exists('plan', false) && plan::blocked('ai')) { self::$err = 'ЖИ мүмкіндігі тарифіңізге кірмейді'; return null; }
 		if (!$model) $model = self::model();
 		if ($model == 'auto') $model = self::TOP;
 		$body = [
@@ -113,6 +114,7 @@ class claude {
 	public static function web($system, $user, $feature, $searches = 3, $model = null, $effort = 'medium', $max_tokens = 12000) {
 		self::$err = ''; self::$usd = 0; self::$feature = $feature;
 		if (!self::ready()) { self::$err = 'no_key'; return null; }
+		if (class_exists('plan', false) && plan::blocked('ai')) { self::$err = 'ЖИ мүмкіндігі тарифіңізге кірмейді'; return null; }
 		$model = $model ?: self::MID;
 		$messages = [['role' => 'user', 'content' => $user]]; $txt = '';
 		for ($turn = 0; $turn < 4; $turn++) {

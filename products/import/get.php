@@ -279,6 +279,8 @@
 			return $img;
 		};
 		$res = []; $skip = 0; $ph = 0; $ph_ex = 0;
+		// тариф лимиті: тағам саны (config/plan.php, жабу қосулы болса)
+		$dish_n = (int)mysqli_fetch_row(db::query("select count(*) from product where company_id = '$cmp' and coalesce(arh, 0) = 0"))[0]; $lim_skip = 0;
 		foreach ($items as $it) {
 			$name = mb_substr($txt(@$it['name']), 0, 200); if ($name === '') continue;
 			$sid = $ex[$nk($name)] ?? (int)@$it['same'];
@@ -287,6 +289,7 @@
 				if ($photo && !empty($it['photo_only']) && isset($pimg[$sid]) && $put_photo($sid, $it)) $ph_ex++;
 				continue;
 			}
+			if (class_exists('plan', false) && plan::lim_full('dish', $dish_n)) { $lim_skip++; continue; } $dish_n++;
 			$kz = mb_substr($txt(@$it['name_kz']), 0, 200) ?: $name;
 			$set = !empty($it['set']) ? 1 : 0;
 			$desc = mb_substr($txt(@$it['desc']), 0, 800);
@@ -303,7 +306,7 @@
 			$res[] = ['id' => $id, 'name' => $name, 'set' => $set, 'cat' => (string)@$it['cat'], 'img' => $img ? 1 : 0];
 		}
 		if ($res && is_file(__DIR__.'/../cost2/kind.php')) { require_once __DIR__.'/../cost2/kind.php'; pkind::apply_rule($cmp, array_column($res, 'id')); }
-		$out(['ok' => 1, 'added' => $res, 'skip' => $skip, 'cats' => $new_cat, 'photos' => $ph, 'photos_ex' => $ph_ex]);
+		$out(['ok' => 1, 'added' => $res, 'skip' => $skip, 'cats' => $new_cat, 'photos' => $ph, 'photos_ex' => $ph_ex, 'lim_skip' => $lim_skip, 'lim' => $lim_skip ? 'Тариф лимиті: '.plan::lim('dish').' тағам. '.$lim_skip.' тағам қосылмады' : '']);
 	}
 
 	// ---------------- 3. тізбек: позиция граммовкасы ----------------
