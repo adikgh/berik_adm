@@ -171,7 +171,7 @@
 	$(document).on('change', '.qr_tpl input', function () {
 		var a = this.form.elements.accent, def = ['#0ea768', '#ff4d6d', '#ff6a2b', '#f4511e', '#b7ce59', '#c6f432', '#f26b1d', '#2f8a4f',
 			'#d9b86a', '#b08a3e', '#ff7751', '#111111', '#d98a32', '#eb4302', '#1d4ed8', '#2d8747', '#ff8a3d', '#e34923',
-			'#d7263d', '#ff5a1f', '#d6402b', '#c2547a', '#b38b4d', '#0b7a75', '#ff7a1a', '#5b6b3a'];
+			'#d7263d', '#ff5a1f', '#d6402b', '#c2547a', '#b38b4d', '#0b7a75', '#ff7a1a', '#5b6b3a', '#1f3d3a'];
 		if (a && def.indexOf(a.value.toLowerCase()) >= 0) { a.value = def[this.value] || def[0]; clrSync(a.form); }
 	});
 

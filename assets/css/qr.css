@@ -117,6 +117,10 @@
 .qr_tpl_17 .qr_tpl_p::before { background: #c99a4b; height: 3px; }
 .qr_tpl_17 .qr_tpl_p i { background: #fffaf2 radial-gradient(circle at 50% 40%, #e8cfa6 0 11px, transparent 12px); border-radius: 10px; position: relative; box-shadow: 0 1px 0 #eadcc7; }
 .qr_tpl_17 .qr_tpl_p i::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 9px; height: 9px; border-radius: 50%; background: #b5462b; }
+.qr_tpl_26 .qr_tpl_p { background: linear-gradient(180deg, #e4e2e7, #c9cdd0 70%, #a9b5b8); }
+.qr_tpl_26 .qr_tpl_p::before { left: 50%; width: 34px; margin-left: -17px; background: #1f3d3a; height: 6px; }
+.qr_tpl_26 .qr_tpl_p i { background: rgba(255, 255, 255, .55) radial-gradient(circle at 50% 42%, #f4f3f5 0 10px, #d8d8dc 11px, transparent 12px); border-radius: 10px; position: relative; }
+.qr_tpl_26 .qr_tpl_p i::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 9px; height: 9px; border-radius: 50%; background: #1f3d3a; }
 .qr_tpl_8 .qr_tpl_p { background: #0e0f0f; border-color: #2a2b2b; }
 .qr_tpl_8 .qr_tpl_p::before { left: 50%; width: 40px; margin-left: -20px; background: #d9b86a; }
 .qr_tpl_8 .qr_tpl_p i { background: radial-gradient(circle at 50% 50%, #3a3326 0 13px, transparent 14px); border-bottom: 1px solid #2a2b2b; border-radius: 0; }
