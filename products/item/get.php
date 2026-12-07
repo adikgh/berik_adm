@@ -280,6 +280,7 @@
 					$d = mb_substr($d, 0, 1000);
 					$desc_sql = ", `description` = ".($d === '' ? "NULL" : "'".mysqli_real_escape_string(db::$connect, $d)."'");
 				}
+				if (isset($_POST['unit']) && fun::has_col('product', 'unit')) $desc_sql .= ", `unit` = ".(@$_POST['unit'] === 'kg' ? "'kg'" : "NULL"); // Опт: кг-мен сату
 				// точка (company.branch_menu): тағам міндетті түрде бір точкада
 				require_once __DIR__.'/../../config/pbranch.php';
 				if (isset($_POST['branch']) && pbr::load($cmp)) { $pb = (int)$_POST['branch']; if (!pbr::ok($pb)) exit('branch'); $desc_sql .= ", `branch_id` = '$pb'"; }

@@ -642,10 +642,11 @@
 			while ($q && $o = mysqli_fetch_assoc($q)) $orders[(int)$o['id']] = $o + ['want' => []];
 			if ($orders) {
 				$ids = implode(',', array_keys($orders));
-				$q = db::query("select order_id, product_id, quantity from retail_orders_products where order_id in ($ids)");
+				$wcol = fun::has_col('retail_orders_products', 'weight') ? ', weight' : ''; // Опт: кг тағамның жұмсалуы салмағы бойынша (граммовка 1 кг үшін)
+				$q = db::query("select order_id, product_id, quantity$wcol from retail_orders_products where order_id in ($ids)");
 				while ($q && $r = mysqli_fetch_assoc($q)) {
 					$o = &$orders[(int)$r['order_id']];
-					if ((int)$o['order_status'] == 4 && $r['product_id']) $dish_use((int)$r['product_id'], (float)$r['quantity'], $o['want']);
+					if ((int)$o['order_status'] == 4 && $r['product_id']) $dish_use((int)$r['product_id'], (float)@$r['weight'] > 0 ? (float)$r['weight'] : (float)$r['quantity'], $o['want']);
 					unset($o);
 				}
 			}

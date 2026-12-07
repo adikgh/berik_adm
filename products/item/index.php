@@ -113,6 +113,15 @@
 						<span class="pcard_l"><?=t::w('Price', 'Бағасы')?>, тг</span>
 						<input type="text" class="pcard_in pc_price" inputmode="numeric" value="<?=(int)$product_d['price']?>">
 					</label>
+					<? if (bt::$type && bt_has('weight_kg') && fun::has_col('product', 'unit')): // Опт: кг-мен сату — баға 1 кг үшін, кассада салмағы жазылады ?>
+						<label class="pcard_f">
+							<span class="pcard_l"><?=t::w('Sold by', 'Қалай сатылады')?></span>
+							<select class="pcard_in pc_unit">
+								<option value=""><?=t::w('By piece', 'Данамен')?></option>
+								<option value="kg"<?=(@$product_d['unit'] == 'kg' ? ' selected' : '')?>><?=t::w('By weight (price per kg)', 'Салмақпен (баға 1 кг үшін)')?></option>
+							</select>
+						</label>
+					<? endif ?>
 					<? if (fun::has_col('product', 'description')): ?>
 						<label class="pcard_f pcard_f_wide">
 							<span class="pcard_l"><?=t::w('Description', 'Сипаттамасы')?></span>
@@ -424,6 +433,7 @@
             fd.append('catalog', val('.pc_catalog'));
             fd.append('price', val('.pc_price'));
             if (card.querySelector('.pc_desc')) fd.append('description', val('.pc_desc'));
+            if (card.querySelector('.pc_unit')) fd.append('unit', val('.pc_unit'));
             busy = true;
             fetch('/products/item/get.php?pr_upd', { method: 'POST', body: fd, credentials: 'same-origin' })
                .then(function (r) { return r.text(); })
