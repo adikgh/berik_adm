@@ -62,6 +62,9 @@
 		'title' => (string)$c['name'], 'text' => 'Мәзір · сканерлеңіз', 'logo' => ''];
 	$sf = $_SERVER['DOCUMENT_ROOT'].'/assets/uploads/qr/c'.$cmp.'.json';
 	if (is_file($sf) && is_array($sj = json_decode((string)file_get_contents($sf), true))) $st = array_merge($st, array_intersect_key($sj, $st));
+	// Точкалардың өз логотипі (blogo: точка id => файл), жоқ болса QR-да компанияның логотипі
+	$blogo = [];
+	if (is_array($sj ?? null) && is_array($sj['blogo'] ?? null)) foreach ($sj['blogo'] as $bk => $bf) if (is_file($_SERVER['DOCUMENT_ROOT'].'/assets/uploads/qr/'.basename((string)$bf))) $blogo[(int)$bk] = '/assets/uploads/qr/'.basename((string)$bf).'?v='.filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/uploads/qr/'.basename((string)$bf));
 	$logo = ($st['logo'] && is_file($_SERVER['DOCUMENT_ROOT'].'/assets/uploads/qr/'.basename($st['logo']))) ? '/assets/uploads/qr/'.basename($st['logo']) : '';
 
 	// Мәзір көрінісі (company_menu.look, JSON)
@@ -186,7 +189,7 @@
 				<div class="qr_brs_h"><b><?=t::w('Branch links and QR codes', 'Точкалардың сілтемесі мен QR коды')?></b>
 					<button type="button" class="cl_btn cl_btn_light qr_bprint"><i class="fal fa-print"></i> <?=t::w('Print all', 'Барлығын басып шығару')?></button></div>
 				<? foreach ($branches as $bid => $bn): $bu = $blinks[$bid]; ?>
-				<div class="qr_br qr_bt" data-url="<?=htmlspecialchars($bu)?>" data-name="<?=htmlspecialchars($bn)?>" data-b="<?=$bid?>">
+				<div class="qr_br qr_bt" data-url="<?=htmlspecialchars($bu)?>" data-name="<?=htmlspecialchars($bn)?>" data-b="<?=$bid?>"<?=(isset($blogo[$bid]) ? ' data-logo="'.htmlspecialchars($blogo[$bid]).'"' : '')?>>
 					<canvas></canvas>
 					<div class="qr_br_i">
 						<b class="qr_bt_n"><?=htmlspecialchars($bn)?></b>
@@ -195,6 +198,8 @@
 							<button type="button" class="cl_btn cl_btn_light qr_copy" data-url="<?=htmlspecialchars($bu)?>"><i class="fal fa-copy"></i> <?=t::w('Copy', 'Көшіру')?></button>
 							<a class="cl_btn cl_btn_light" href="<?=htmlspecialchars($bu)?>" target="_blank"><i class="fal fa-external-link"></i> <?=t::w('Open', 'Ашу')?></a>
 							<button type="button" class="cl_btn cl_btn_light qr_bpng"><i class="fal fa-download"></i> PNG</button>
+							<label class="cl_btn cl_btn_light qr_blogo_up" title="<?=t::w('Own logo of this branch (otherwise the company logo)', 'Точканың өз логотипі (болмаса компанияныкі)')?>"><i class="fal fa-image"></i> <?=t::w('Logo', 'Логотип')?><input type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
+							<button type="button" class="cl_btn cl_btn_light qr_blogo_del <?=(isset($blogo[$bid]) ? '' : 'dsp_n')?>" title="<?=t::w('Remove branch logo', 'Точка логотипін өшіру')?>"><i class="fal fa-trash-alt"></i></button>
 						</span>
 					</div>
 				</div>

@@ -21,9 +21,11 @@
 	}
 
 	// QR код суреті: url → canvas (size px, жақтаусыз шаршы бөлігі)
-	function draw(cv, url, st, size, bottom) {
+	// img: точканың өз логотипі (2026-12-08), жоқ болса — компанияныкі
+	function draw(cv, url, st, size, bottom, img) {
 		if (typeof qrcode === 'undefined') return;
-		var logo = st.logo && logoImg && logoImg.complete && logoImg.naturalWidth;
+		var LI = img && img.complete && img.naturalWidth ? img : (st.logo ? logoImg : null);
+		var logo = LI && LI.complete && LI.naturalWidth;
 		var q = qrcode(0, logo ? 'H' : 'M'); q.addData(url); q.make();
 		var n = q.getModuleCount(), frame = !!st.frame;
 		var pad = Math.round(size * 0.06), cell = (size - pad * 2) / n;
@@ -65,9 +67,9 @@
 			rr(x, st.color, ex + 2 * cell, ey + 2 * cell, 3 * cell, 3 * cell, st.eyes === 'square' ? 0 : (st.eyes === 'circle' ? 1.5 * cell : cell));
 		});
 		if (logo) {
-			var lx = X0 + l0 * cell, ly = Y0 + l0 * cell, ls = lz * cell, k = Math.min(ls / logoImg.naturalWidth, ls / logoImg.naturalHeight);
-			var w = logoImg.naturalWidth * k, h = logoImg.naturalHeight * k;
-			x.drawImage(logoImg, lx + (ls - w) / 2, ly + (ls - h) / 2, w, h);
+			var lx = X0 + l0 * cell, ly = Y0 + l0 * cell, ls = lz * cell, k = Math.min(ls / LI.naturalWidth, ls / LI.naturalHeight);
+			var w = LI.naturalWidth * k, h = LI.naturalHeight * k;
+			x.drawImage(LI, lx + (ls - w) / 2, ly + (ls - h) / 2, w, h);
 		}
 	}
 
@@ -100,7 +102,18 @@
 
 	function catUrl(p, k) { return menuUrl(p, 'k=' + k); }
 
+	// Точка логотиптері (.qr_bt[data-logo]): алдын ала жүктеледі
+	var bImgs = {};
+	function bImg(el) { var s = el.dataset.logo; return s ? bImgs[s] : null; }
 	function withLogo(done) {
+		var wait = 1, fin = function () { if (--wait === 0) done(); };
+		document.querySelectorAll('.qr_bt[data-logo]').forEach(function (el) {
+			var s = el.dataset.logo; if (!s || (bImgs[s] && bImgs[s].complete)) return;
+			wait++; var im = new Image(); im.onload = im.onerror = fin; im.src = s; bImgs[s] = im;
+		});
+		withLogo0(fin);
+	}
+	function withLogo0(done) {
 		var st = style();
 		if (!st.logo) { logoImg = null; logoSrc = ''; return done(); }
 		if (logoSrc === st.logo && logoImg && logoImg.complete) return done();
@@ -124,7 +137,7 @@
 				a.appendChild(c); list.appendChild(a);
 			});
 			p.querySelectorAll('.qr_ct').forEach(function (el) { draw(el.querySelector('canvas'), catUrl(p, el.dataset.k), st, 300, el.dataset.name); });
-			p.querySelectorAll('.qr_bt').forEach(function (el) { draw(el.querySelector('canvas'), el.dataset.url, st, 300, el.dataset.name); });
+			p.querySelectorAll('.qr_bt').forEach(function (el) { draw(el.querySelector('canvas'), el.dataset.url, st, 300, el.dataset.name, bImg(el)); });
 			p.querySelector('.qr_tables_e').classList.toggle('dsp_n', n > 0);
 			p.querySelector('.qr_print').classList.toggle('dsp_n', n === 0);
 			var ff = p.querySelector('.qr_frame_f'); if (ff) ff.classList.toggle('dsp_n', !st.frame);
@@ -289,12 +302,37 @@
 		});
 	});
 
+	// Точканың өз логотипі: жүктеу / өшіру (бос болса компанияның логотипі)
+	$(document).on('change', '.qr_blogo_up input', function () {
+		var f = this.files[0], el = this.closest('.qr_bt'); if (!f) return;
+		var d = new FormData(); d.append('file', f); d.append('b', el.dataset.b);
+		post('logo', d, function (r) {
+			mess(r.ok ? 'Сәтті сақталды: логотип' : (r.msg || 'Қате'));
+			if (!r.ok) return;
+			el.dataset.logo = r.url; el.querySelector('.qr_blogo_del').classList.remove('dsp_n');
+			render();
+		});
+		this.value = '';
+	});
+	$(document).on('click', '.qr_blogo_del', function () {
+		var b = this, el = this.closest('.qr_bt');
+		ask('Точка логотипін өшіру керек пе?', function () {
+			var d = new FormData(); d.append('b', el.dataset.b);
+			post('logo_del', d, function (r) {
+				mess(r.ok ? 'Сәтті өшірілді' : (r.msg || 'Қате'));
+				if (!r.ok) return;
+				delete el.dataset.logo; b.classList.add('dsp_n');
+				render();
+			});
+		}, { danger: true, ok: 'Өшіру' });
+	});
+
 	// Точка QR: PNG үлкен өлшемде, точка атауы астыңғы жазуда
 	$(document).on('click', '.qr_bpng', function () {
 		var el = this.closest('.qr_bt');
 		withLogo(function () {
 			var p = page(), cv = document.createElement('canvas');
-			draw(cv, el.dataset.url, style(), 1400, el.dataset.name);
+			draw(cv, el.dataset.url, style(), 1400, el.dataset.name, bImg(el));
 			var a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'qr-' + p.dataset.code + '-b' + el.dataset.b + '.png'; a.click();
 		});
 	});
@@ -304,7 +342,7 @@
 		withLogo(function () {
 			var p = page(), st = style(), h = '';
 			p.querySelectorAll('.qr_bt').forEach(function (el) {
-				var cv = document.createElement('canvas'); draw(cv, el.dataset.url, st, 900, el.dataset.name);
+				var cv = document.createElement('canvas'); draw(cv, el.dataset.url, st, 900, el.dataset.name, bImg(el));
 				h += '<div class="t"><img src="' + cv.toDataURL('image/png') + '"></div>';
 			});
 			if (h) printPage(p, h);

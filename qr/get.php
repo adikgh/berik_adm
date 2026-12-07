@@ -31,6 +31,11 @@
 		out(st_save($sf, $st), 'Сақталды');
 	}
 
+	// Точканың өз логотипі (2026-12-08): POST b = точка id, файл c<id>_b<точка>_logo.<ext>, дизайн файлында blogo[точка]
+	$lb = (int)@$_POST['b'];
+	if ($lb && !mysqli_num_rows(db::query("select id from company_branch where id = '$lb' and company_id = '$cmp'"))) out(false, 'Точка табылмады');
+	$lpfx = 'c'.$cmp.($lb ? '_b'.$lb : '').'_logo.';
+
 	if (isset($_GET['logo'])) {
 		$f = @$_FILES['file'];
 		if (!$f || $f['error'] !== UPLOAD_ERR_OK) out(false, 'Файл жүктелмеді');
@@ -39,16 +44,20 @@
 		$ext = [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? '';
 		if (!$ext) out(false, 'Тек PNG, JPG не WEBP сурет');
 		if (!is_dir($dir)) @mkdir($dir, 0775, true);
-		foreach (glob($dir.'c'.$cmp.'_logo.*') ?: [] as $old) @unlink($old);
-		$name = 'c'.$cmp.'_logo.'.$ext;
+		foreach (glob($dir.$lpfx.'*') ?: [] as $old) @unlink($old);
+		$name = $lpfx.$ext;
 		if (!move_uploaded_file($f['tmp_name'], $dir.$name)) out(false, 'Сақталмады');
-		$st = st_load($sf); $st['logo'] = $name; st_save($sf, $st);
+		$st = st_load($sf);
+		if ($lb) $st['blogo'][(string)$lb] = $name; else $st['logo'] = $name;
+		st_save($sf, $st);
 		exit(json_encode(['ok' => true, 'msg' => 'Логотип жүктелді', 'url' => '/assets/uploads/qr/'.$name.'?v='.time()], JSON_UNESCAPED_UNICODE));
 	}
 
 	if (isset($_GET['logo_del'])) {
-		foreach (glob($dir.'c'.$cmp.'_logo.*') ?: [] as $old) @unlink($old);
-		$st = st_load($sf); $st['logo'] = ''; st_save($sf, $st);
+		foreach (glob($dir.$lpfx.'*') ?: [] as $old) @unlink($old);
+		$st = st_load($sf);
+		if ($lb) unset($st['blogo'][(string)$lb]); else $st['logo'] = '';
+		st_save($sf, $st);
 		out(true, 'Логотип өшірілді');
 	}
 
