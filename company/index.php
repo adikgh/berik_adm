@@ -841,6 +841,7 @@
 		<a href="/receipt/"><i class="fal fa-print"></i><span><?=$w('cs:Receipt')?></span><i class="far fa-angle-right"></i></a>
 		<? if ($pg['tables'] && tbl::ok()): ?><a href="/tables/"><i class="fal fa-chair"></i><span><?=$h(tbl::w('tb:Tables'))?></span><i class="far fa-angle-right"></i></a><? endif ?>
 		<? if ($pg['qr']): ?><a href="/qr/"><i class="fal fa-qrcode"></i><span><?=$w('cs:QR menu')?></span><i class="far fa-angle-right"></i></a><? endif ?>
+		<? if (!$bt_t || !empty(bt::feats($bt_t)['pickup'])): // шақыру экраны: залдағы теледидарда «Дайын — алыңыз» нөмірлері ?><a href="/call/" target="_blank" rel="noopener"><i class="fal fa-tv"></i><span><?=t::w('Call screen (TV)', 'Шақыру экраны (ТВ)')?></span><i class="far fa-angle-right"></i></a><? endif ?>
 		<a href="/kaspi/"><i class="fal fa-credit-card"></i><span><?=t::w('xp:Payments', 'Онлайн төлемдер')?></span><i class="far fa-angle-right"></i></a>
 	</div>
 	</section>
