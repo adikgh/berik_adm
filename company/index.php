@@ -347,6 +347,7 @@
 .cmp_kind b{font-size:15px}.cmp_kind small{font-size:13px;line-height:1.4;color:#767c78}
 .cmp_kind:has(input:checked){border-color:#0c8f59;background:#f3faf6}
 .cmp_pop_f{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.cmp_hall_sub{margin-left:28px;padding-left:12px;border-left:2px solid #e6e8e4}
 </style>
 <div class="bl_c cl_page lc_page cmp_page">
 
@@ -373,6 +374,7 @@
 				<? foreach ($types as $tid => $t): if (!$has($t[0])) continue; $tu = $ot_use($tid);
 					$tl = '<i class="far '.$t[2].' cmp_ti"></i>'.$h($ot_name($tid, $t[1])).($tu && !empty($ot[$tid]['fit']) ? ' <span class="bt_fit">'.bt::w('bt:Fits type').'</span>' : ''); ?>
 					<?=$swh($t[0], (int)$cv[$t[0]], $tl, $ot_rare($tid) ? bt::w('bt:Rare') : '', 't'.$tid, !$tu)?>
+					<? if ($tid == 4): // Залда ішкі баптаулары: Залда өшік болса жасырын ?><div class="cmp_hall_sub" data-hall="t4"<?=(!(int)@$cv['coffee'] ? ' hidden' : '')?>><? endif ?>
 					<? if ($tid == 4 && $tu && $has('table_mode')): // Залда: үстел нөмірімен (iiko сияқты) не нөмірсіз ?>
 					<div class="cmp_sub"><?=$swh('table_mode', (int)$cv['table_mode'], '<i class="far fa-chair cmp_ti"></i>'.$h(bt::w('bt:Table mode')), $h(tbl::w('tb:mode_note')).(tbl::ok() ? ' <a href="/tables/">'.$h(tbl::w('tb:Manage')).' ›</a>' : ''))?></div>
 					<? endif ?>
@@ -380,6 +382,7 @@
 					<div class="cmp_sub" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><label class="cl_lbl"><i class="far fa-concierge-bell cmp_ti"></i><?=$h(t::w('Service charge % (dine-in)', 'Сервис % (залда)'))?></label>
 						<input type="number" name="service_pct" class="cl_inp" min="0" max="30" value="<?=(int)@$c0['service_pct']?>" style="width:80px"></div>
 					<? endif ?>
+					<? if ($tid == 4): ?></div><? endif ?>
 				<? endforeach ?>
 				<? if ($has('type_def')): // кассадағыдай: стандарт түр өшік болса — бірінші қосулысы
 					$tdc = (int)$cv['type_def']; $t_on = []; foreach ($types as $tid => $t) if ($has($t[0]) && (int)$cv[$t[0]] && $ot_use($tid)) $t_on[] = $tid;
@@ -869,7 +872,8 @@ document.addEventListener('click', function (e) { // қай батырма: те
 // Тапсырыс түрі қосылса/өшсе — «Кассада бірінші ашылатын түрі» тізімі бірден жаңарады (сақтамай-ақ)
 document.addEventListener('change', function (e) {
 	var c = e.target, tg = c && c.getAttribute && c.getAttribute('data-tg'); if (!tg || !/^t\d+$/.test(tg)) return;
-	var f = c.closest('form'), s = f && f.querySelector('.cmp_tdef'); if (!s) return;
+	var f = c.closest('form'), hs = tg === 't4' && f && f.querySelector('.cmp_hall_sub[data-hall="t4"]'); if (hs) hs.hidden = !c.checked;
+	var s = f && f.querySelector('.cmp_tdef'); if (!s) return;
 	var o = s.querySelector('option[value="' + tg.slice(1) + '"]'); if (!o) return;
 	o.disabled = !c.checked; o.textContent = o.getAttribute('data-n') + (c.checked ? '' : ' — ' + s.getAttribute('data-off'));
 	if (s.selectedOptions[0] && s.selectedOptions[0].disabled) { var a = s.querySelector('option:not([disabled])'); if (a) s.value = a.value; }
