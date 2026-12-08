@@ -386,9 +386,9 @@
 					if (!in_array($tdc, $t_on) && $t_on) $tdc = $t_on[0]; ?>
 				<div class="lc_row">
 					<label class="cl_lbl"><?=$w('cs:Default type2')?></label>
-					<select name="type_def" class="cl_inp cmp_inp cmp_tdef">
+					<select name="type_def" class="cl_inp cmp_inp cmp_tdef" data-off="<?=$h(t::w('Off: turn it on above', 'өшік, жоғарыда қосыңыз'))?>">
 						<? foreach ($types as $tid => $t): if (!$has($t[0]) || !$ot_use($tid)) continue; ?>
-							<option value="<?=$tid?>"<?=($tdc == $tid ? ' selected' : '')?><?=(!(int)$cv[$t[0]] ? ' disabled' : '')?>><?=$h($ot_name($tid, $t[1]))?></option>
+							<option value="<?=$tid?>" data-n="<?=$h($ot_name($tid, $t[1]))?>"<?=($tdc == $tid ? ' selected' : '')?><?=(!(int)$cv[$t[0]] ? ' disabled' : '')?>><?=$h($ot_name($tid, $t[1])).(!(int)$cv[$t[0]] ? ' — '.$h(t::w('Off: turn it on above', 'өшік, жоғарыда қосыңыз')) : '')?></option>
 						<? endforeach ?>
 					</select>
 					<div class="cl_small"><?=$w('cs:types_note')?></div>
@@ -866,6 +866,14 @@ document.addEventListener('click', function (e) { // қай батырма: те
 	var b = e.target.closest && e.target.closest('.bt_apply'); if (!b) return;
 	var i = b.form && b.form.querySelector('[name=bt_mode]'); if (i) i.value = b.getAttribute('data-mode');
 }, true);
+// Тапсырыс түрі қосылса/өшсе — «Кассада бірінші ашылатын түрі» тізімі бірден жаңарады (сақтамай-ақ)
+document.addEventListener('change', function (e) {
+	var c = e.target, tg = c && c.getAttribute && c.getAttribute('data-tg'); if (!tg || !/^t\d+$/.test(tg)) return;
+	var f = c.closest('form'), s = f && f.querySelector('.cmp_tdef'); if (!s) return;
+	var o = s.querySelector('option[value="' + tg.slice(1) + '"]'); if (!o) return;
+	o.disabled = !c.checked; o.textContent = o.getAttribute('data-n') + (c.checked ? '' : ' — ' + s.getAttribute('data-off'));
+	if (s.selectedOptions[0] && s.selectedOptions[0].disabled) { var a = s.querySelector('option:not([disabled])'); if (a) s.value = a.value; }
+});
 // Точка қосу попапы
 document.addEventListener('click', function (e) {
 	var o = e.target.closest && e.target.closest('[data-pop]');
