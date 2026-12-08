@@ -54,8 +54,11 @@
 	$seg = @$_GET['seg'];
 	$sort = @$_GET['sort'] ?: 'sum';
 	$q = trim((string)@$_GET['q']);
-	$page = max(1, (int)@$_GET['page']);
-	$lim = 50; $off = ($page - 1) * $lim;
+	// Тізім айналдырған сайын 30-дан жүктеледі (2026-12-09): алдымен ?n (әдепкі 30), кейін ?part=K — K-дан бастап 30 жол.
+	$cl_step = 30;
+	$cl_part = isset($_GET['part']) ? max(0, (int)$_GET['part']) : -1;
+	$off = $cl_part >= 0 ? $cl_part : 0;
+	$lim = $cl_part >= 0 ? $cl_step : min(600, max($cl_step, (int)@$_GET['n']));
 
 	$where = "c.company_id = '$cmp'".$BRC;
 	$where .= $seg == 'archive' ? " and c.archive = 1" : " and c.archive = 0";
@@ -101,7 +104,7 @@
 	$css = ['clients'];
 	$js = ['clients'];
 ?>
-<? include "../block/header.php"; ?>
+<? if ($cl_part >= 0) ob_start(); else include "../block/header.php"; ?>
 
 <div class="bl_c cl_page" data-ajx-nav=".cl_page">
 
@@ -110,23 +113,23 @@
 		<div class="cl_bar_l" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
 		<div class="cl_tabs">
 			<? foreach ($p_names as $k => $v): ?>
-				<a class="cl_tab <?=($per['p'] == $k ? 'cl_tab_act' : '')?>" href="<?=cl_url(['p' => $k, 'd' => null, 'page' => null])?>"><?=$v?></a>
+				<a class="cl_tab <?=($per['p'] == $k ? 'cl_tab_act' : '')?>" href="<?=cl_url(['p' => $k, 'd' => null, 'page' => null, 'n' => null])?>"><?=$v?></a>
 			<? endforeach ?>
 		</div>
 		<div class="cl_nav">
-			<a class="cl_nav_b" href="<?=cl_url(['p' => $per['p'], 'd' => $per['prev'], 'page' => null])?>" title="Алдыңғы"><i class="far fa-chevron-left"></i></a>
+			<a class="cl_nav_b" href="<?=cl_url(['p' => $per['p'], 'd' => $per['prev'], 'page' => null, 'n' => null])?>" title="Алдыңғы"><i class="far fa-chevron-left"></i></a>
 			<div class="cl_nav_t"><?=$per['title']?></div>
 			<? if ($per['is_next']): ?>
-				<a class="cl_nav_b" href="<?=cl_url(['p' => $per['p'], 'd' => $per['next'], 'page' => null])?>" title="Келесі"><i class="far fa-chevron-right"></i></a>
+				<a class="cl_nav_b" href="<?=cl_url(['p' => $per['p'], 'd' => $per['next'], 'page' => null, 'n' => null])?>" title="Келесі"><i class="far fa-chevron-right"></i></a>
 			<? else: ?>
 				<span class="cl_nav_b cl_nav_off"><i class="far fa-chevron-right"></i></span>
 			<? endif ?>
 		</div>
 			<? if (count($o_branches) >= 2): ?>
 				<div class="k_br">
-					<a class="k_br_i <?=(!$f_branch?'k_br_act':'')?>" href="<?=cl_url(['branch' => null, 'page' => null])?>"><i class="fal fa-store"></i><span><?=t::w('Branch: all', 'Барлық точка')?></span></a>
+					<a class="k_br_i <?=(!$f_branch?'k_br_act':'')?>" href="<?=cl_url(['branch' => null, 'page' => null, 'n' => null])?>"><i class="fal fa-store"></i><span><?=t::w('Branch: all', 'Барлық точка')?></span></a>
 					<? foreach ($o_branches as $ob): ?>
-						<a class="k_br_i <?=($f_branch == $ob['id']?'k_br_act':'')?>" href="<?=cl_url(['branch' => $ob['id'], 'page' => null])?>"><span><?=htmlspecialchars($ob['name'])?></span></a>
+						<a class="k_br_i <?=($f_branch == $ob['id']?'k_br_act':'')?>" href="<?=cl_url(['branch' => $ob['id'], 'page' => null, 'n' => null])?>"><span><?=htmlspecialchars($ob['name'])?></span></a>
 					<? endforeach ?>
 				</div>
 			<? endif ?>
@@ -166,7 +169,7 @@
 			<div class="cl_card_v"><?=$share?>%</div>
 			<div class="cl_card_s">барлық <?=number_format($all_cnt, 0, '', ' ')?> тапсырыстың ішінде</div>
 		</div>
-		<a class="cl_card cl_card_link" href="<?=cl_url(['seg' => 'sleep', 'page' => null])?>">
+		<a class="cl_card cl_card_link" href="<?=cl_url(['seg' => 'sleep', 'page' => null, 'n' => null])?>">
 			<div class="cl_card_h">Ұйықтап қалған</div>
 			<div class="cl_card_v cl_c_red"><?=number_format((int)$base['sleep'], 0, '', ' ')?></div>
 			<div class="cl_card_s">30 күннен көп келмеген</div>
@@ -198,7 +201,7 @@
 	<div class="cl_bar">
 		<div class="cl_tabs">
 			<? foreach ($seg_names as $k => $v): ?>
-				<a class="cl_tab <?=((string)$seg === (string)$k ? 'cl_tab_act' : '')?>" href="<?=cl_url(['seg' => $k, 'page' => null])?>"><?=$v?></a>
+				<a class="cl_tab <?=((string)$seg === (string)$k ? 'cl_tab_act' : '')?>" href="<?=cl_url(['seg' => $k, 'page' => null, 'n' => null])?>"><?=$v?></a>
 			<? endforeach ?>
 		</div>
 		<form class="cl_range" method="get" action="/clients/" data-ajx=".cl_page">
@@ -206,7 +209,7 @@
 			<input type="text" name="q" value="<?=htmlspecialchars($q)?>" class="cl_inp cl_search" placeholder="Телефон, аты немесе мекенжай">
 			<select class="cl_inp" onchange="ajxGo(this.value, '.cl_page')" data-icon="fa-sort-amount-down" title="Сұрыптау">
 				<? foreach (['sum' => 'Сома бойынша', 'cnt' => 'Тапсырыс саны', 'last' => 'Соңғы келгені', 'new' => 'Жаңалары'] as $k => $v): ?>
-					<option value="<?=cl_url(['sort' => $k, 'page' => null])?>" <?=($sort == $k ? 'selected' : '')?>><?=$v?></option>
+					<option value="<?=cl_url(['sort' => $k, 'page' => null, 'n' => null])?>" <?=($sort == $k ? 'selected' : '')?>><?=$v?></option>
 				<? endforeach ?>
 			</select>
 		</form>
@@ -226,6 +229,7 @@
 			<div class="cl_td">Соңғы тапсырыс</div>
 			<div class="cl_td cl_td_seg">Сегмент</div>
 		</div>
+		<? if ($cl_part >= 0) ob_end_clean(); ?>
 		<? $n = $off; ?>
 		<? while ($c = mysqli_fetch_assoc($list)): $n++; ?>
 			<? $sg = clients::segment($c); ?>
@@ -245,19 +249,14 @@
 				<div class="cl_td cl_td_seg"><span class="cl_seg cl_seg_<?=$sg[0]?>"><?=$sg[1]?></span></div>
 			</a>
 		<? endwhile ?>
+		<? if ($cl_part >= 0) exit(); ?>
+		<? if ($off + $lim < $found): ?><div class="cl_lazy" data-next="<?=$off + $lim?>" data-step="<?=$cl_step?>"><i class="fal fa-spinner-third fa-spin"></i></div><? endif ?>
 		<? if (!$found): ?>
 			<div class="cl_empty">Клиент табылмады</div>
 		<? endif ?>
 	</div>
 
-	<? if ($pages > 1): ?>
-		<div class="cl_pages">
-			<? for ($i = max(1, $page - 3); $i <= min($pages, $page + 3); $i++): ?>
-				<a class="cl_pg <?=($i == $page ? 'cl_pg_act' : '')?>" href="<?=cl_url(['page' => $i])?>"><?=$i?></a>
-			<? endfor ?>
-			<span class="cl_small">барлығы <?=$found?></span>
-		</div>
-	<? endif ?>
+	<? if ($found): ?><div class="cl_pages"><span class="cl_small">барлығы <?=$found?></span></div><? endif ?>
 
 </div>
 

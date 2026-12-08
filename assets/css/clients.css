@@ -129,3 +129,6 @@ a.cl_tr:hover{ background: #f6f7f5; }
 .head_back:hover{ background: #eef5fb; }
 .head_back i{ font-size: 14px; transition: background-color .15s, border-color .15s, color .15s, opacity .15s, transform .15s, visibility .15s; }
 .head_back:hover i{ transform: translateX(-3px); }
+
+/* Тізімді айналдырған сайын жүктеу (2026-12-09) */
+.cl_lazy { padding: 18px 0 24px; text-align: center; color: #9aa3ad; font-size: 20px; }

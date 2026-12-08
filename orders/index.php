@@ -72,6 +72,15 @@
 	$o_couriers = []; $ocq = db::query("select * from company_staff where positions_id = 6 and company_id = '$company'");
 	while ($oc = mysqli_fetch_assoc($ocq)) { $ocu = fun::user($oc['user_id']); $o_couriers[] = ['id' => $oc['user_id'], 'name' => (string)@$ocu['name'], 'phone' => (string)@$ocu['phone']]; }
 
+	// Тізім бөлшектеп жүктеледі (2026-12-09): алдымен ?n (әдепкі 30) карточка, айналдырғанда ?part=K — тек K-дан бастап 30 карточка.
+	// Жоғарыдағы сандар бұрынғыдай барлық тапсырыстан саналады.
+	$or_step = 30;
+	$or_part = isset($_GET['part']) ? max(0, (int)$_GET['part']) : -1;
+	$or_from = $or_part >= 0 ? $or_part : 0;
+	$or_to = $or_part >= 0 ? $or_part + $or_step : min(600, max($or_step, (int)@$_GET['n']));
+	$or_i = -1;
+	$or_cnt = $orders ? mysqli_num_rows($orders) : 0;
+
 	$allorder = ['count' => 0, 'total' => 0, 'pay_qr' => 0, 'pay_cash' => 0, 'pay_transfer' => 0, 'pay_delivery' => 0, 'pay_red' => 0, 'pay_prepay' => 0, 'promo' => 0];
 	require_once "../config/promo.php";
 
@@ -85,7 +94,7 @@
 	$css = ['orders', 'orcard'];
 	$js = ['orders', 'orcard'];
 ?>
-<? include "../block/header.php"; ?>
+<? if ($or_part >= 0) ob_start(); else include "../block/header.php"; ?>
 
 	<div class="flex_clm_rev" data-ajx-nav=".flex_clm_rev">
 
@@ -93,6 +102,7 @@
 
 			<div class="uc_u adm_or">
 
+				<? if ($or_part >= 0) { ob_end_clean(); } ?>
 				<? if ($orders && mysqli_num_rows($orders) != 0): ?>
 					<? while ($buy_d = mysqli_fetch_assoc($orders)): ?>
 						<?
@@ -111,6 +121,7 @@
 							$is_closed = in_array((int)$buy_d['order_status'], [4, 5, 6, 10]);
 						?>
 
+						<? $or_i++; if ($or_i >= $or_from && $or_i < $or_to): ?>
 						<div class="uc_ui or_card or_t<?=$ot?><?=($is_draft?' or_draft':'')?><?=($pm == 'unpaid' ? ' or_unpaid_c' : '')?>" data-oid="<?=$buy_d['id']?>" style="--st:<?=$st_clr?>;">
 							<div class="uc_uil2">
 								<div class="uc_uil2_top">
@@ -299,6 +310,8 @@
 							</div>
 						</div>
 
+						<? endif ?>
+
 						<?
 							// «Отказ» (5) есепке кірмейді; 6, 10 — тек бізде қалған ақша
 							if (!$is_draft && in_array((int)$buy_d['order_status'], [6, 10])) $allorder['total'] += (int)$buy_d['kept_sum'];
@@ -316,7 +329,9 @@
 						?>
 
 					<? endwhile ?>
-				<? else: ?> <div class="ds_nr"><i class="fal fa-inbox"></i><p><?=t::w('No orders this day', 'Бұл күні тапсырыс жоқ')?></p></div> <? endif ?>
+					<? if ($or_part >= 0) exit(); ?>
+					<? if ($or_cnt > $or_to): ?><div class="or_lazy" data-next="<?=$or_to?>" data-step="<?=$or_step?>"><i class="fal fa-spinner-third fa-spin"></i></div><? endif ?>
+				<? else: ?> <div class="ds_nr"><i class="fal fa-inbox"></i><p><?=t::w('No orders this day', 'Бұл күні тапсырыс жоқ')?></p></div> <? endif ?><? if ($or_part >= 0) exit(); ?>
 
 			</div>
 

@@ -24,3 +24,35 @@ $(document).on('click', '.cl_archive', function () {
 	}
 	if (v == 1) ask('Клиентті архивке жіберу керек пе?<br>Деректері өшпейді.', go, { ok: 'Архивке' }); else go();
 });
+
+
+// Тізімді айналдырған сайын 30-дан жүктеу (2026-12-09). Сервер: clients/index.php ?part=K.
+// Жүктелген санды адреске (?n=) жазамыз: бет жаңарса, тізім сол күйі қалады.
+;(function () {
+	var busy = false
+	function check() {
+		var m = document.querySelector('.cl_lazy')
+		if (!m || busy || !m.offsetParent) return
+		if (m.getBoundingClientRect().top > window.innerHeight + 600) return
+		busy = true
+		var next = +m.getAttribute('data-next'), step = +m.getAttribute('data-step') || 30
+		var u = new URL(location.href); u.searchParams.delete('n'); u.searchParams.set('part', next)
+		fetch(u.pathname + u.search, { credentials: 'same-origin', headers: { 'X-Ajx': '1' } })
+			.then(function (r) { return r.text() })
+			.then(function (html) {
+				if (!m.isConnected) return
+				var box = document.createElement('div'); box.innerHTML = html
+				var rows = box.querySelectorAll('a.cl_tr')
+				for (var i = 0; i < rows.length; i++) m.parentNode.insertBefore(rows[i], m)
+				var n = next + step
+				if (rows.length < step) m.remove(); else m.setAttribute('data-next', n)
+				var w = new URL(location.href); w.searchParams.set('n', n)
+				history.replaceState(history.state, '', w.pathname + w.search)
+			})
+			.catch(function () {})
+			.then(function () { busy = false; setTimeout(check, 50) })
+	}
+	document.addEventListener('scroll', check, true)
+	window.addEventListener('resize', check)
+	setInterval(check, 800) // блок ajx арқылы ауысса да
+})()

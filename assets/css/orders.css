@@ -275,3 +275,6 @@
 .uc_ui69 + .or_sum{order:-1;margin:8px 0 0}
 .bl_c:has(> .uc_ui69 + .or_sum) > .uc_ui69{margin-top:24px;padding-top:24px;border-top:1px solid #e6e8e4;margin-bottom:28px}
 @media (max-width:768px){.uc_ui69 + .or_sum{margin-top:4px}.bl_c:has(> .uc_ui69 + .or_sum) > .uc_ui69{margin-top:16px;padding-top:16px;margin-bottom:20px}}
+
+/* Тізімді айналдырған сайын жүктеу (2026-12-09) */
+.or_lazy { padding: 18px 0 28px; text-align: center; color: #9aa3ad; font-size: 20px; }
