@@ -27,7 +27,7 @@ class t {
 		$lang = self::lang();
 		$q = db::query("select `name`, `lang`, `txt` from `site_word` where `lang` in ('kz', '$lang')");
 		while ($r = mysqli_fetch_assoc($q)) {
-			if ($r['lang'] == 'kz') self::$words['kz'][$r['name']] = $r['txt'];
+			if ($r['lang'] == 'kz') { self::$words['kz'][$r['name']] = $r['txt']; self::$words['lc'][mb_strtolower($r['name'])] = 1; } // lc: база үлкен-кіші әріпті ажыратпайды (2026-12-09)
 			if ($r['lang'] == $lang) self::$words['cur'][$r['name']] = $r['txt'];
 		}
 		return self::$words;
@@ -40,11 +40,11 @@ class t {
 		$w = self::load();
 		if (isset($w['cur'][$name]) && $w['cur'][$name] !== '') return $w['cur'][$name];
 		if (isset($w['kz'][$name]) && $w['kz'][$name] !== '') return $w['kz'][$name];
-		if ($def !== null && self::$ok && !isset($w['kz'][$name])) {
+		if ($def !== null && self::$ok && !isset($w['kz'][$name]) && !isset($w['lc'][mb_strtolower($name)])) { // «food cost» мен «Food cost» базада бір жол: әр ашылғанда қайта жазылмасын
 			$n = mysqli_real_escape_string(db::$connect, $name);
 			$d = mysqli_real_escape_string(db::$connect, $def);
 			db::query("INSERT IGNORE INTO `site_word` (`name`, `lang`, `txt`) VALUES ('$n', 'kz', '$d')");
-			self::$words['kz'][$name] = $def;
+			self::$words['kz'][$name] = $def; self::$words['lc'][mb_strtolower($name)] = 1;
 		}
 		return $def !== null ? $def : $name;
 	}

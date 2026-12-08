@@ -117,9 +117,10 @@
 
 		
 		// retail_order
-		public static function order_sts($id) {
-			$sql = db::query("select * from retail_orders_status where id = '$id'");
-			return mysqli_fetch_array($sql);
+		public static function order_sts($id) { // 2026-12-09: бүкіл кесте бір рет оқылады (бұрын әр карточкаға бір сұраныс)
+			static $all = null;
+			if ($all === null) { $all = []; $q = db::query("select * from retail_orders_status"); while ($q && $r = mysqli_fetch_array($q)) $all[(string)$r['id']] = $r; }
+			return isset($all[(string)$id]) ? $all[(string)$id] : null;
 		}
 
 
@@ -208,8 +209,12 @@
 
 		// user
 		public static function user($id) {
+			static $m = []; $g = (@$_SERVER['REQUEST_METHOD'] === 'GET'); // 2026-12-09: бет көрсеткенде бір адам бір рет
+			if ($g && isset($m[(string)$id])) return $m[(string)$id];
 			$sql = db::query("select * from user where id = '$id'");
-			if (mysqli_num_rows($sql)) return mysqli_fetch_array($sql); else return 0;
+			$r = mysqli_num_rows($sql) ? mysqli_fetch_array($sql) : 0;
+			if ($g) $m[(string)$id] = $r;
+			return $r;
 		}
 		public static function user_phone($phone) {
 			$sql = db::query("select * from user where phone = '$phone'");

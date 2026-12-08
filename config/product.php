@@ -6,8 +6,11 @@
 
 		// product function
 		public static function product($id) {
-			$sql = db::query("select * from product where id = '$id'");
-			return mysqli_fetch_array($sql);
+			static $m = []; $g = (@$_SERVER['REQUEST_METHOD'] === 'GET'); // 2026-12-09: бет көрсеткенде бір тағам бір рет
+			if ($g && isset($m[(string)$id])) return $m[(string)$id];
+			$r = mysqli_fetch_array(db::query("select * from product where id = '$id'"));
+			if ($g) $m[(string)$id] = $r;
+			return $r;
 		}
 		public static function product_img($id) {
 			$sql = db::query("select * from product_item where product_id = '$id' and img is not null order by price asc limit 1");
