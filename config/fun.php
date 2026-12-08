@@ -67,7 +67,7 @@
 			$k = $table.'.'.$col;
 			if (!isset(self::$cols[$k])) {
 				$t = str_replace('`', '', $table); $c = mysqli_real_escape_string(db::$connect, $col);
-				$q = @db::query("SHOW COLUMNS FROM `$t` LIKE '$c'");
+				$q = @sch::q("SHOW COLUMNS FROM `$t` LIKE '$c'");
 				self::$cols[$k] = $q && mysqli_num_rows($q) > 0;
 			}
 			return self::$cols[$k];
@@ -181,7 +181,7 @@
 		public static function onum_mode($cid) {
 			static $c = [], $col = null;
 			$cid = (int)$cid;
-			if ($col === null) $col = (bool)mysqli_num_rows(db::query("SHOW COLUMNS FROM `company` LIKE 'order_num_mode'"));
+			if ($col === null) $col = (bool)mysqli_num_rows(sch::q("SHOW COLUMNS FROM `company` LIKE 'order_num_mode'"));
 			if (!$col) return -1;
 			if (!isset($c[$cid])) $c[$cid] = (int)@mysqli_fetch_row(db::query("select order_num_mode from company where id = '$cid'"))[0];
 			return $c[$cid];

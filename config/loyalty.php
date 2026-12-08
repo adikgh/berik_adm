@@ -19,22 +19,22 @@
 		// SQL іске қосылған ба (бағандар мен кестелер бар ма)
 		public static function on() {
 			if (self::$on === null) {
-				self::$on = mysqli_num_rows(db::query("SHOW COLUMNS FROM `company` LIKE 'gift_every'")) > 0
-					&& mysqli_num_rows(db::query("SHOW TABLES LIKE 'company_client_gift'")) > 0
-					&& mysqli_num_rows(db::query("SHOW COLUMNS FROM `retail_orders` LIKE 'cashback_sum'")) > 0;
-				self::$tiers_on = self::$on && mysqli_num_rows(db::query("SHOW TABLES LIKE 'company_gift_tier'")) > 0
-					&& mysqli_num_rows(db::query("SHOW COLUMNS FROM `retail_orders` LIKE 'gift_discount'")) > 0;
+				self::$on = mysqli_num_rows(sch::q("SHOW COLUMNS FROM `company` LIKE 'gift_every'")) > 0
+					&& mysqli_num_rows(sch::q("SHOW TABLES LIKE 'company_client_gift'")) > 0
+					&& mysqli_num_rows(sch::q("SHOW COLUMNS FROM `retail_orders` LIKE 'cashback_sum'")) > 0;
+				self::$tiers_on = self::$on && mysqli_num_rows(sch::q("SHOW TABLES LIKE 'company_gift_tier'")) > 0
+					&& mysqli_num_rows(sch::q("SHOW COLUMNS FROM `retail_orders` LIKE 'gift_discount'")) > 0;
 			}
 			return self::$on;
 		}
 		public static function tiers_on() { self::on(); return self::$tiers_on; }
 		public static function steps_on() {
-			if (self::$steps_on === null) self::$steps_on = self::on() && mysqli_num_rows(db::query("SHOW TABLES LIKE 'company_cashback_step'")) > 0;
+			if (self::$steps_on === null) self::$steps_on = self::on() && mysqli_num_rows(sch::q("SHOW TABLES LIKE 'company_cashback_step'")) > 0;
 			return self::$steps_on;
 		}
 
 		public static function paymax_on() {
-			if (self::$paymax_on === null) self::$paymax_on = self::on() && mysqli_num_rows(db::query("SHOW COLUMNS FROM `company` LIKE 'cashback_pay_max'")) > 0;
+			if (self::$paymax_on === null) self::$paymax_on = self::on() && mysqli_num_rows(sch::q("SHOW COLUMNS FROM `company` LIKE 'cashback_pay_max'")) > 0;
 			return self::$paymax_on;
 		}
 
@@ -144,7 +144,7 @@
 		// Тапсырыстағы акция жеңілдігі (config/promo.php, retail_orders.promo_discount); кэшбэк одан кейінгі сомадан
 		public static function promo_disc($order_id) {
 			static $col = null;
-			if ($col === null) $col = mysqli_num_rows(db::query("SHOW COLUMNS FROM `retail_orders` LIKE 'promo_discount'")) > 0;
+			if ($col === null) $col = mysqli_num_rows(sch::q("SHOW COLUMNS FROM `retail_orders` LIKE 'promo_discount'")) > 0;
 			if (!$col) return 0;
 			$r = mysqli_fetch_row(db::query("select promo_discount from retail_orders where id = '".(int)$order_id."'"));
 			return (int)@$r[0];
@@ -220,17 +220,19 @@
 			$cfg = self::cfg($company);
 			$bad = implode(',', self::CLOSED_BAD);
 			$gd = self::tiers_on() ? ", o.gift_discount" : "";
+			// 2026-12-09: бұрын бір OR-сұраныс компанияның барлық тапсырысын (ондаған мың) әр 15 секунд сайын оқитын.
+			// Енді әр шарт өз индексімен бөлек ізделеді (cmp_cashback, company_ins), нәтижесі бірдей.
+			$f = "o.id, o.company_id, o.client_id, o.order_status, o.paid, o.pay_cashback, o.cashback_sum, o.ins_dt$gd";
 			$w = [];
-			// аяқталды, бірақ кэшбэгі әлі түспеген
-			if ($cfg['cashback']) $w[] = "(o.order_status = ".self::DONE." and o.cashback_sum = 0 and o.ins_dt >= '".mysqli_real_escape_string(db::$connect, $cfg['from'])."')";
+			// аяқталды, бірақ кэшбэгі әлі түспеген (client_id = 0 — телефоны дұрыс емес, sync_order оны бәрібір өткізеді)
+			if ($cfg['cashback']) $w[] = "select $f from retail_orders o where o.company_id = '$company' and o.cashback_sum = 0 and o.order_status = ".self::DONE." and o.ins_dt >= '".mysqli_real_escape_string(db::$connect, $cfg['from'])."' and o.client_id > 0";
 			// кэшбэк түскен, бірақ енді аяқталмаған
-			$w[] = "(o.order_status <> ".self::DONE." and o.cashback_sum > 0)";
+			$w[] = "select $f from retail_orders o where o.company_id = '$company' and o.cashback_sum > 0 and o.order_status <> ".self::DONE." and o.client_id is not null";
 			// кэшбэкпен төленген (жұмсалғаны сәйкес пе — төменде тексеріледі)
-			$w[] = "(o.pay_cashback > 0 and o.ins_dt > NOW() - INTERVAL 30 DAY)";
+			$w[] = "select $f from retail_orders o where o.company_id = '$company' and o.ins_dt > NOW() - INTERVAL 30 DAY and o.pay_cashback > 0 and o.client_id is not null";
 			// сыйлық берілген тапсырыс отказ болды
-			$w[] = "(o.order_status in ($bad) and exists (select 1 from company_client_gift g where g.order_id = o.id))";
-			$q = db::query("select o.id, o.company_id, o.client_id, o.order_status, o.paid, o.pay_cashback, o.cashback_sum, o.ins_dt$gd from retail_orders o
-				where o.company_id = '$company' and o.client_id is not null and (".implode(' or ', $w).") limit 500");
+			$w[] = "select $f from company_client_gift g join retail_orders o on o.id = g.order_id where o.company_id = '$company' and o.order_status in ($bad) and o.client_id is not null";
+			$q = db::query("(".implode(" limit 500) union (", $w)." limit 500) limit 500");
 			while ($q && $o = mysqli_fetch_assoc($q)) {
 				if ($o['pay_cashback'] > 0 && (int)$o['order_status'] != self::DONE && !in_array((int)$o['order_status'], self::CLOSED_BAD) && !$o['cashback_sum']) {
 					// тек жұмсалғаны ғана тексерілетін тапсырыс: сәйкес болса өткізіп жібереміз

@@ -16,3 +16,4 @@
 !/assets/uploads/users/Sample_User_Icon.png
 _bak_*/
 /config/client_link_secret.php
+/cache/

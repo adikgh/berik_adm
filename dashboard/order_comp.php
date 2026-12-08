@@ -21,8 +21,8 @@
 	$comps = [];
 	$q = db::query("select * from product_comp where company_id = '$cmp'");
 	while ($q && $r = mysqli_fetch_assoc($q)) { $r['parts'] = []; $comps[(int)$r['id']] = $r; }
-	$has_parts = ($tq = db::query("show tables like 'product_comp_part'")) && mysqli_num_rows($tq) > 0;
-	$has_set = ($tq = db::query("show tables like 'product_set_item'")) && mysqli_num_rows($tq) > 0;
+	$has_parts = ($tq = sch::q("show tables like 'product_comp_part'")) && mysqli_num_rows($tq) > 0;
+	$has_set = ($tq = sch::q("show tables like 'product_set_item'")) && mysqli_num_rows($tq) > 0;
 	if ($comps && $has_parts) {
 		$q = db::query("select comp_id, raw_id, sub_comp_id, quantity from product_comp_part where comp_id in (".implode(',', array_keys($comps)).")");
 		while ($q && $r = mysqli_fetch_assoc($q)) $comps[(int)$r['comp_id']]['parts'][] = $r;

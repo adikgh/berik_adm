@@ -28,10 +28,10 @@
 		public static function ready() {
 			if (self::$ready === null) {
 				$t = self::T;
-				$ex = db::query("SHOW TABLES LIKE '$t'");
+				$ex = sch::q("SHOW TABLES LIKE '$t'");
 				if ($ex && mysqli_num_rows($ex)) {
 					// 2026-11-26: Предоплата / Доплата бағандары жоқ болса өзі қосылады (_sql/kassa_split_20261126.sql)
-					$c = db::query("SHOW COLUMNS FROM `$t` LIKE 'pp_cash'");
+					$c = sch::q("SHOW COLUMNS FROM `$t` LIKE 'pp_cash'");
 					if ($c && !mysqli_num_rows($c)) {
 						$add = [];
 						foreach (self::$splits as $n) $add[] = "ADD COLUMN `$n` bigint NOT NULL DEFAULT 0";
@@ -126,9 +126,30 @@
 			}
 			if (!$miss) return;
 			sort($miss);
-			$live = self::calc($cmp, $br, $miss[0], self::next(end($miss)));
-			foreach ($miss as $day) foreach (self::$f_keys as $k) foreach (self::$splits as $f)
-				$days[$day]['f'][$k][$f] = isset($live[$day]) ? intval($live[$day]['f'][$k][$f]) : 0;
+			// 2026-12-09: қатар тұрған күндер тобымен есептейміз (бүкіл кезеңді емес) және нәтижені суретке жазып қоямыз,
+			// сонда келесі ашылғанда тапсырыстар қайта оқылмайды (бұрын жылдық көрініс әр ашылғанда барлық тапсырысты оқитын).
+			$live = []; $run = [];
+			$miss[] = '';
+			foreach ($miss as $day) {
+				if ($run && ($day === '' || $day != self::next(end($run)))) { $live += self::calc($cmp, $br, $run[0], self::next(end($run))); $run = []; }
+				if ($day !== '') $run[] = $day;
+			}
+			array_pop($miss);
+			$cmp = (int)$cmp; $br = (int)$br; $t = self::T; $today = self::today();
+			foreach ($miss as $day) {
+				$set = [];
+				foreach (self::$splits as $f) {
+					$case = '';
+					foreach (self::$f_keys as $k) {
+						$v = isset($live[$day]) ? intval($live[$day]['f'][$k][$f]) : 0;
+						$days[$day]['f'][$k][$f] = $v;
+						if ($v) $case .= " when '$k' then $v";
+					}
+					if ($case !== '') $set[] = "`$f` = case row_key$case else `$f` end";
+				}
+				if ($set && $day < $today && self::ready())
+					db::query("update `$t` set ".implode(', ', $set)." where company_id = '$cmp' and branch_id = '$br' and day = '$day' and kind = 'f'");
+			}
 		}
 
 

@@ -34,7 +34,7 @@
 
 		public static function table() {
 			static $has = null;
-			if ($has === null) { $q = db::query("SHOW TABLES LIKE 'company_receipt'"); $has = $q && mysqli_num_rows($q) > 0; }
+			if ($has === null) { $q = sch::q("SHOW TABLES LIKE 'company_receipt'"); $has = $q && mysqli_num_rows($q) > 0; }
 			return $has;
 		}
 
@@ -61,7 +61,7 @@
 		// Точканың өз мәндері (тек компаниядан өзгешелері). Бір точкалы компанияда — бос
 		public static function own($cmp, $bid) {
 			$cmp = (int)$cmp; $bid = (int)$bid; if (!$cmp || !$bid) return [];
-			$q = @db::query("SHOW COLUMNS FROM `company_branch` LIKE 'receipt_cfg'"); if (!$q || !mysqli_num_rows($q)) return [];
+			$q = @sch::q("SHOW COLUMNS FROM `company_branch` LIKE 'receipt_cfg'"); if (!$q || !mysqli_num_rows($q)) return [];
 			if ((int)@mysqli_fetch_row(db::query("select count(*) from company_branch where company_id = '$cmp'"))[0] < 2) return [];
 			$r = @mysqli_fetch_row(db::query("select receipt_cfg from company_branch where id = '$bid' and company_id = '$cmp'"));
 			$j = $r ? json_decode((string)$r[0], true) : null;

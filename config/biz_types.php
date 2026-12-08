@@ -102,7 +102,7 @@ class bt {
 	}
 
 	// ---- база ----
-	private static function q($sql) { try { return db::query($sql); } catch (Throwable $e) { return false; } }
+	private static function q($sql) { try { return stripos(ltrim($sql), "show ") === 0 ? sch::q($sql) : db::query($sql); } catch (Throwable $e) { return false; } }
 	private static function esc($v) { return mysqli_real_escape_string(db::$connect, (string)$v); }
 	private static function row($sql) { $q = self::q($sql); return $q && $q !== true ? mysqli_fetch_assoc($q) : null; }
 	public static function tb($t) {

@@ -30,7 +30,7 @@ class stopl {
 			`upd_dt` datetime DEFAULT NULL,
 			PRIMARY KEY (`company_id`)
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
-		$q = db::query("SHOW TABLES LIKE 'company_stop_list'");
+		$q = sch::q("SHOW TABLES LIKE 'company_stop_list'");
 		return self::$ok = ($q && mysqli_num_rows($q) > 0);
 	}
 
@@ -112,7 +112,7 @@ class stopl {
 	// Граммовка: product_item → product_comp → product_comp_part → product_raw; сет → ішіндегі тағамдар.
 	public static function raw_out($cmp) {
 		$cmp = (int)$cmp; $res = [];
-		$t = db::query("SHOW TABLES LIKE 'product_raw_stock'");
+		$t = sch::q("SHOW TABLES LIKE 'product_raw_stock'");
 		if (!$t || !mysqli_num_rows($t)) return $res;
 		// қалдық: барлық филиал бойынша қосынды; накладной арқылы бір рет те келмеген шикізат есепке алынбайды
 		$out = [];

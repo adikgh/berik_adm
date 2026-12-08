@@ -12,7 +12,7 @@
 	$ready = promo::on() ?: promo::install(); // кесте бірінші ашылғанда өзі жасалады
 	$msg = '';
 	// 2026-12-07: 2+ точкада акцияны бір точкаға ғана қосуға болады (company_promo.branch_id, бос = барлық точка)
-	$pbr = []; if ($ready && @mysqli_num_rows(db::query("SHOW COLUMNS FROM `company_promo` LIKE 'branch_id'"))) { $q = db::query("select id, name from company_branch where company_id = '$cmp' order by number is null, number, id"); while ($q && $x = mysqli_fetch_assoc($q)) $pbr[(int)$x['id']] = $x['name']; }
+	$pbr = []; if ($ready && @mysqli_num_rows(sch::q("SHOW COLUMNS FROM `company_promo` LIKE 'branch_id'"))) { $q = db::query("select id, name from company_branch where company_id = '$cmp' order by number is null, number, id"); while ($q && $x = mysqli_fetch_assoc($q)) $pbr[(int)$x['id']] = $x['name']; }
 	if (count($pbr) < 2) $pbr = [];
 	$pb_sel = function ($v) use ($pbr) {
 		if (!$pbr) return '';

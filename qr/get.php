@@ -72,12 +72,12 @@
 		out(mysqli_stmt_execute($st), 'Сақталды');
 	}
 
-	if (!mysqli_num_rows(db::query("SHOW TABLES LIKE 'company_menu'"))) out(false, 'company_menu кестесі жоқ');
+	if (!mysqli_num_rows(sch::q("SHOW TABLES LIKE 'company_menu'"))) out(false, 'company_menu кестесі жоқ');
 	mysqli_report(MYSQLI_REPORT_OFF);
 
 	// Мәзір көрінісі: company_menu.look (JSON)
 	if (isset($_GET['look'])) {
-		if (!mysqli_num_rows(db::query("SHOW COLUMNS FROM company_menu LIKE 'look'"))) out(false, 'Базаға berik_004_menu_look.sql іске қосу керек');
+		if (!mysqli_num_rows(sch::q("SHOW COLUMNS FROM company_menu LIKE 'look'"))) out(false, 'Базаға berik_004_menu_look.sql іске қосу керек');
 		include_once "../config/menu_tpls.php";
 		include_once "../config/company_slug.php";
 		$look = [

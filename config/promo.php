@@ -9,8 +9,8 @@
 		// Кесте мен бағандар бар ма (жоқ болса функция көрінбейді)
 		public static function on() {
 			if (self::$ok === null) {
-				self::$ok = @mysqli_num_rows(db::query("SHOW TABLES LIKE 'company_promo'")) > 0
-					&& @mysqli_num_rows(db::query("SHOW COLUMNS FROM `retail_orders` LIKE 'promo_discount'")) > 0;
+				self::$ok = @mysqli_num_rows(sch::q("SHOW TABLES LIKE 'company_promo'")) > 0
+					&& @mysqli_num_rows(sch::q("SHOW COLUMNS FROM `retail_orders` LIKE 'promo_discount'")) > 0;
 			}
 			return self::$ok;
 		}
@@ -38,7 +38,7 @@
 				'promo_discount' => "int(11) NOT NULL DEFAULT 0",
 			];
 			foreach ($cols as $c => $def) {
-				if (!mysqli_num_rows(db::query("SHOW COLUMNS FROM `retail_orders` LIKE '$c'"))) db::query("ALTER TABLE `retail_orders` ADD `$c` $def");
+				if (!mysqli_num_rows(sch::q("SHOW COLUMNS FROM `retail_orders` LIKE '$c'"))) db::query("ALTER TABLE `retail_orders` ADD `$c` $def");
 			}
 			self::$ok = null;
 			return self::on();
@@ -58,7 +58,7 @@
 			$res = [];
 			if (!self::on()) return $res;
 			$d = date('Y-m-d');
-			$bw = (int)$bid && @mysqli_num_rows(db::query("SHOW COLUMNS FROM `company_promo` LIKE 'branch_id'")) ? " and (branch_id is null or branch_id = '".(int)$bid."')" : '';
+			$bw = (int)$bid && @mysqli_num_rows(sch::q("SHOW COLUMNS FROM `company_promo` LIKE 'branch_id'")) ? " and (branch_id is null or branch_id = '".(int)$bid."')" : '';
 			$q = db::query("select * from company_promo where company_id = '".(int)$company."' and active = 1 and arh = 0 and percent > 0$bw
 				and (date_from is null or date_from <= '$d') and (date_to is null or date_to >= '$d') order by percent asc, id asc");
 			while ($q && $r = mysqli_fetch_assoc($q)) $res[] = $r;

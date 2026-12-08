@@ -9,7 +9,7 @@
 		// кесте бар ма (миграция іске қосылды ма)
 		public static function ready() {
 			if (self::$ready === null) {
-				$q = @db::query("SHOW TABLES LIKE 'courier_day_report'");
+				$q = @sch::q("SHOW TABLES LIKE 'courier_day_report'");
 				self::$ready = $q && mysqli_num_rows($q) > 0;
 			}
 			return self::$ready;

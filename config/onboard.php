@@ -20,7 +20,7 @@ class onboard {
 	// бірінші ашылғанда сөздерді site_word-қа салады
 	private static function seed() {
 		try {
-			if (!mysqli_num_rows(db::query("SHOW TABLES LIKE 'site_word'"))) return;
+			if (!mysqli_num_rows(sch::q("SHOW TABLES LIKE 'site_word'"))) return;
 			if (mysqli_num_rows(db::query("select id from site_word where name = '".self::VER."' and lang = 'kz'"))) return;
 			$vals = [];
 			foreach (self::$W as $k => $tr) foreach ($tr as $lg => $txt) if ($txt !== '')
@@ -33,12 +33,12 @@ class onboard {
 
 	private static function tb($t) {
 		static $c = [];
-		if (!isset($c[$t])) { try { $c[$t] = mysqli_num_rows(db::query("SHOW TABLES LIKE '$t'")) > 0; } catch (Throwable $e) { $c[$t] = false; } }
+		if (!isset($c[$t])) { try { $c[$t] = mysqli_num_rows(sch::q("SHOW TABLES LIKE '$t'")) > 0; } catch (Throwable $e) { $c[$t] = false; } }
 		return $c[$t];
 	}
 
 	private static function col($t, $col) {
-		try { return self::tb($t) && mysqli_num_rows(db::query("SHOW COLUMNS FROM `$t` LIKE '$col'")) > 0; } catch (Throwable $e) { return false; }
+		try { return self::tb($t) && mysqli_num_rows(sch::q("SHOW COLUMNS FROM `$t` LIKE '$col'")) > 0; } catch (Throwable $e) { return false; }
 	}
 
 	// сұрау бір жол қайтарса — true

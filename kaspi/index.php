@@ -8,7 +8,7 @@
 	$cmp = (int)$company;
 	mysqli_report(MYSQLI_REPORT_OFF);
 	$h = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES); };
-	$ready = mysqli_num_rows(db::query("SHOW TABLES LIKE 'retail_orders_draft'")) > 0;
+	$ready = mysqli_num_rows(sch::q("SHOW TABLES LIKE 'retail_orders_draft'")) > 0;
 
 	// Кезең: Күн | Апта | Ай | Жыл, ‹ › ауыстыру
 	$per = in_array(@$_GET['p'], ['d', 'w', 'm', 'y'], true) ? $_GET['p'] : 'd';

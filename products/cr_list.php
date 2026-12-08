@@ -15,8 +15,8 @@
 	$cr_rows = []; $cr_meta = [];
 	if ($list) while ($r = mysqli_fetch_assoc($list)) $cr_rows[] = $r;
 	if (!$cr_raw && $cr_rows) {
-		$has_parts = ($tq = db::query("show tables like 'product_comp_part'")) && mysqli_num_rows($tq) > 0;
-		$has_set = ($tq = db::query("show tables like 'product_set_item'")) && mysqli_num_rows($tq) > 0;
+		$has_parts = ($tq = sch::q("show tables like 'product_comp_part'")) && mysqli_num_rows($tq) > 0;
+		$has_set = ($tq = sch::q("show tables like 'product_set_item'")) && mysqli_num_rows($tq) > 0;
 		$prep = []; $use = [];
 		if ($has_parts) {
 			$q = db::query("select distinct cp.comp_id from product_comp_part cp join product_comp c on c.id = cp.comp_id where c.company_id = '$cmp'");

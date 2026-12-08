@@ -12,7 +12,7 @@ class tbl {
 	private static $ok = null;
 	private static $seeded = false;
 
-	private static function q($sql) { try { return db::query($sql); } catch (Throwable $e) { return false; } }
+	private static function q($sql) { try { return stripos(ltrim($sql), "show ") === 0 ? sch::q($sql) : db::query($sql); } catch (Throwable $e) { return false; } }
 
 	public static function ok() {
 		if (self::$ok === null) {

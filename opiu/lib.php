@@ -30,7 +30,7 @@
 	// Точка көрінісінде: сатылым/тапсырыс/курьер — сол точканың тапсырыстарынан; қолмен жазылғандар — точканың өзінікі
 	// + ортақ шығынның үлесі. Үлес company.cost_split бойынша: orders (тапсырыс саны, әдепкі) | sales (сатылым) | fixed (company_branch.cost_share %).
 	// «Себес продукт» (cost) ортақ жазылса — точканың өзі сатқан тағамның граммовкасы бойынша (product_raw_move sale), дерек жоқ болса сатылым үлесімен.
-	function rnp_col_ok($t, $c) { $q = db::query("SHOW COLUMNS FROM `$t` LIKE '$c'"); return $q && mysqli_num_rows($q) > 0; }
+	function rnp_col_ok($t, $c) { $q = sch::q("SHOW COLUMNS FROM `$t` LIKE '$c'"); return $q && mysqli_num_rows($q) > 0; }
 	function rnp_branches($company) {
 		$b = [];
 		$q = db::query("select id, name from company_branch where company_id = '".intval($company)."' order by number asc, id asc");

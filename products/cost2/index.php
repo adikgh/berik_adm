@@ -31,9 +31,9 @@
 		$q = db::query("select id, name_ru, name_kz, unit, price$tcol from product_raw where company_id = '$cmp' order by name_ru, name_kz");
 		while ($q && $r = mysqli_fetch_assoc($q)) $raw[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => trim($r['name_ru'] ?: $r['name_kz']), 'unit' => (string)$r['unit'], 'price' => (float)$r['price'], 'last_d' => null, 'lastp' => null, 'sup' => '', 'prev' => null, 'used' => 0, 'type' => (int)@$r['type_id']];
 		$rtypes = c2type::all($cmp); // шикізат түрлері (Ун ▸ нұсқалар)
-		$t = db::query("show tables like 'waybill_item'");
+		$t = sch::q("show tables like 'waybill_item'");
 		if ($t && mysqli_num_rows($t)) {
-			$hasf = mysqli_num_rows(db::query("show columns from waybill_item like 'factor'")) > 0;
+			$hasf = mysqli_num_rows(sch::q("show columns from waybill_item like 'factor'")) > 0;
 			$q = db::query("select i.raw_id, i.price".($hasf ? ", i.factor" : "").", w.doc_date, s.name sname from waybill_item i join waybill w on w.id = i.waybill_id
 				left join supplier s on s.id = w.supplier_id where w.company_id = '$cmp' and i.raw_id > 0 order by w.doc_date, w.id, i.id");
 			while ($q && $i = mysqli_fetch_assoc($q)) {
@@ -169,7 +169,7 @@
 		$ai_ok = $gt_all && claude::ready();
 		$n_aiset = 0; foreach ($sets as $x) if ($x['miss']) $n_aiset++;
 		$aim = ['p' => [], 'r' => [], 'c' => []];
-		$t = db::query("show tables like 'cost2_ai'");
+		$t = sch::q("show tables like 'cost2_ai'");
 		if ($t && mysqli_num_rows($t)) { $q = db::query("select kind, ref_id from cost2_ai where company_id = '$cmp'"); while ($q && $r = mysqli_fetch_row($q)) $aim[$r[0]][(int)$r[1]] = 1; }
 	}
 

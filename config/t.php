@@ -21,8 +21,8 @@ class t {
 	public static function load() {
 		if (self::$words !== null) return self::$words;
 		self::$words = ['kz' => [], 'cur' => []];
-		self::$ok = mysqli_num_rows(db::query("SHOW TABLES LIKE 'site_word'")) > 0
-			&& mysqli_num_rows(db::query("SHOW COLUMNS FROM `site_word` LIKE 'lang'")) > 0;
+		self::$ok = mysqli_num_rows(sch::q("SHOW TABLES LIKE 'site_word'")) > 0
+			&& mysqli_num_rows(sch::q("SHOW COLUMNS FROM `site_word` LIKE 'lang'")) > 0;
 		if (!self::$ok) return self::$words;
 		$lang = self::lang();
 		$q = db::query("select `name`, `lang`, `txt` from `site_word` where `lang` in ('kz', '$lang')");

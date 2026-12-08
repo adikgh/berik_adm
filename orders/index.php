@@ -26,7 +26,7 @@
 
 	// Өзгертілген заказдар (retail_orders_log): құрамы (items) не сомасы (total) жасалғаннан кейін өзгерген. Төлем түрінің ауысуы есептелмейді.
 	// ?sus=all — барлығы, ?sus=1 — заказ ашылғаннан 1 сағаттан кейін өзгергендер
-	$or_lg_on = (bool)mysqli_num_rows(db::query("SHOW TABLES LIKE 'retail_orders_log'"));
+	$or_lg_on = (bool)mysqli_num_rows(sch::q("SHOW TABLES LIKE 'retail_orders_log'"));
 	$f_sus = (string)@$_GET['sus']; if (!in_array($f_sus, ['all', '1'], true)) $f_sus = '';
 	$sus_all = []; $sus_late = []; $sus_log = [];
 	if ($or_lg_on) {

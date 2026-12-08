@@ -15,7 +15,7 @@
 	$cs_ver = 'cs:_v8';
 	$W = include __DIR__.'/words.php';
 	$wl = ['kz', 'en', 'uz', 'ky', 'ru'];
-	if (mysqli_num_rows(db::query("SHOW TABLES LIKE 'site_word'")) && !mysqli_num_rows(db::query("select id from site_word where name = '$cs_ver' and lang = 'kz'"))) {
+	if (mysqli_num_rows(sch::q("SHOW TABLES LIKE 'site_word'")) && !mysqli_num_rows(db::query("select id from site_word where name = '$cs_ver' and lang = 'kz'"))) {
 		$vals = [];
 		foreach ($W as $k => $tr) foreach ($wl as $i => $lg) if (isset($tr[$i]) && $tr[$i] !== '')
 			$vals[] = "('".mysqli_real_escape_string(db::$connect, $k)."', '$lg', '".mysqli_real_escape_string(db::$connect, $tr[$i])."')";
@@ -27,7 +27,7 @@
 	$h = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES); };
 
 	// Базада бар бағандар
-	$cols = function ($tb) { $r = []; $q = db::query("SHOW COLUMNS FROM `$tb`"); while ($q && $x = mysqli_fetch_assoc($q)) $r[$x['Field']] = 1; return $r; };
+	$cols = function ($tb) { $r = []; $q = sch::q("SHOW COLUMNS FROM `$tb`"); while ($q && $x = mysqli_fetch_assoc($q)) $r[$x['Field']] = 1; return $r; };
 	$cc = $cols('company');
 	$bc = $cols('company_branch');
 	$has = function ($c) use ($cc) { return isset($cc[$c]); };
@@ -54,7 +54,7 @@
 	if ((int)@$c0['delivery']) $pg['delivery'] = true;
 	if ((int)@$c0['coffee']) $pg['tables'] = true;
 	if ((int)@$c0['multi_cart']) $pg['multi_cart'] = true;
-	if (!$pg['qr'] && mysqli_num_rows(db::query("SHOW TABLES LIKE 'company_menu'")) && (int)@mysqli_fetch_row(db::query("select is_on from company_menu where company_id = '$cmp'"))[0]) $pg['qr'] = true;
+	if (!$pg['qr'] && mysqli_num_rows(sch::q("SHOW TABLES LIKE 'company_menu'")) && (int)@mysqli_fetch_row(db::query("select is_on from company_menu where company_id = '$cmp'"))[0]) $pg['qr'] = true;
 	$ot_name = function ($tid, $def) use ($ot, $w) { return $ot && !empty($ot[$tid]['w']) ? bt::w($ot[$tid]['w']) : $w($def); };
 
 	$msg = ''; $err = '';
@@ -124,7 +124,7 @@
 			// Telegram (chat_send, chat_id) — тек dev өзгертеді, мұнда сақталмайды
 			} elseif ($sec == 'xpay') {
 				// Kaspi онлайн төлем: тек төлем түрлері мен предоплата сомасы (кілт, касса аты — dev панелінде)
-				if (mysqli_num_rows(db::query("SHOW TABLES LIKE 'company_xpay'")) && mysqli_num_rows(db::query("select company_id from company_xpay where company_id = '$cmp'"))) {
+				if (mysqli_num_rows(sch::q("SHOW TABLES LIKE 'company_xpay'")) && mysqli_num_rows(db::query("select company_id from company_xpay where company_id = '$cmp'"))) {
 					$pre = max(0, min(1000000, (int)preg_replace('/\D+/', '', (string)@$_POST['prepay_sum'])));
 					$ap = $sw('allow_prepay'); $af = $sw('allow_full'); $al = $sw('allow_later');
 					if ($ap && !$pre) $err = t::w('xp:Need prepay', 'Предоплата сомасын жазыңыз.');
@@ -223,7 +223,7 @@
 	if ($err) $msg = $err;
 
 	$c = $cmp ? mysqli_fetch_assoc(db::query("select * from company where id = '$cmp'")) : null;
-	$xp = ($cmp && mysqli_num_rows(db::query("SHOW TABLES LIKE 'company_xpay'"))) ? mysqli_fetch_assoc(db::query("select * from company_xpay where company_id = '$cmp'")) : null;
+	$xp = ($cmp && mysqli_num_rows(sch::q("SHOW TABLES LIKE 'company_xpay'"))) ? mysqli_fetch_assoc(db::query("select * from company_xpay where company_id = '$cmp'")) : null;
 	$xp_on = $xp && (int)$xp['is_on'] && $xp['api_key'] !== '';
 	$branches = [];
 	if ($c) { $q = db::query("select * from company_branch where company_id = '$cmp' order by number is null, number, id"); while ($q && $r = mysqli_fetch_assoc($q)) $branches[] = $r; }

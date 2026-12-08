@@ -3,7 +3,7 @@
 	class cost {
 
 		public static function ready() {
-			$q = db::query("show tables like 'product_comp_part'");
+			$q = sch::q("show tables like 'product_comp_part'");
 			return $q && mysqli_num_rows($q) > 0;
 		}
 

@@ -1,6 +1,7 @@
 <? 
 
    require 'db.php';
+   require_once __DIR__.'/schema.php'; // SHOW TABLES/COLUMNS кэші
    require 'fun.php';
    require 'product.php';
    require 't.php';
@@ -68,7 +69,7 @@
    $my_companies = [];
    if ($user_id) {
       // архивтегі компаниялар (dev панелі, company_sub.arh) таңдағышқа шықпайды; баған жоқ базада сүзгісіз
-      $arh_ok = (int)@mysqli_fetch_row(db::query("select count(*) from information_schema.columns where table_schema = database() and table_name = 'company_sub' and column_name = 'arh'"))[0];
+      $arh_ok = (int)sch::col('company_sub', 'arh');
       $arh_j = $arh_ok ? " left join company_sub cs on cs.company_id = c.id" : "";
       $arh_w = $arh_ok ? " and coalesce(cs.arh, 0) = 0" : "";
       if (@$user_right['positions_id'] == 1) $cq = db::query("select c.id, c.name, c.city, c.code from company c$arh_j where 1$arh_w order by c.number is null, c.number, c.id");

@@ -90,7 +90,7 @@
 
 	// ---------- Бағандар бар-жоғы (жаңа бағандар барлық базада болмауы мүмкін) ----------
 	$cols = [];
-	$col_q = db::query("SHOW COLUMNS FROM `retail_orders`");
+	$col_q = sch::q("SHOW COLUMNS FROM `retail_orders`");
 	while ($col_q && $col_d = mysqli_fetch_assoc($col_q)) $cols[$col_d['Field']] = 1;
 	$sum = function ($c) use ($cols) { return isset($cols[$c]) ? "COALESCE(SUM(`$c`), 0)" : "0"; };
 	// RED: pay_red-та тек үстеме (+%) жазылады, ал бағанда RED арқылы қабылданған толық сома керек

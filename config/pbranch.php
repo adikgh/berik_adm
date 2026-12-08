@@ -69,9 +69,9 @@
 				if ($pid && isset($pmap[$pid])) $pid = $pmap[$pid];
 				db::query("insert into product_set_item (set_id, product_id, comp_id, quantity) values ('$nid', ".($pid ? "'$pid'" : 'NULL').", ".($s['comp_id'] === null ? 'NULL' : "'".(int)$s['comp_id']."'").", '".(float)$s['quantity']."')");
 			}
-			if (mysqli_num_rows(db::query("show tables like 'product_img'"))) {
+			if (mysqli_num_rows(sch::q("show tables like 'product_img'"))) {
 				$ic = [];
-				$cq = db::query("show columns from product_img");
+				$cq = sch::q("show columns from product_img");
 				while ($c = mysqli_fetch_assoc($cq)) if (!in_array($c['Field'], ['id', 'product_id'], true)) $ic[] = '`'.$c['Field'].'`';
 				if ($ic) db::query("insert into product_img (product_id, ".implode(',', $ic).") select '$nid', ".implode(',', $ic)." from product_img where product_id = '$id'");
 			}

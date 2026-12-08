@@ -49,7 +49,7 @@
 			$q = db::query("select pi.product_id, pi.comp_id, pi.quantity from product_item pi join product p on p.id = pi.product_id where p.company_id = '$cmp' and pi.comp_id > 0");
 			while ($q && $r = mysqli_fetch_assoc($q)) $items[(int)$r['product_id']][] = $r;
 			$sets = [];
-			$t = db::query("show tables like 'product_set_item'");
+			$t = sch::q("show tables like 'product_set_item'");
 			if ($t && mysqli_num_rows($t)) {
 				$q = db::query("select si.set_id, si.product_id, si.comp_id, si.quantity from product_set_item si join product s on s.id = si.set_id where s.company_id = '$cmp'");
 				while ($q && $r = mysqli_fetch_assoc($q)) $sets[(int)$r['set_id']][] = $r;

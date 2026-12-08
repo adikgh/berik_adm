@@ -10,6 +10,7 @@
 
 		// Кестені және client_id бағанын жасау (бір рет, кейін ештеңе істемейді)
 		public static function install() {
+			if (sch::tb('company_client') && sch::col('retail_orders', 'client_id') && sch::col('company_client', 'ext_orders_cnt')) return; // бәрі бар (кэштен, сұранссыз)
 			db::query("CREATE TABLE IF NOT EXISTS `company_client` (
 				`id` int(11) NOT NULL AUTO_INCREMENT,
 				`company_id` int(11) NOT NULL,
@@ -29,13 +30,13 @@
 				KEY `last_dt` (`last_dt`)
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
 
-			if (!mysqli_num_rows(db::query("SHOW COLUMNS FROM `retail_orders` LIKE 'client_id'"))) {
+			if (!mysqli_num_rows(sch::q("SHOW COLUMNS FROM `retail_orders` LIKE 'client_id'"))) {
 				db::query("ALTER TABLE `retail_orders` ADD COLUMN `client_id` int(11) DEFAULT NULL AFTER `phone`");
 				db::query("ALTER TABLE `retail_orders` ADD KEY `client_id` (`client_id`)");
 			}
 
 			// Сырттан (SayFood т.б.) көшірілген тарих: sync() оны біздің тапсырыстарға қосады
-			if (!mysqli_num_rows(db::query("SHOW COLUMNS FROM `company_client` LIKE 'ext_orders_cnt'"))) {
+			if (!mysqli_num_rows(sch::q("SHOW COLUMNS FROM `company_client` LIKE 'ext_orders_cnt'"))) {
 				db::query("ALTER TABLE `company_client`
 					ADD COLUMN `ext_orders_cnt` int(11) NOT NULL DEFAULT 0 COMMENT 'сырттан көшірілген тапсырыс саны',
 					ADD COLUMN `ext_total_sum` int(11) NOT NULL DEFAULT 0 COMMENT 'сырттан көшірілген сома',
@@ -102,6 +103,9 @@
 		// Тапсырыстарды клиенттерге байланыстыру және кэшті жаңарту
 		public static function sync($company) {
 			$company = (int)$company;
+			// 2026-12-09: бүкіл клиент кестесін қайта санау ауыр (касса жазып жатқанда құлып). 10 минутта бір рет жеткілікті:
+			// касса жаңа тапсырысты клиентке өзі байлайды, бұл тек кэш (саны, сомасы, күндері) пен ескі тапсырыстар үшін.
+			if (!sch::every('clients_sync_'.$company, 600)) return;
 
 			// Соңғы 3 күнде телефоны өзгерген тапсырыстарды қайта байланыстыру
 			$rc = db::query("select ro.id, ro.phone, ro.client_id, c.phone cphone from retail_orders ro

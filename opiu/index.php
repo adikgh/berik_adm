@@ -47,7 +47,7 @@
 	}
 
 	// курьер жалақысы: сақталған күндік есеп болса — содан, әлі сақталмаған күн/курьер — тапсырыстардан (Кассадағыдай: жеткізу ақысы + компанияның жеткізу бағасы)
-	$cdr = mysqli_num_rows(db::query("SHOW TABLES LIKE 'courier_day_report'")) > 0;
+	$cdr = mysqli_num_rows(sch::q("SHOW TABLES LIKE 'courier_day_report'")) > 0;
 	$saved = []; // 'күн|курьер' => жалақы
 	if ($cdr) {
 		$q = db::query("select $b_pnl as d, `day` as dd, courier_id as u, salary from courier_day_report where company_id = '$company' and `day` >= '$r_start' and `day` < '$r_end'");

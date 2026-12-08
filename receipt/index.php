@@ -9,7 +9,7 @@
 	if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 	// 2026-12-07: 2+ точкада әр точканың өз чегі (?b=id). b жоқ — барлық точкаға ортақ чек
 	$brs = []; $q = db::query("select * from company_branch where company_id = '$cmp' order by number is null, number, id"); while ($q && $x = mysqli_fetch_assoc($q)) $brs[(int)$x['id']] = $x;
-	$rb_on = count($brs) > 1 && mysqli_num_rows(db::query("SHOW COLUMNS FROM `company_branch` LIKE 'receipt_cfg'"));
+	$rb_on = count($brs) > 1 && mysqli_num_rows(sch::q("SHOW COLUMNS FROM `company_branch` LIKE 'receipt_cfg'"));
 	$rb = $rb_on ? (int)@$_GET['b'] : 0; if (!isset($brs[$rb])) $rb = 0;
 	$rc = receipt::get($cmp, $rb);
 	$rb_own = $rb ? receipt::own($cmp, $rb) : [];

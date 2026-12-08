@@ -26,7 +26,7 @@
 	$gs = c2gram::status($company);
 	// сет құрамы бар ма (ЖИ «Сет құрамын фотодан жазу» үшін)
 	$pr_sets = [];
-	if (($tq = db::query("show tables like 'product_set_item'")) && mysqli_num_rows($tq)) { $sq = db::query("select distinct si.set_id from product_set_item si join product p on p.id = si.set_id where p.company_id = '$company' and p.arh = 0"); while ($x = mysqli_fetch_assoc($sq)) $pr_sets[$x['set_id']] = 1; }
+	if (($tq = sch::q("show tables like 'product_set_item'")) && mysqli_num_rows($tq)) { $sq = db::query("select distinct si.set_id from product_set_item si join product p on p.id = si.set_id where p.company_id = '$company' and p.arh = 0"); while ($x = mysqli_fetch_assoc($sq)) $pr_sets[$x['set_id']] = 1; }
 	$kn = [0 => 0, 1 => 0, 2 => 0, 3 => 0, 4 => 0]; $gn = ['all' => 0, 'ok' => 0, 'part' => 0, 'none' => 0];
 	while ($pr_d = mysqli_fetch_assoc($product)) {
 		$g = $gs[(int)$pr_d['id']] ?? ['k' => 0, 'st' => 'none', 'why' => 'unk', 'a' => 'd'.$pr_d['id']];

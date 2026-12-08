@@ -8,14 +8,14 @@ class c2fact {
 	public static function table() {
 		static $ok = null;
 		if ($ok !== null) return $ok;
-		$t = db::query("show tables like 'cost_setting_fact'");
+		$t = sch::q("show tables like 'cost_setting_fact'");
 		if (!$t || !mysqli_num_rows($t)) @db::query("CREATE TABLE IF NOT EXISTS `cost_setting_fact` (
 			`company_id` int(11) NOT NULL,
 			`orders_day` decimal(10,1) DEFAULT NULL, `salary` int(11) DEFAULT NULL, `rent` int(11) DEFAULT NULL, `utility` int(11) DEFAULT NULL,
 			`delivery` int(11) DEFAULT NULL, `ads` int(11) DEFAULT NULL, `markup` decimal(5,2) DEFAULT NULL, `upd_dt` datetime DEFAULT NULL,
 			PRIMARY KEY (`company_id`)
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Себес: Факт мәндері (қолмен), бос өріс — План'");
-		$t = db::query("show tables like 'cost_setting_fact'");
+		$t = sch::q("show tables like 'cost_setting_fact'");
 		return $ok = $t && mysqli_num_rows($t) > 0;
 	}
 	// [өріс => мән не null]; жазба жоқ болса null
@@ -51,14 +51,14 @@ class c2fact {
 			and o.order_status in (1, 8, 2, 11, 3, 9, 4) and o.ins_dt >= '$p_start' and o.ins_dt < '$p_to'"))[0];
 		// ОПиУ баптары (company_pnl, plan = 0)
 		$pnl = [];
-		$t = db::query("show tables like 'company_pnl'");
+		$t = sch::q("show tables like 'company_pnl'");
 		if ($t && mysqli_num_rows($t)) {
 			$q = db::query("select row_key, SUM(amount) a from company_pnl where company_id = '$cmp' and `plan` = 0 and `day` >= '$r_start' and `day` < '$r_end' group by row_key");
 			while ($q && $r = mysqli_fetch_assoc($q)) $pnl[$r['row_key']] = (float)$r['a'];
 		}
 		// курьер жалақысы (ОПиУ-дағыдай): сақталған күндік есеп, қалғаны тапсырыстардан (жеткізу ақысы + компанияның жеткізу бағасы)
 		$cour = 0; $saved = [];
-		$t = db::query("show tables like 'courier_day_report'");
+		$t = sch::q("show tables like 'courier_day_report'");
 		if ($t && mysqli_num_rows($t)) {
 			$q = db::query("select `day`, courier_id, salary from courier_day_report where company_id = '$cmp' and `day` >= '$r_start' and `day` < '$r_end'");
 			while ($q && $r = mysqli_fetch_assoc($q)) { $saved[$r['day'].'|'.$r['courier_id']] = 1; $cour += (int)$r['salary']; }

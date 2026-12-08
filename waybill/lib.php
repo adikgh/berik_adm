@@ -196,7 +196,7 @@
 			};
 			$w = $words($name); if (!$w) return 0;
 			$pc = fun::has_col('product_comp', 'price_src') ? "exists (select 1 from product_comp c where c.raw_id = r.id and c.price_src in ('ai', 'db'))" : '0';
-			$t = db::query("show tables like 'cost2_ai'"); $ca = $t && mysqli_num_rows($t) ? " or exists (select 1 from cost2_ai a where a.kind = 'r' and a.ref_id = r.id)" : '';
+			$t = sch::q("show tables like 'cost2_ai'"); $ca = $t && mysqli_num_rows($t) ? " or exists (select 1 from cost2_ai a where a.kind = 'r' and a.ref_id = r.id)" : '';
 			$q = db::query("select r.id, r.name_ru, r.name_kz from product_raw r where r.company_id = '$cmp' and ($pc$ca)
 				and not exists (select 1 from waybill_item i where i.raw_id = r.id)");
 			$hit = [];

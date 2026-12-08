@@ -40,7 +40,7 @@
 
 		<? // сет пе: ішінде басқа тағамдар бар (product_set_item). Сетте «Тағам құрамы» мен граммовка ескертуі көрсетілмейді.
 			$is_set = false;
-			$stq = db::query("show tables like 'product_set_item'");
+			$stq = sch::q("show tables like 'product_set_item'");
 			if ($stq && mysqli_num_rows($stq)) { $stq = db::query("select id from product_set_item where set_id = '$product_id' limit 1"); $is_set = $stq && mysqli_num_rows($stq) > 0; }
 			// түрі: 1 = сет (жинақ, комбо), 0 = позиция (жеке тағам), null = әлі белгісіз. Қолмен белгі (product.is_set) басым,
 			// болмаса құрамына қарап. Тек сол түрдің құрамы көрсетіледі.
@@ -152,7 +152,7 @@
 				}
 				// рецепті бар құрамдар (дайындама): атауын басқанда Себес бетінде рецепті ашылады
 				$ci_prep = [];
-				$tq = db::query("show tables like 'product_comp_part'");
+				$tq = sch::q("show tables like 'product_comp_part'");
 				if ($tq && mysqli_num_rows($tq)) { $pq = db::query("select distinct cp.comp_id from product_comp_part cp join product_comp c on c.id = cp.comp_id where c.company_id = '$company'"); while ($x = mysqli_fetch_assoc($pq)) $ci_prep[$x['comp_id']] = 1; }
 				$ci = db::query("select * from product_item where product_id = '$product_id' and comp_id > 0 order by ins_dt asc, id asc");
 				$ci_rows = []; $ci_cost = 0;

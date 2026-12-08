@@ -10,18 +10,18 @@ class gtpl {
 
 	public static function ready() {
 		static $ok = null;
-		if ($ok === null) { $q = db::query("show tables like 'grammovka_tpl_item'"); $ok = $q && mysqli_num_rows($q) > 0; }
+		if ($ok === null) { $q = sch::q("show tables like 'grammovka_tpl_item'"); $ok = $q && mysqli_num_rows($q) > 0; }
 		return $ok;
 	}
 	// install_semi.sql іске қосылған ба
 	public static function semi_ready() {
 		static $ok = null;
-		if ($ok === null) $ok = self::ready() && mysqli_num_rows(db::query("show columns from grammovka_tpl like 'kind'")) > 0;
+		if ($ok === null) $ok = self::ready() && mysqli_num_rows(sch::q("show columns from grammovka_tpl like 'kind'")) > 0;
 		return $ok;
 	}
 	public static function col($t, $c) {
 		static $m = [];
-		if (!isset($m[$t.$c])) $m[$t.$c] = mysqli_num_rows(db::query("show columns from `$t` like '$c'")) > 0;
+		if (!isset($m[$t.$c])) $m[$t.$c] = mysqli_num_rows(sch::q("show columns from `$t` like '$c'")) > 0;
 		return $m[$t.$c];
 	}
 	public static function e($s) { return mysqli_real_escape_string(db::$connect, (string)$s); }
@@ -163,7 +163,7 @@ class gtpl {
 		if (isset($d['is_set']) && (int)$d['is_set'] === 1) return true;
 		$pid = (int)$pid;
 		if ($pid) {
-			if ($si === null) { $t = db::query("show tables like 'product_set_item'"); $si = $t && mysqli_num_rows($t) > 0; }
+			if ($si === null) { $t = sch::q("show tables like 'product_set_item'"); $si = $t && mysqli_num_rows($t) > 0; }
 			if ($si && mysqli_num_rows(db::query("select id from product_set_item where set_id = '$pid' limit 1"))) return true;
 		}
 		if (isset($d['is_set']) && $d['is_set'] !== null) return false; // қолмен «позиция»
@@ -187,7 +187,7 @@ class gtpl {
 			".($ai ? "and (c.price_src is null or c.price_src <> 'ai')" : "")." and not exists (select 1 from product_comp_part x where x.comp_id = c.id)");
 		while ($q && $r = mysqli_fetch_row($q)) $p[] = (int)$r[0];
 		if ($p) { sort($p); return [$p[(int)floor((count($p) - 1) / 2)], 'db']; }
-		$t = db::query("show tables like 'grammovka_price'");
+		$t = sch::q("show tables like 'grammovka_price'");
 		if ($t && mysqli_num_rows($t) && ($r = mysqli_fetch_row(db::query("select price from grammovka_price where name_ru = '$e' and unit = '$u' and price > 0")))) return [(int)$r[0], 'ai'];
 		return [0, ''];
 	}
@@ -351,7 +351,7 @@ class gtpl {
 	public static function empty_dishes($cmp) {
 		$cmp = (int)$cmp; $rows = [];
 		$set = '';
-		$t = db::query("show tables like 'product_set_item'");
+		$t = sch::q("show tables like 'product_set_item'");
 		if ($t && mysqli_num_rows($t)) $set = " and not exists (select 1 from product_set_item s where s.set_id = p.id)";
 		// позиция / сет белгісі (бағаны болса): сеттің құрамы бөлек толтырылады
 		if (self::col('product', 'is_set')) $set .= " and coalesce(p.is_set, 0) = 0";

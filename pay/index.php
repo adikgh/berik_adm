@@ -9,7 +9,7 @@
 	$cmp = (int)$company;
 	$c = mysqli_fetch_assoc(db::query("select id, name from company where id = '$cmp'"));
 
-	$has = mysqli_num_rows(db::query("SHOW TABLES LIKE 'company_tariff_module'")) > 0;
+	$has = mysqli_num_rows(sch::q("SHOW TABLES LIKE 'company_tariff_module'")) > 0;
 	$tariffs = []; $mods = []; $tmods = [];
 	$tq = db::query("select * from company_tariff where arh = 0 order by number, id");
 	if ($tq) while ($r = mysqli_fetch_assoc($tq)) $tariffs[(int)$r['id']] = $r;

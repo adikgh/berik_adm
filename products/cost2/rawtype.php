@@ -7,8 +7,8 @@ class c2type {
 	public static function ready() {
 		static $ok = null;
 		if ($ok !== null) return $ok;
-		$t = db::query("show tables like 'company_raw_type'");
-		$c = db::query("show columns from product_raw like 'type_id'");
+		$t = sch::q("show tables like 'company_raw_type'");
+		$c = sch::q("show columns from product_raw like 'type_id'");
 		return $ok = $t && mysqli_num_rows($t) && $c && mysqli_num_rows($c);
 	}
 	// [type_id => ['id', 'name', 'unit', 'area', 'mode', 'price', 'n']]

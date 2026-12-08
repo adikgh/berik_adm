@@ -9,7 +9,7 @@
 	@include_once "../config/client_link.php";
 	include_once "../config/company_slug.php";
 
-	$has = mysqli_num_rows(db::query("SHOW TABLES LIKE 'company_menu'")) > 0;
+	$has = mysqli_num_rows(sch::q("SHOW TABLES LIKE 'company_menu'")) > 0;
 	$c = mysqli_fetch_assoc(db::query("select id, name, code, delivery, yourself, coffee, delivery_price from company where id = '$cmp'"));
 	$m = ['is_on' => 0, 'order_on' => 1, 'delivery_on' => 1, 'pickup_on' => 1, 'table_on' => 1, 'tables' => 0, 'min_sum' => 0, 'note' => ''];
 	if ($has) { $r = mysqli_fetch_assoc(db::query("select * from company_menu where company_id = '$cmp'")); if ($r) $m = array_merge($m, $r); }
@@ -68,7 +68,7 @@
 	$logo = ($st['logo'] && is_file($_SERVER['DOCUMENT_ROOT'].'/assets/uploads/qr/'.basename($st['logo']))) ? '/assets/uploads/qr/'.basename($st['logo']) : '';
 
 	// Мәзір көрінісі (company_menu.look, JSON)
-	$look_col = $has && mysqli_num_rows(db::query("SHOW COLUMNS FROM company_menu LIKE 'look'")) > 0;
+	$look_col = $has && mysqli_num_rows(sch::q("SHOW COLUMNS FROM company_menu LIKE 'look'")) > 0;
 	// Шаблондар тізімі мен бизнес түрі (company.biz_type, NULL = түр таңдалмаған)
 	include_once "../config/menu_tpls.php";
 	$biz = fun::has_col('company', 'biz_type') ? (int)@mysqli_fetch_row(db::query("select biz_type from company where id = '$cmp'"))[0] : 0;

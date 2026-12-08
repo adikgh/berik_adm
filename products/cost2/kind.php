@@ -7,7 +7,7 @@ class pkind {
 	public static function ready() {
 		static $ok = null;
 		if ($ok !== null) return $ok;
-		$c = db::query("show columns from product like 'kind_src'");
+		$c = sch::q("show columns from product like 'kind_src'");
 		return $ok = $c && mysqli_num_rows($c) > 0;
 	}
 	public static function names() {

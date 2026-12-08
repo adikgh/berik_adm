@@ -74,7 +74,7 @@ class c2raw {
 		$main = (int)$g['main']; $dup = array_values(array_filter(array_column($g['items'], 'id'), function ($i) use ($main) { return $i != $main; }));
 		if (!$dup) return 0;
 		$ids = implode(',', array_map('intval', $dup));
-		$has = function ($t) { $q = db::query("show tables like '$t'"); return $q && mysqli_num_rows($q) > 0; };
+		$has = function ($t) { $q = sch::q("show tables like '$t'"); return $q && mysqli_num_rows($q) > 0; };
 		mysqli_begin_transaction(db::$connect);
 		$ok = true;
 		$q = function ($sql) use (&$ok) { if ($ok && !db::query($sql)) { $ok = false; error_log('c2raw merge: '.mysqli_error(db::$connect)); } };

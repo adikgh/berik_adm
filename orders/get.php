@@ -49,7 +49,7 @@
       $oid = (int)@$_POST['id'];
       $o = mysqli_fetch_assoc(db::query("select * from retail_orders where id = '$oid' and company_id = '".(int)$company."' limit 1"));
       if (!$o) exit();
-      $lg_on = (bool)mysqli_num_rows(db::query("SHOW TABLES LIKE 'retail_orders_log'"));
+      $lg_on = (bool)mysqli_num_rows(sch::q("SHOW TABLES LIKE 'retail_orders_log'"));
       if (!isset($st_colors_db)) { $st_colors_db = []; $stc_q = db::query("select name_ru, clr from retail_orders_status"); while ($stc = mysqli_fetch_assoc($stc_q)) $st_colors_db[trim($stc["name_ru"])] = $stc["clr"]; } $st_colors = $st_colors_db; // түстер базадан: retail_orders_status.clr
       $last = [];
       if ($lg_on) {
@@ -151,7 +151,7 @@
       $old = mysqli_fetch_assoc(db::query("select сourier_id from retail_orders where id = '$order_id' and company_id = '".(int)$company."' limit 1"));
       if (!$old) { echo 'none'; exit(); }
       $upd = db::query("UPDATE `retail_orders` SET сourier_id = ".($id ? "'$id'" : "null").", upd_dt = '".date('Y-m-d H:i:s')."' WHERE id = '$order_id'");
-      if ((int)$old['сourier_id'] != $id && mysqli_num_rows(db::query("SHOW TABLES LIKE 'retail_orders_log'"))) db::query("INSERT INTO `retail_orders_log` (order_id, field, old_value, new_value, user_id, ins_dt) VALUES ('$order_id', 'courier', '".(int)$old['сourier_id']."', '".($id ?: '')."', '".(int)@$user_id."', '".date('Y-m-d H:i:s')."')");
+      if ((int)$old['сourier_id'] != $id && mysqli_num_rows(sch::q("SHOW TABLES LIKE 'retail_orders_log'"))) db::query("INSERT INTO `retail_orders_log` (order_id, field, old_value, new_value, user_id, ins_dt) VALUES ('$order_id', 'courier', '".(int)$old['сourier_id']."', '".($id ?: '')."', '".(int)@$user_id."', '".date('Y-m-d H:i:s')."')");
       echo 'yes';
 
       exit();

@@ -34,7 +34,7 @@ class gtpl_ai {
 	// Базадағы ұқсас рецептер: архивте емес компаниялардың дайындамалары мен тағам құрамы, шаблондар
 	public static function context($name) {
 		$out = [];
-		$arh = (int)@mysqli_fetch_row(db::query("select count(*) from information_schema.columns where table_schema = database() and table_name = 'company_sub' and column_name = 'arh'"))[0];
+		$arh = (int)sch::col('company_sub', 'arh');
 		$co = $arh ? " and not exists (select 1 from company_sub s where s.company_id = c.company_id and s.arh = 1)" : '';
 		$q = db::query("select c.id, c.name_ru, c.unit, c.yield_qty from product_comp c where ".self::like('c.name_ru', $name)."$co
 			and exists (select 1 from product_comp_part p where p.comp_id = c.id) order by c.id desc limit 3");

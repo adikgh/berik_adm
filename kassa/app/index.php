@@ -7,7 +7,7 @@
 	require_once "../../config/poswin.php";
 	$KA = include __DIR__.'/words.php';
 	try {
-		if (mysqli_num_rows(db::query("SHOW TABLES LIKE 'site_word'")) && !mysqli_num_rows(db::query("select id from site_word where name = 'ka:_v1' and lang = 'kz'"))) {
+		if (mysqli_num_rows(sch::q("SHOW TABLES LIKE 'site_word'")) && !mysqli_num_rows(db::query("select id from site_word where name = 'ka:_v1' and lang = 'kz'"))) {
 			$vals = [];
 			foreach ($KA as $k => $tr) foreach ($tr as $lg => $txt) if ($txt !== '')
 				$vals[] = "('".mysqli_real_escape_string(db::$connect, $k)."', '$lg', '".mysqli_real_escape_string(db::$connect, $txt)."')";
