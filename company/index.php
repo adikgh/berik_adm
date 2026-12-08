@@ -364,7 +364,7 @@
 	$t_has = false; foreach ($types as $t) if ($has($t[0])) $t_has = true;
 	$ot_br = $t_has && $multi && bt::ot_ok();
 	$bs_br = $multi && bt::bs_ok(); // 2+ точка: авто чек, Kaspi Red, бірнеше тапсырыс, жеткізу — әр точкада
-	$types_box = function ($bid, $cv, $btp) use ($types, $has, $h, $w, $swh, $save, $ot_use, $form) {
+	$types_box = function ($bid, $cv, $btp) use ($types, $has, $h, $w, $swh, $save, $ot_use, $form, $c) {
 		$ot = $btp ? bt::order_types($btp) : [];
 		$ot_name = function ($tid, $def) use ($ot, $w) { return $ot && !empty($ot[$tid]['w']) ? bt::w($ot[$tid]['w']) : $w($def); };
 		$ot_rare = function ($tid) use ($ot) { return $ot && !empty($ot[$tid]['rare']); }; ?>
@@ -380,7 +380,7 @@
 					<? endif ?>
 					<? if ($tid == 4 && $tu && $has('service_pct')): // ресторан сервис % ?>
 					<div class="cmp_sub" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><label class="cl_lbl"><i class="far fa-concierge-bell cmp_ti"></i><?=$h(t::w('Service charge % (dine-in)', 'Сервис % (залда)'))?></label>
-						<input type="number" name="service_pct" class="cl_inp" min="0" max="30" value="<?=(int)@$c0['service_pct']?>" style="width:80px"></div>
+						<input type="number" name="service_pct" class="cl_inp" min="0" max="30" value="<?=(int)@$c['service_pct']?>" style="width:80px"></div>
 					<? endif ?>
 					<? if ($tid == 4): ?></div><? endif ?>
 				<? endforeach ?>
