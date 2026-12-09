@@ -248,21 +248,44 @@
 													<div class="uc_uil2_trt3"><?=($service ? htmlspecialchars($service) : t::w('Service', 'Сервис'))?></div>
 												</div>
 											<? else: ?>
-												<? if ($ot == 1 || $ot == 2 || $pay_prepay): ?>
+												<? if ($ot == 1 || $ot == 2): // Жеткізу / Өзімен: предоплата pay_prepay-де (кез келген түрмен), prepay_method бос — ескі тапсырыс, предоплата pay_qr-да. Қалғаны курьерге / алғанда (касса карточкасымен бірдей)
+													$pre_m = (string)@$buy_d['prepay_method'];
+													$pre_sum = $pre_m !== '' ? $pay_prepay : (int)$buy_d['pay_qr'];
+													$rest_sum = $pre_m !== '' ? max(0, (int)$buy_d['total'] - $pre_sum) : (int)$buy_d['pay_cash'];
+													$pre_nm = ['qr' => 'Kaspi QR', 'transfer' => t::w('Transfer', 'Аударым'), 'cash' => t::w('Cash', 'Қолма-қол'), 'red' => 'Kaspi RED'];
+													$pay_parts = [];
+													if ($pre_sum > 0) {
+														if ($pre_m == 'mix') { $mx = ['qr' => (int)$buy_d['pay_qr'], 'transfer' => $pay_transfer]; $mx['cash'] = max(0, $pre_sum - $mx['qr'] - $mx['transfer']); foreach ($mx as $mk => $mv) if ($mv > 0) $pay_parts[] = $pre_nm[$mk].' '.number_format($mv, 0, '', ' '); }
+														else $pay_parts[] = $pre_nm[$pre_m] ?? 'Kaspi QR';
+													}
+													if ($rest_sum > 0) { $cm_nm = ['cash' => t::w('cash', 'қолма-қол'), 'kaspi' => 'Kaspi', 'mix' => t::w('mixed', 'аралас')]; $pay_parts[] = ($ot == 1 ? t::w('courier', 'курьерге') : t::w('on pickup', 'алғанда')).' '.($cm_nm[(string)@$buy_d['courier_method']] ?? t::w('cash', 'қолма-қол')); }
+													$pay_lbl = implode(' + ', $pay_parts); if ($pay_lbl !== '') $pay_lbl = mb_strtoupper(mb_substr($pay_lbl, 0, 1)).mb_substr($pay_lbl, 1); ?>
+												<div class="uc_uil2_trt">
+													<div class="uc_uil2_trt1"><?=t::w('Prepayment', 'Предоплата')?><?=($pre_sum > 0 && $pre_m !== '' && $pre_m != 'mix' ? ' ('.($pay_names[$pre_m] ?? htmlspecialchars($pre_m)).')' : '')?></div>
+													<div class="uc_uil2_trt2"></div>
+													<div class="uc_uil2_trt3 fr_price"><?=$pre_sum?></div>
+												</div>
+												<div class="uc_uil2_trt">
+													<div class="uc_uil2_trt1"><?=($ot == 1 ? (in_array((string)@$buy_d['courier_method'], ['kaspi', 'mix'], true) ? t::w('To courier', 'Курьерге') : t::w('To courier (cash)', 'Курьерге (нал)')) : t::w('On pickup', 'Алғанда төлейді'))?></div>
+													<div class="uc_uil2_trt2"></div>
+													<div class="uc_uil2_trt3 fr_price"><?=$rest_sum?></div>
+												</div>
+												<? if ($pay_lbl !== ''): ?>
+												<div class="uc_uil2_trt">
+													<div class="uc_uil2_trt1"><?=t::w('Paid by', 'Төлем түрі')?></div>
+													<div class="uc_uil2_trt2"></div>
+													<div class="uc_uil2_trt3"><?=htmlspecialchars($pay_lbl)?></div>
+												</div>
+												<? endif ?>
+												<? else: // Кафе т.б. ?>
+												<? if ($pay_prepay): ?>
 												<div class="uc_uil2_trt">
 													<div class="uc_uil2_trt1"><?=t::w('Prepayment', 'Предоплата')?><?=(@$buy_d['prepay_method'] ? ' ('.($pay_names[$buy_d['prepay_method']] ?? htmlspecialchars($buy_d['prepay_method'])).')' : '')?></div>
-													<div class="uc_uil2_trt2">-</div>
-													<div class="uc_uil2_trt3 fr_price"><?=($pay_prepay ?: (int)$buy_d['pay_qr'])?></div>
-												</div>
-												<? endif ?>
-												<? if ($ot == 1 || $ot == 2): ?>
-												<div class="uc_uil2_trt">
-													<div class="uc_uil2_trt1"><?=($ot == 1 ? t::w('To courier (cash)', 'Курьерге (нал)') : t::w('On pickup', 'Алғанда төлейді'))?></div>
 													<div class="uc_uil2_trt2"></div>
-													<div class="uc_uil2_trt3 fr_price"><?=$buy_d['pay_cash']?></div>
+													<div class="uc_uil2_trt3 fr_price"><?=$pay_prepay?></div>
 												</div>
 												<? endif ?>
-												<? if ($pay_transfer): ?>
+												<? if ($pay_transfer && $pm == 'mixed'): // аралас төлемде аударым бөлігі ?>
 												<div class="uc_uil2_trt">
 													<div class="uc_uil2_trt1"><?=t::w('Transfer', 'Аударым')?></div>
 													<div class="uc_uil2_trt2"></div>
@@ -275,6 +298,7 @@
 													<div class="uc_uil2_trt2"></div>
 													<div class="uc_uil2_trt3"><?=($pay_names[$pm] ?? htmlspecialchars($pm))?></div>
 												</div>
+												<? endif ?>
 												<? endif ?>
 											<? endif ?>
 										</div>

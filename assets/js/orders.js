@@ -270,7 +270,7 @@ $(document).ready(function() {
 				if (!m.isConnected) return
 				var box = document.createElement('div'); box.innerHTML = html
 				var cards = box.querySelectorAll('.or_card')
-				for (var i = 0; i < cards.length; i++) { m.parentNode.insertBefore(cards[i], m); if (window.ajxInit) ajxInit(cards[i]) }
+				for (var i = 0; i < cards.length; i++) { m.parentNode.insertBefore(cards[i], m); if (window.ajxInit) ajxInit(cards[i]); if (window.or_dd) or_dd($(cards[i])) }
 				var n = next + step
 				if (cards.length < step) m.remove(); else m.setAttribute('data-next', n)
 				var u = new URL(location.href); u.searchParams.set('n', n)

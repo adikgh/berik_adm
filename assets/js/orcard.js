@@ -29,6 +29,7 @@ $(function () {
 		box.on('click', '.cr_btn', function(e){ e.stopPropagation(); if (box.hasClass('cr_dis')) return; $('.cr_dd').not(box).removeClass('cr_open'); box.toggleClass('cr_open') })
 		box.on('click', '.cr_opt', function(e){ e.stopPropagation(); var i = +$(this).attr('data-i'); box.removeClass('cr_open'); if (i == sel.prop('selectedIndex')) return; sel.prop('selectedIndex', i).trigger('change'); show() })
 	}) }
+	window.or_dd = or_dd // айналдырып жүктелген карточкаларға да (orders.js)
 	or_dd($('.or_card'))
 	$(document).on('click', function(){ $('.cr_dd').removeClass('cr_open') })
 
