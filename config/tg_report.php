@@ -31,7 +31,7 @@ if (!function_exists('tg_report_send')) {
 			$token = (string)sys_set('tg_token');
 			if ($token === '' || !function_exists('curl_init')) { error_log('tg_report: no token or curl'); return false; }
 			$ch = curl_init('https://api.telegram.org/bot' . $token . '/sendMessage');
-			curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 10, CURLOPT_POST => true,
+			curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 6, CURLOPT_POST => true,
 				CURLOPT_POSTFIELDS => ['chat_id' => $chat, 'parse_mode' => 'html', 'disable_web_page_preview' => 'true', 'text' => mb_substr((string)$html, 0, 4000)]]);
 			$r = curl_exec($ch);
 			$err = curl_error($ch);
