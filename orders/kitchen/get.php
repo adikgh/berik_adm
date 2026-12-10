@@ -1,4 +1,5 @@
 <? include "../../config/core.php";
+	if (isset($_GET['queue'])) session_write_close(); // жиі сұрау: сессия құлпын бірден босатамыз, бір браузердің басқа сұраулары кезекте тұрмасын (хостинг процесс лимиті, 2026-12-10)
 	// Кухня экранының әрекеттері (orders/kitchen/index.php, assets/js/kitchen.js). Тек өз компаниясының тапсырысы.
 	if (!$user_id) exit('none');
 	$cid = (int)$company;
