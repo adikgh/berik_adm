@@ -269,6 +269,7 @@
 				<? endforeach ?>
 				</tbody>
 			</table></div>
+			<div class="c2_pg" hidden></div>
 		</div>
 
 		<!-- 2. Кесте: Шикізат → Дайындамалар → Тағамдар → Сеттер. Сұр астын сызылған мәнді басып өзгертуге болады -->
@@ -436,8 +437,32 @@
 		function filter() {
 			var v = qv().trim().toLowerCase();
 			document.querySelectorAll('.c2_f').forEach(function (el) { el.hidden = v !== '' && el.dataset.q.indexOf(v) < 0; });
+			window.c2Pg = 1; pageApply();
 		}
-		function reload() { var keep = qv(); ajx('.c2_page', function () { var el = document.querySelector('.c2_q'); if (el && keep) { el.value = keep; filter(); } sortApply(); }); }
+
+		// қорытынды кесте 10 жолдан беттерге бөлінеді (іздеу мен сұрыптаудан кейін), төменде ‹ 1 2 3 › ауыстырғыш
+		var PG = 10; if (!window.c2Pg) window.c2Pg = 1;
+		function pageApply() {
+			var tb = document.querySelector('.c2_sum tbody'), box = document.querySelector('.c2_pg'); if (!tb || !box) return;
+			var rows = Array.prototype.filter.call(tb.rows, function (tr) { return !tr.hidden; });
+			var all = Math.max(1, Math.ceil(rows.length / PG)), p = Math.min(Math.max(1, window.c2Pg), all); window.c2Pg = p;
+			Array.prototype.forEach.call(tb.rows, function (tr) { tr.classList.add('c2_pgoff'); });
+			rows.forEach(function (tr, i) { tr.cells[0].textContent = i + 1; if (i >= (p - 1) * PG && i < p * PG) tr.classList.remove('c2_pgoff'); });
+			box.hidden = all < 2; if (all < 2) { box.innerHTML = ''; return; }
+			var nums = [], i;
+			for (i = 1; i <= all; i++) if (i == 1 || i == all || Math.abs(i - p) <= 2) nums.push(i); else if (nums[nums.length - 1] !== 0) nums.push(0);
+			var b = function (n, lab, cls, dis) { return '<button type="button" class="c2_pg_b' + (cls ? ' ' + cls : '') + '" data-p="' + n + '"' + (dis ? ' disabled' : '') + '>' + lab + '</button>'; };
+			var h = b(p - 1, '<i class="far fa-angle-left"></i>', 'c2_pg_ar', p == 1);
+			nums.forEach(function (n) { h += n ? b(n, n, n == p ? 'c2_pg_act' : '') : '<span class="c2_pg_dot">…</span>'; });
+			h += b(p + 1, '<i class="far fa-angle-right"></i>', 'c2_pg_ar', p == all);
+			h += '<span class="c2_pg_inf">' + ((p - 1) * PG + 1) + '–' + Math.min(p * PG, rows.length) + ' / ' + rows.length + '</span>';
+			box.innerHTML = h;
+		}
+		$(document).on('click', '.c2_pg_b', function () {
+			window.c2Pg = +this.dataset.p; pageApply();
+			var c = document.getElementById('c2_sec_sets'); if (c && c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: 'start' });
+		});
+		function reload() { var keep = qv(); ajx('.c2_page', function () { var el = document.querySelector('.c2_q'); var pg = window.c2Pg; if (el && keep) { el.value = keep; filter(); } window.c2Pg = pg; sortApply(); pageApply(); }); }
 
 		// қорытынды кестені сұрыптау: бағанның атауын басу (сандар алдымен кемуі, атау өсуі), таңдау localStorage c2_sort-та
 		var SK = 'c2_sort';
@@ -452,14 +477,14 @@
 			ths[s.c].classList.add(s.d == 'a' ? 'c2_srt_a' : 'c2_srt_d');
 			var rows = Array.prototype.slice.call(tb.rows), val = function (tr) { var td = tr.cells[s.c]; return td ? td.dataset.v || '' : ''; };
 			rows.sort(function (a, b) { var x = val(a), y = val(b); return dir * (txt ? x.localeCompare(y, ['kk', 'ru'], { sensitivity: 'base' }) : (parseFloat(x) || 0) - (parseFloat(y) || 0)); });
-			rows.forEach(function (tr, i) { tr.cells[0].textContent = i + 1; tb.appendChild(tr); });
+			rows.forEach(function (tr) { tb.appendChild(tr); });
 		}
 		$(document).on('click', '.c2_sum th.c2_srt', function () {
 			var c = this.cellIndex, s = sortGet();
 			var d = s && s.c == c ? (s.d == 'a' ? 'd' : 'a') : (this.dataset.st == 't' ? 'a' : 'd');
-			sortSet({ c: c, d: d }); sortApply();
+			sortSet({ c: c, d: d }); window.c2Pg = 1; sortApply(); pageApply();
 		});
-		sortApply(); $(document).on('ajx:done', sortApply);
+		sortApply(); pageApply(); $(document).on('ajx:done', function () { sortApply(); pageApply(); });
 
 		// ескі Себес сілтемелері: ?prep=N — дайындама терезесі, #missing — граммовкасы жоқтар, #prep — дайындамалар
 		window.addEventListener('load', function () {
