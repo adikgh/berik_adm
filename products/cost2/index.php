@@ -123,6 +123,9 @@
 		}
 		// сет болып табылатын өнім Тағамдар бағанында қайталанбайды; құрамы жоқ тағамдар да шығады (бос блок, «+ Зат қосу»)
 		foreach ($sets as $sid => $x) unset($dishes[$sid]);
+		// архивтегі тағам (біріктіріліп кеткен дубликат) Тағамдар бағанында шықпайды; тек әлі қай сетте тұрса ғана қалады
+		$in_set = []; foreach ($sets as $x) foreach ($x['rows'] as $rw) if (strpos((string)$rw['lnk'], 'd') === 0) $in_set[(int)substr($rw['lnk'], 1)] = 1;
+		foreach ($dishes as $pid => $x) if (!empty($prd[$pid]['arh']) && !isset($in_set[$pid])) unset($dishes[$pid]);
 		foreach ($prd as $pid => $p) if (!$p['arh'] && !isset($sets[$pid]) && !isset($dishes[$pid])) $dishes[$pid] = ['id' => $pid, 'name' => $p['name'], 'price' => $p['price'], 'sum' => 0, 'rows' => []];
 		$by_name = function ($a, $b) { return strcasecmp($a['name'], $b['name']); };
 		uasort($preps, $by_name);
