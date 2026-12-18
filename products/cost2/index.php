@@ -28,7 +28,7 @@
 		$lk_on = c2link::ready();
 		if ($lk_on) c2link::sync($cmp);
 		$lmap = $lk_on ? c2link::map($cmp) : [];
-		$n_lk = $lk_on ? count(c2link::candidates($cmp)) : 0;
+		$n_lk = count(c2link::candidates($cmp)); // біріктіру gram_of бағанынсыз да істейді
 		cost::recalc($cmp);
 		$st = cost::setting($cmp);
 		$over = cost::overhead($st);
@@ -436,7 +436,7 @@
 				<? foreach ($dishes as $x): $pr = $x['price'] ? ($x['price'] - $x['sum']) / $x['price'] * 100 : 0; ?>
 					<? $xk = $km[$x['id']] ?? 0; $lsrc = $lmap[$x['id']] ?? 0; ?>
 					<div class="c2_card c2_blk c2_f<?=$x['rows'] ? '' : ' c2_blk_e'?><?=$xk == 4 ? ' c2_blk_none' : ''?>" data-k="<?=$xk?>"<?=isset($miss_ids[$x['id']]) ? ' data-miss="1"' : ''?> id="d<?=$x['id']?>" data-q="<?=$h(mb_strtolower($x['name']))?>">
-						<div class="c2_bh"><? if ($kind_on): ?><input type="checkbox" class="c2_ksel" value="<?=$x['id']?>" aria-label="✓"><? endif ?><a href="/products/item/?id=<?=$x['id']?>"><?=$h($x['name'])?></a><?=isset($aim['p'][$x['id']]) ? ' '.$AIT : ''?><? if ($x['price']): ?><span><?=$f($x['price'])?> ₸</span><? endif ?><? if ($lsrc): ?><span class="c2_lk_tag" title="<?=$h(t::w('c2 Same dish hint', 'Граммовкасы осы тағамнан алынады'))?>">= <a href="#d<?=$lsrc?>" class="c2_go"><?=$h($prd[$lsrc]['name'] ?? '?')?></a><button type="button" class="c2_lk_un" data-id="<?=$x['id']?>" title="<?=$h(t::w('c2 Same dish unlink', 'Байланысты алу'))?>"><i class="fal fa-times"></i></button></span><? elseif ($lk_on && $xk != 3 && $xk != 4): ?><button type="button" class="c2_lk_b" data-id="<?=$x['id']?>" title="<?=$h(t::w('c2 Same dish btn', 'Басқа тағаммен бірдей (граммовкасын сонан алу)'))?>"><i class="fal fa-clone"></i></button><? endif ?><?=isset($bk['dish'][$x['id']]) ? $CS('dish', $x['id']) : (isset($bk['flat'][$x['id']]) ? $CS('flat', $x['id']) : '')?><? if ($kind_on): ?><span class="st_page c2_kw"><span class="st_seg c2_kseg" data-id="<?=$x['id']?>"><? foreach ([1 => 'fa-box-full', 2 => 'fa-hamburger', 3 => 'fa-wine-bottle', 4 => 'fa-ban'] as $kk => $ico): ?><button type="button" class="st_seg_i<?=$xk == $kk ? ' st_seg_act' : ''?>" data-k="<?=$kk?>" title="<?=$h($kn[$kk])?>"><i class="fal <?=$ico?>"></i></button><? endforeach ?></span></span><? endif ?><?=$xk == 3 && !$x['rows'] ? '<button type="button" class="c2_ai_set c2_glink" data-id="'.$x['id'].'" data-name="'.$h($x['name']).'"><i class="fal fa-link"></i> '.t::w('gl Link btn', 'Шикізатпен байланыстыру').'</button>' : ''?></div>
+						<div class="c2_bh"><? if ($kind_on): ?><input type="checkbox" class="c2_ksel" value="<?=$x['id']?>" aria-label="✓"><? endif ?><a href="/products/item/?id=<?=$x['id']?>"><?=$h($x['name'])?></a><?=isset($aim['p'][$x['id']]) ? ' '.$AIT : ''?><? if ($x['price']): ?><span><?=$f($x['price'])?> ₸</span><? endif ?><? if ($lsrc): ?><span class="c2_lk_tag" title="<?=$h(t::w('c2 Same dish hint', 'Граммовкасы осы тағамнан алынады'))?>">= <a href="#d<?=$lsrc?>" class="c2_go"><?=$h($prd[$lsrc]['name'] ?? '?')?></a><button type="button" class="c2_lk_un" data-id="<?=$x['id']?>" title="<?=$h(t::w('c2 Same dish unlink', 'Байланысты алу'))?>"><i class="fal fa-times"></i></button></span><? elseif ($xk != 3 && $xk != 4): ?><button type="button" class="c2_lk_b" data-id="<?=$x['id']?>" title="<?=$h(t::w('c2 Same dish btn', 'Басқа тағаммен бірдей (граммовкасын сонан алу)'))?>"><i class="fal fa-clone"></i></button><? endif ?><?=isset($bk['dish'][$x['id']]) ? $CS('dish', $x['id']) : (isset($bk['flat'][$x['id']]) ? $CS('flat', $x['id']) : '')?><? if ($kind_on): ?><span class="st_page c2_kw"><span class="st_seg c2_kseg" data-id="<?=$x['id']?>"><? foreach ([1 => 'fa-box-full', 2 => 'fa-hamburger', 3 => 'fa-wine-bottle', 4 => 'fa-ban'] as $kk => $ico): ?><button type="button" class="st_seg_i<?=$xk == $kk ? ' st_seg_act' : ''?>" data-k="<?=$kk?>" title="<?=$h($kn[$kk])?>"><i class="fal <?=$ico?>"></i></button><? endforeach ?></span></span><? endif ?><?=$xk == 3 && !$x['rows'] ? '<button type="button" class="c2_ai_set c2_glink" data-id="'.$x['id'].'" data-name="'.$h($x['name']).'"><i class="fal fa-link"></i> '.t::w('gl Link btn', 'Шикізатпен байланыстыру').'</button>' : ''?></div>
 						<table class="c2_tbl">
 							<tbody>
 							<? foreach ($x['rows'] as $r): ?>
@@ -868,7 +868,8 @@
 		$(document).on('click', '.c2_rt_m', function () { send('rtype', { id: this.dataset.id, f: 'mode', v: this.dataset.m }); });
 
 		// БІРДЕЙ ТАҒАМДАР (products/cost2/link.php): «= Цезарь» байланысы, қолмен байлау, ұсыныстар терезесі
-		var LK = <?=json_encode(['title' => t::w('c2 Same dishes title', 'Бірдей тағамдар'), 'hint' => t::w('c2 Same dishes hint2', 'Аты бөлек, заты бір тағам — бір зат болып қалуы керек. «Біріктіру»: сол жақтағы тағам қалады, оң жақтағы тұрған жерінде (сет құрамы, сыйлық, байланыс) соған ауысып, архивке түседі; өткен тапсырыстар өзгермейді. «Байлау»: екеуі де мәзірде қалады, оң жақтағының граммовкасы сол жақтағыдан алынады. ⇄ — қайсысы қалатынын ауыстыру.'),
+		var LK_ON = <?=!empty($lk_on) ? 1 : 0?>; // байлау үшін product.gram_of керек (cost2_link.sql); біріктіру онсыз да
+		var LK = <?=json_encode(['title' => t::w('c2 Same dishes title', 'Бірдей тағамдар'), 'all' => t::w('c2 Same dishes all', 'Барлығын белгілеу (тек белгіленгендері өзгереді)'), 'hint' => t::w('c2 Same dishes hint2', 'Аты бөлек, заты бір тағам — бір зат болып қалуы керек. «Біріктіру»: сол жақтағы тағам қалады, оң жақтағы тұрған жерінде (сет құрамы, сыйлық, байланыс) соған ауысып, архивке түседі; өткен тапсырыстар өзгермейді. «Байлау»: екеуі де мәзірде қалады, оң жақтағының граммовкасы сол жақтағыдан алынады. ⇄ — қайсысы қалатынын ауыстыру.'),
 			'go' => t::w('c2 Same dishes go', 'Байлау'), 'merge' => t::w('c2 Same dishes merge', 'Біріктіру'), 'none' => t::w('c2 Same dishes none', 'Ұсыныс жоқ'), 'pick' => t::w('c2 Same dish pick2', 'Осы тағаммен бірдей тағам'), 'rows' => t::w('c2 Same dish rows', 'зат')], JSON_UNESCAPED_UNICODE)?>;
 		$(document).on('click', '.c2_lk_un', function (e) { e.preventDefault(); e.stopPropagation(); send('dl_unlink', { to: this.dataset.id }); });
 		$(document).on('click', '.c2_lk_b', function (e) {
@@ -876,11 +877,11 @@
 			var bh = this.closest('.c2_bh'), me = this.dataset.id; if (bh.querySelector('.c2_lk_f')) return;
 			var list = opts('d').filter(function (x) { return x.c != 'd' + me; });
 			var f = document.createElement('div'); f.className = 'c2_addf c2_lk_f';
-			f.innerHTML = '<input class="c2_ein c2_ein_w" list="c2_lkdl' + me + '" placeholder="' + esc(LK.pick) + '"><datalist id="c2_lkdl' + me + '">' + list.map(function (x) { return '<option value="' + esc(x.n) + '">'; }).join('') + '</datalist><button type="button" class="c2_lk_mi">' + esc(LK.merge) + '</button><button type="button" class="c2_ok" title="' + esc(LK.go) + '"><i class="far fa-link"></i></button>';
+			f.innerHTML = '<input class="c2_ein c2_ein_w" list="c2_lkdl' + me + '" placeholder="' + esc(LK.pick) + '"><datalist id="c2_lkdl' + me + '">' + list.map(function (x) { return '<option value="' + esc(x.n) + '">'; }).join('') + '</datalist><button type="button" class="c2_lk_mi">' + esc(LK.merge) + '</button>' + (LK_ON ? '<button type="button" class="c2_ok" title="' + esc(LK.go) + '"><i class="far fa-link"></i></button>' : '');
 			bh.after(f);
 			var inp = f.querySelector('input'); inp.focus();
 			var go = function () { var v = inp.value.trim().toLowerCase(), x = list.filter(function (o) { return o.n.trim().toLowerCase() == v; })[0]; if (!x) { mess(T.pick, 'warn'); return; } send('dl_link', { to: me, from: x.c.slice(1) }); };
-			f.querySelector('.c2_ok').onclick = go;
+			if (f.querySelector('.c2_ok')) f.querySelector('.c2_ok').onclick = go;
 			// біріктіру: таңдалған тағам қалады, осы тағам соған ауысып архивке түседі
 			f.querySelector('.c2_lk_mi').onclick = function () { var v = inp.value.trim().toLowerCase(), x = list.filter(function (o) { return o.n.trim().toLowerCase() == v; })[0]; if (!x) { mess(T.pick, 'warn'); return; } send('dl_merge', { keep: x.c.slice(1), dup: me }); };
 			inp.addEventListener('keydown', function (ev) { if (ev.key == 'Enter') { ev.preventDefault(); go(); } if (ev.key == 'Escape') f.remove(); });
@@ -888,17 +889,21 @@
 		$(document).on('click', '.c2_lk_all', function () {
 			if (document.querySelector('.c2_lkmod')) return;
 			var m = document.createElement('div'); m.className = 'gt_modal c2_cmod c2_lkmod';
-			m.innerHTML = '<div class="gt_mbox"><h4>' + esc(LK.title) + '</h4><p class="c2_dup_h">' + esc(LK.hint) + '</p><ol class="mi_posts c2_lk_l"><li>…</li></ol><div class="c2_cm_sum"></div><div class="gt_mb"><button type="button" class="btn c2_lk_mg" disabled>' + esc(LK.merge) + '</button><button type="button" class="btn c2_lk_go c2_lk_sec" disabled>' + esc(LK.go) + '</button><button type="button" class="btn c2_cm_close">' + esc(CL.close) + '</button></div></div>';
+			m.innerHTML = '<div class="gt_mbox"><h4>' + esc(LK.title) + '</h4><p class="c2_dup_h">' + esc(LK.hint) + '</p><label class="c2_lk_al"><input type="checkbox" class="c2_lk_ca"> ' + esc(LK.all) + '</label><ol class="mi_posts c2_lk_l"><li>…</li></ol><div class="c2_cm_sum"></div><div class="gt_mb"><button type="button" class="btn c2_lk_mg" disabled>' + esc(LK.merge) + '</button>' + (LK_ON ? '<button type="button" class="btn c2_lk_go c2_lk_sec" disabled>' + esc(LK.go) + '</button>' : '') + '<button type="button" class="btn c2_cm_close">' + esc(CL.close) + '</button></div></div>';
 			document.body.appendChild(m);
 			var l = m.querySelector('.c2_lk_l'), go = m.querySelector('.c2_lk_go'), mg = m.querySelector('.c2_lk_mg'), changed = false;
 			m.querySelector('.c2_cm_close').onclick = function () { m.remove(); if (changed) reload(); };
-			var cnt = function () { var n = l.querySelectorAll('.c2_lk_c:checked').length; go.disabled = mg.disabled = !n; go.textContent = LK.go + ' (' + n + ')'; mg.textContent = LK.merge + ' (' + n + ')'; };
+			if (!go) go = document.createElement('button'); // байлау батырмасы жоқ болса (SQL салынбаған)
+			var ca = m.querySelector('.c2_lk_ca');
+			ca.onchange = function () { l.querySelectorAll('.c2_lk_c:not(:disabled)').forEach(function (x) { x.checked = ca.checked; x.closest('li').classList.toggle('c2_lk_on', ca.checked); }); cnt(); };
+			var cnt = function () { var n = l.querySelectorAll('.c2_lk_c:checked').length, all = l.querySelectorAll('.c2_lk_c').length; ca.checked = all && n == all; ca.indeterminate = n && n < all; go.disabled = mg.disabled = !n; go.textContent = LK.go + ' (' + n + ')'; mg.textContent = LK.merge + ' (' + n + ')'; };
 			var item = function (p) { return '<span class="c2_lk_s"><b>' + esc(p.fname) + '</b> <small>' + p.fn + ' ' + esc(LK.rows) + '</small></span><button type="button" class="c2_lk_sw" title="⇄">⇄</button><span class="c2_lk_d">← ' + esc(p.tname) + ' <small>' + p.tn + ' ' + esc(LK.rows) + '</small></span>'; };
 			contPost('/products/cost2/get.php?a=dl_list', {}).then(function (d) {
 				var ps = (d && d.pairs) || [];
 				if (!ps.length) { l.innerHTML = '<li>' + esc(LK.none) + '</li>'; return; }
 				l.innerHTML = ps.map(function (p, i) { return '<li data-i="' + i + '"><input type="checkbox" class="c2_lk_c"><span class="mi_pt">' + item(p) + '</span><i class="mi_ps fal"></i></li>'; }).join('');
-				l.addEventListener('change', cnt); cnt();
+				l.addEventListener('change', function (e) { if (e.target.classList.contains('c2_lk_c')) e.target.closest('li').classList.toggle('c2_lk_on', e.target.checked); cnt(); }); cnt();
+				l.addEventListener('click', function (e) { var li = e.target.closest('li'); if (!li || e.target.closest('.c2_lk_sw,input') || !li.querySelector('.c2_lk_c') || li.querySelector('.c2_lk_c').disabled) return; var c = li.querySelector('.c2_lk_c'); c.checked = !c.checked; li.classList.toggle('c2_lk_on', c.checked); cnt(); });
 				l.addEventListener('click', function (e) {
 					var b = e.target.closest('.c2_lk_sw'); if (!b) return;
 					var li = b.closest('li'), p = ps[+li.dataset.i];
@@ -907,7 +912,7 @@
 				});
 				var run = function (act) {
 					var lis = [].slice.call(l.querySelectorAll('li')).filter(function (x) { return x.querySelector('.c2_lk_c').checked; }), i = 0;
-					go.disabled = mg.disabled = true; l.querySelectorAll('input,.c2_lk_sw').forEach(function (x) { x.disabled = true; });
+					go.disabled = mg.disabled = ca.disabled = true; l.querySelectorAll('input,.c2_lk_sw').forEach(function (x) { x.disabled = true; });
 					(function next() {
 						if (i >= lis.length) { changed = true; go.hidden = mg.hidden = true; return; }
 						var li = lis[i++], p = ps[+li.dataset.i]; li.classList.add('mi_p_on');
