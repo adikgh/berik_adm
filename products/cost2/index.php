@@ -87,8 +87,8 @@
 		// точка бойынша бөлек мәзір: аттас тағамдар араласпайды, атауына точка аты қосылады
 		require_once __DIR__.'/../../config/pbranch.php';
 		$cbr_on = pbr::load($cmp);
-		$q = db::query("select p.id, p.name_ru, p.name_kz, p.price, p.arh".($cbr_on ? ", p.branch_id" : "")." from product p where p.company_id = '$cmp'");
-		while ($q && $r = mysqli_fetch_assoc($q)) if (($km[(int)$r['id']] ?? 0) != 4) $prd[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => trim(strip_tags($r['name_ru'] ?: $r['name_kz'])).pbr::lbl('', $r['branch_id'] ?? 0), 'price' => (int)preg_replace('/\D+/', '', (string)$r['price']), 'arh' => (int)$r['arh']];
+		$q = db::query("select p.id, p.name_ru, p.name_kz, p.price, p.arh, p.catalog_id".($cbr_on ? ", p.branch_id" : "")." from product p where p.company_id = '$cmp'");
+		while ($q && $r = mysqli_fetch_assoc($q)) if (($km[(int)$r['id']] ?? 0) != 4) $prd[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => trim(strip_tags($r['name_ru'] ?: $r['name_kz'])).pbr::lbl('', $r['branch_id'] ?? 0), 'price' => (int)preg_replace('/\D+/', '', (string)$r['price']), 'arh' => (int)$r['arh'], 'cat' => (int)$r['catalog_id']];
 		$dishes = [];
 		$q = db::query("select pi.id, pi.product_id, pi.comp_id, pi.quantity from product_item pi join product p on p.id = pi.product_id where p.company_id = '$cmp' and pi.comp_id > 0 order by pi.product_id, pi.id");
 		while ($q && $r = mysqli_fetch_assoc($q)) {
@@ -128,6 +128,12 @@
 		foreach ($dishes as $pid => $x) if (!empty($prd[$pid]['arh']) && !isset($in_set[$pid])) unset($dishes[$pid]);
 		foreach ($prd as $pid => $p) if (!$p['arh'] && !isset($sets[$pid]) && !isset($dishes[$pid])) $dishes[$pid] = ['id' => $pid, 'name' => $p['name'], 'price' => $p['price'], 'sum' => 0, 'rows' => []];
 		$by_name = function ($a, $b) { return strcasecmp($a['name'], $b['name']); };
+		// Тағамдар бағанының санат сүзгісі мен сұрыптауы: мәзір санаттары (Ролл, Пицца...) мәзірдегі ретімен
+		$dcat = []; $dcat_n = [];
+		foreach ($dishes as $pid => $x) { $c = (int)($prd[$pid]['cat'] ?? 0); $dcat_n[$c] = ($dcat_n[$c] ?? 0) + 1; }
+		$q = db::query("select id, name_ru, name_kz".($cbr_on ? ", branch_id" : "")." from product_catalog where company_id = '$cmp' order by ".pbr::cat_order());
+		$ci = 0; while ($q && $r = mysqli_fetch_assoc($q)) if (isset($dcat_n[(int)$r['id']])) $dcat[(int)$r['id']] = ['n' => trim(strip_tags($r['name_ru'] ?: $r['name_kz'])).pbr::lbl('', $r['branch_id'] ?? 0), 'o' => ++$ci, 'c' => $dcat_n[(int)$r['id']]];
+		foreach ($dcat_n as $c => $n) if (!isset($dcat[$c])) $dcat_n0 = ($dcat_n0 ?? 0) + $n;
 		uasort($preps, $by_name);
 		uasort($dishes, function ($a, $b) { return [!$a['rows'], mb_strtolower($a['name'])] <=> [!$b['rows'], mb_strtolower($b['name'])]; });
 		// «+ Зат қосу» тізімдері: шикізат, құрам/дайындама, мәзір тағамы
@@ -436,9 +442,13 @@
 				<div class="c2_ch c2_ch3"><b>3</b> <?=t::w('c2 Dishes (grams)', 'Тағамдар (граммовка)')?> <span><?=count($dishes)?></span></div>
 				<? if ($n_lk): ?><div class="c2_pbtn"><button type="button" class="c2_semifix c2_lk_all"><i class="fal fa-clone"></i> <span><?=$h(str_replace('{n}', $n_lk, t::w('c2 Same dishes btn', 'Бірдей болуы мүмкін {n} тағам')))?></span></button></div><? endif ?>
 				<?=($brk['dish'] ?? []) || ($brk['kind'] ?? []) || ($brk['goods'] ?? []) ? '<div class="c2_pbtn">'.$CB('kind', count($brk['kind'] ?? []), t::w('c2 Cont kind', 'Түрі белгісіз {n} тағамның түрін ЖИ анықтау'), 'fa-tags').$CB('dish', count($brk['dish'] ?? []), t::w('c2 Cont dish', 'Граммовкасы жоқ {n} позицияны ЖИ-мен толтыру'), 'fa-utensils').$CB('goods', count($brk['goods'] ?? []), t::w('c2 Cont goods', 'Тікелей шикізат {n} позицияны шикізатқа байлау'), 'fa-wine-bottle').'</div>' : ''?>
-				<? foreach ($dishes as $x): $pr = $x['price'] ? ($x['price'] - $x['sum']) / $x['price'] * 100 : 0; ?>
+				<? if (count($dishes) > 1): ?><div class="c2_dbar">
+					<select class="c2_in c2_dcat" aria-label="<?=$h(t::w('c2 Category', 'Санат'))?>"><option value=""><?=$h(t::w('c2 All categories', 'Барлық санат'))?> (<?=count($dishes)?>)</option><? foreach ($dcat as $cid => $c): ?><option value="<?=$cid?>"><?=$h($c['n'])?> (<?=$c['c']?>)</option><? endforeach ?><? if (!empty($dcat_n0)): ?><option value="0"><?=$h(t::w('c2 No category', 'Санатсыз'))?> (<?=$dcat_n0?>)</option><? endif ?></select>
+					<select class="c2_in c2_dsort" aria-label="<?=$h(t::w('c2 Sort', 'Сұрыптау'))?>"><option value="cat"><?=$h(t::w('c2 Sort category', 'Санат бойынша'))?></option><option value="name"><?=$h(t::w('c2 Sort name', 'Аты А–Я'))?></option><option value="cost"><?=$h(t::w('c2 Sort cost', 'Себес % жоғары'))?></option><option value="price"><?=$h(t::w('c2 Sort price', 'Бағасы жоғары'))?></option></select>
+				</div><? endif ?>
+				<? foreach ($dishes as $x): $pr = $x['price'] ? ($x['price'] - $x['sum']) / $x['price'] * 100 : 0; $xc = (int)($prd[$x['id']]['cat'] ?? 0); if (!isset($dcat[$xc])) $xc = 0; ?>
 					<? $xk = $km[$x['id']] ?? 0; $lsrc = $lmap[$x['id']] ?? 0; ?>
-					<div class="c2_card c2_blk c2_f<?=$x['rows'] ? '' : ' c2_blk_e'?><?=$xk == 4 ? ' c2_blk_none' : ''?>" data-k="<?=$xk?>"<?=isset($miss_ids[$x['id']]) ? ' data-miss="1"' : ''?> id="d<?=$x['id']?>" data-q="<?=$h(mb_strtolower($x['name']))?>">
+					<div class="c2_card c2_blk c2_f<?=$x['rows'] ? '' : ' c2_blk_e'?><?=$xk == 4 ? ' c2_blk_none' : ''?>" data-k="<?=$xk?>"<?=isset($miss_ids[$x['id']]) ? ' data-miss="1"' : ''?> id="d<?=$x['id']?>" data-q="<?=$h(mb_strtolower($x['name']))?>" data-cat="<?=$xc?>" data-co="<?=$xc ? $dcat[$xc]['o'] : 9999?>" data-cn="<?=$h($xc ? $dcat[$xc]['n'] : t::w('c2 No category', 'Санатсыз'))?>" data-cp="<?=$x['price'] > 0 && $x['rows'] ? round($x['sum'] / $x['price'] * 100, 1) : -1?>" data-pr="<?=(int)$x['price']?>" data-e="<?=$x['rows'] ? 0 : 1?>">
 						<div class="c2_bh"><? if ($kind_on): ?><input type="checkbox" class="c2_ksel" value="<?=$x['id']?>" aria-label="✓"><? endif ?><a href="/products/item/?id=<?=$x['id']?>"><?=$h($x['name'])?></a><?=isset($aim['p'][$x['id']]) ? ' '.$AIT : ''?><? if ($x['price']): ?><span><?=$f($x['price'])?> ₸</span><? endif ?><? if ($lsrc): ?><span class="c2_lk_tag" title="<?=$h(t::w('c2 Same dish hint', 'Граммовкасы осы тағамнан алынады'))?>">= <a href="#d<?=$lsrc?>" class="c2_go"><?=$h($prd[$lsrc]['name'] ?? '?')?></a><button type="button" class="c2_lk_un" data-id="<?=$x['id']?>" title="<?=$h(t::w('c2 Same dish unlink', 'Байланысты алу'))?>"><i class="fal fa-times"></i></button></span><? elseif ($xk != 3 && $xk != 4): ?><button type="button" class="c2_lk_b" data-id="<?=$x['id']?>" title="<?=$h(t::w('c2 Same dish btn', 'Басқа тағаммен бірдей (граммовкасын сонан алу)'))?>"><i class="fal fa-clone"></i></button><? endif ?><?=isset($bk['dish'][$x['id']]) ? $CS('dish', $x['id']) : (isset($bk['flat'][$x['id']]) ? $CS('flat', $x['id']) : '')?><? if ($kind_on): ?><span class="st_page c2_kw"><span class="st_seg c2_kseg" data-id="<?=$x['id']?>"><? foreach ([1 => 'fa-box-full', 2 => 'fa-hamburger', 3 => 'fa-wine-bottle', 4 => 'fa-ban'] as $kk => $ico): ?><button type="button" class="st_seg_i<?=$xk == $kk ? ' st_seg_act' : ''?>" data-k="<?=$kk?>" title="<?=$h($kn[$kk])?>"><i class="fal <?=$ico?>"></i></button><? endforeach ?></span></span><? endif ?><?=$xk == 3 && !$x['rows'] ? '<button type="button" class="c2_ai_set c2_glink" data-id="'.$x['id'].'" data-name="'.$h($x['name']).'"><i class="fal fa-link"></i> '.t::w('gl Link btn', 'Шикізатпен байланыстыру').'</button>' : ''?></div>
 						<table class="c2_tbl">
 							<tbody>
@@ -560,6 +570,35 @@
 			sortSet({ c: c, d: d }); window.c2Pg = 1; sortApply(); pageApply();
 		});
 		sortApply(); pageApply(); $(document).on('ajx:done', function () { sortApply(); pageApply(); });
+
+		// Тағамдар: санат сүзгісі + сұрыптау (localStorage c2_ds: {c: санат, s: cat|name|cost|price})
+		var dsGet = function () { try { return JSON.parse(localStorage.getItem('c2_ds') || '{}') || {}; } catch (e) { return {}; } };
+		var dsSet = function (o) { try { var v = dsGet(); for (var k in o) v[k] = o[k]; localStorage.setItem('c2_ds', JSON.stringify(v)); } catch (e) {} };
+		function dishApply() {
+			var col = document.getElementById('c2_col_d'), cs = col && col.querySelector('.c2_dcat'), ss = col && col.querySelector('.c2_dsort'); if (!cs || !ss) return;
+			var v = dsGet(); if (v.c != null && cs.querySelector('option[value="' + v.c + '"]')) cs.value = v.c; ss.value = v.s || 'cat';
+			var c = cs.value, so = ss.value;
+			var bl = [].slice.call(col.querySelectorAll('.c2_blk[data-cat]'));
+			col.querySelectorAll('.c2_dch').forEach(function (x) { x.remove(); });
+			var nm = function (a) { return a.dataset.q || ''; };
+			bl.sort(function (a, b) {
+				var r = 0;
+				if (so == 'cat') r = (+a.dataset.co) - (+b.dataset.co);
+				if (!r && so != 'name') r = (+a.dataset.e) - (+b.dataset.e);
+				if (!r && so == 'cost') r = (+b.dataset.cp) - (+a.dataset.cp);
+				if (!r && so == 'price') r = (+b.dataset.pr) - (+a.dataset.pr);
+				return r || nm(a).localeCompare(nm(b), 'ru');
+			});
+			var last = null;
+			bl.forEach(function (b) {
+				b.classList.toggle('c2_cat_off', c !== '' && b.dataset.cat !== c);
+				if (so == 'cat' && c === '' && b.dataset.cat !== last) { last = b.dataset.cat; var hd = document.createElement('div'); hd.className = 'c2_dch'; hd.textContent = b.dataset.cn; col.appendChild(hd); }
+				col.appendChild(b);
+			});
+		}
+		$(document).on('change', '.c2_dcat', function () { dsSet({ c: this.value }); dishApply(); });
+		$(document).on('change', '.c2_dsort', function () { dsSet({ s: this.value }); dishApply(); });
+		dishApply(); $(document).on('ajx:done', dishApply);
 
 		// ескі Себес сілтемелері: ?prep=N — дайындама терезесі, #missing — граммовкасы жоқтар, #prep — дайындамалар
 		window.addEventListener('load', function () {
