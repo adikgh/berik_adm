@@ -207,6 +207,16 @@ class c2type {
 		}
 		return db::query("update company_raw_type set arh = 1 where id = '$id' and company_id = '$cmp'");
 	}
+	// бір брендті басқа стандартқа көшіру (k атауынан қайта анықталады); ескі стандартта бренд қалмаса — архивке
+	public static function move($cmp, $raw, $to) { self::$cache = [];
+		$cmp = (int)$cmp; $raw = (int)$raw; $to = (int)$to; if (!self::v2() || !$raw || !$to) return false;
+		$t = db::query("select id from company_raw_type where id = '$to' and company_id = '$cmp' and (arh is null or arh = 0)"); if (!$t || !mysqli_num_rows($t)) return false;
+		$r = db::query("select type_id from product_raw where id = '$raw' and company_id = '$cmp'"); $r = $r ? mysqli_fetch_row($r) : null; if (!$r) return false;
+		$from = (int)$r[0]; if ($from == $to) return true;
+		if (!db::query("update product_raw set type_id = '$to', type_k = NULL where id = '$raw' and company_id = '$cmp'")) return false;
+		if ($from) { $n = mysqli_fetch_row(db::query("select count(*) from product_raw where company_id = '$cmp' and type_id = '$from'")); if ($n && !(int)$n[0]) db::query("update company_raw_type set arh = 1 where id = '$from' and company_id = '$cmp'"); }
+		return true;
+	}
 	// басқа стандартты (оның барлық брендін) осы стандартқа қосу
 	public static function merge($cmp, $id, $from) { self::$cache = [];
 		$cmp = (int)$cmp; $id = (int)$id; $from = (int)$from; if (!self::v2() || $id == $from) return false;
