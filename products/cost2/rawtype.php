@@ -27,11 +27,19 @@ class c2type {
 		return $n == 'шт' ? 'шт' : '';
 	}
 	// брендтің 1 өлшемі = неше стандарт өлшем: қолмен жазылғаны, болмаса өлшемнен (г → 0.001 кг); білінбесе null
-	public static function k($vu, $tu, $tk = null) {
+	// өлшемі шелек / қап болса, атауынан: «Майонез 10 кг», «Соус 5л», «Сметана 1/25» (1 шелек = 25 кг) — сол сан стандарт өлшемде
+	public static function k($vu, $tu, $tk = null, $name = '') {
 		if ((float)$tk > 0) return (float)$tk;
 		$v = fun::unit_norm($vu); $t = fun::unit_norm($tu);
 		if ($v === '' || $v === $t) return 1.0;
 		if (($v == 'г' && $t == 'кг') || ($v == 'мл' && $t == 'л')) return 0.001;
+		if ($t != 'шт' && $name !== '') {
+			$n = mb_strtolower((string)$name, 'UTF-8'); $num = function ($x) { return (float)str_replace(',', '.', $x); };
+			$big = $t == 'кг' ? 'кг|kg|килограмм\p{L}*' : 'л|l|литр\p{L}*'; $small = $t == 'кг' ? 'г|гр|g|грамм\p{L}*' : 'мл|ml';
+			if (preg_match('/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(?:'.$big.')(?!\p{L})/u', $n, $m) && $num($m[1]) > 0) return $num($m[1]);
+			if (preg_match('/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(?:'.$small.')(?!\p{L})/u', $n, $m) && $num($m[1]) > 0) return $num($m[1]) / 1000;
+			if (preg_match('/(?<![\d.,])1\s*\/\s*(\d+(?:[.,]\d+)?)(?![\d])/u', $n, $m) && $num($m[1]) > 0) return $num($m[1]);
+		}
 		return null;
 	}
 	// [type_id => ['id', 'name', 'unit', 'area', 'mode', 'hand', 'auto', 'price', 'n', 'from', 'to', 'nw', 'vars' => [...]]]
@@ -51,7 +59,7 @@ class c2type {
 		$ids = implode(',', array_keys($out));
 		$q = db::query("select r.id, r.type_id, r.name_ru, r.name_kz, r.unit, r.price".($v2 ? ', r.type_k' : '')." from product_raw r where r.company_id = '$cmp' and r.type_id in ($ids) order by r.name_ru, r.id");
 		while ($q && $r = mysqli_fetch_assoc($q)) {
-			$t = (int)$r['type_id']; $k = self::k($r['unit'], $out[$t]['unit'], $v2 ? $r['type_k'] : null);
+			$t = (int)$r['type_id']; $k = self::k($r['unit'], $out[$t]['unit'], $v2 ? $r['type_k'] : null, $r['name_ru'] ?: $r['name_kz']);
 			$out[$t]['vars'][(int)$r['id']] = ['id' => (int)$r['id'], 'name' => trim($r['name_ru'] ?: $r['name_kz']), 'unit' => (string)$r['unit'], 'k' => $k, 'kset' => $v2 && (float)$r['type_k'] > 0,
 				'price' => (float)$r['price'], 'pstd' => $k ? (float)$r['price'] / $k : 0, 'last_d' => null, 'sup' => '', 'q14' => 0, 's14' => 0];
 			$out[$t]['n']++;
