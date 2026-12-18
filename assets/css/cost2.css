@@ -321,7 +321,13 @@ td.c2_isplan{ color: #a3a8a5 !important; }
 .c2_lk_s small, .c2_lk_d small{ color: #a3a8a5; font-size: 11px; }
 .c2_lk_sw{ width: 26px; height: 24px; border: 1px solid #dfe3df; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; color: #4a4f4c; }
 .c2_lk_sw:hover{ border-color: var(--bp-blue, #0c8f59); color: var(--bp-blue, #0c8f59); }
-.c2_lk_c{ margin: 0 4px 0 0; flex: none; }
+.c2_lk_c, .c2_lk_ca{ -webkit-appearance: auto; appearance: auto; display: inline-block; width: 18px; height: 18px; min-height: 0; max-height: none; margin: 0 6px 0 0; padding: 0; flex: none; opacity: 1; position: static; accent-color: var(--bp-blue, #0c8f59); cursor: pointer; }
+.c2_lkmod .c2_lk_l{ margin: 0; padding: 0; list-style: none; }
+.c2_lkmod .c2_lk_l li{ display: flex; align-items: center; gap: 4px; padding: 8px 10px; margin: 0 0 2px; cursor: pointer; border-radius: 8px; list-style: none; }
+.c2_lkmod .c2_lk_l li::before{ display: none; }
+.c2_lkmod .c2_lk_l li:hover{ background: #f6f8f6; }
+.c2_lkmod .c2_lk_l li.c2_lk_on{ background: #eefaf3; }
+.c2_lk_al{ display: flex; align-items: center; margin: 4px 0 8px; font-size: 13px; font-weight: 600; color: #4a4f4c; cursor: pointer; user-select: none; }
 .c2_lkmod .c2_lk_sec{ background: #f1f3f0; color: #4a4f4c; }
 .c2_lk_mi{ height: 32px; padding: 0 10px; border: 1px solid #dfe3df; border-radius: 8px; background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: #b36b00; cursor: pointer; white-space: nowrap; }
 .c2_lk_mi:hover{ border-color: #e0a100; background: #fff8e6; }
