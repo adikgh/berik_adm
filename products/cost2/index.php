@@ -45,6 +45,8 @@
 		$r2t = [];
 		foreach ($rtypes as $tp) foreach ($tp['vars'] as $v) { $r2t[$v['id']] = $tp['id']; if (isset($raw[$v['id']]) && $tp['price'] > 0) $raw[$v['id']]['price'] = $tp['price'] * ($v['k'] ?: 1); }
 		$L = function ($rid) use ($std, $r2t) { $rid = (int)$rid; return $std && isset($r2t[$rid]) ? 't'.$r2t[$rid] : 'r'.$rid; };
+		// тағам / сет / дайындама жолында брендтің аты емес, стандарттың аты шығады («Кунжутные семена БЕЛЫЙ 1/25» → «Кунжут белый»)
+		if ($std) foreach ($comps as $ci => $cc) if (empty($cc['parts']) && !empty($cc['raw_id']) && isset($r2t[(int)$cc['raw_id']])) $comps[$ci]['name_ru'] = $comps[$ci]['name_kz'] = $rtypes[$r2t[(int)$cc['raw_id']]]['name'];
 		$RN = function ($rid, $nm) use ($std, $r2t, $rtypes) { $rid = (int)$rid; return $std && isset($r2t[$rid]) ? $rtypes[$r2t[$rid]]['name'] : $nm; };
 		// қолданылатын шикізат: дайындама құрамында не тағам / сет құрамына тікелей қосылған (product_comp.raw_id)
 		$used_ids = [];
