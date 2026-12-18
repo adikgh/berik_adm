@@ -237,6 +237,30 @@ td.c2_isplan{ color: #a3a8a5 !important; }
 .c2_gram_i{ display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 9px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); color: #3d424a; text-decoration: none; font-weight: 600; }
 .c2_gram_i b{ font-weight: 700; } .c2_gram_ok b{ color: var(--bp-green-ink, #08794b); } .c2_gram_part b{ color: #b07800; } .c2_gram_none b{ color: #c0392b; }
 
+/* шикізат стандарты (2026-12-18): бағанда тек стандарт (Ун), брендтер терезеде; қолданылмайтыны жасырын */
+.c2_stt .c2_st{ cursor: pointer; }
+.c2_stt .c2_st:hover td{ background: #f6f8f6; }
+.c2_st_o{ padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--bp-text, #1c1f1d); text-align: left; cursor: pointer; }
+.c2_st .c2_sub{ display: block; }
+.c2_st_w{ color: #d68a00; }
+.c2_st_un{ display: none; }
+.c2_un_on .c2_st_un{ display: table-row; }
+.c2_st_un td{ color: #a3a8a5; }
+.c2_stmod .gt_mbox{ max-width: 680px; }
+.c2_st_n{ width: 100%; margin-bottom: 6px; font-size: 17px; font-weight: 700; }
+.c2_st_r{ display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; font-size: 13px; }
+.c2_st_r > span:first-child{ min-width: 70px; color: #767c78; }
+.c2_st_pr{ align-items: flex-start; }
+.c2_st_pr > div{ display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.c2_st_m{ display: flex; align-items: center; gap: 6px; flex-wrap: wrap; cursor: pointer; }
+.c2_st_m small{ color: #767c78; }
+.c2_st_h{ width: 100px; }
+.c2_st_b td, .c2_st_b th{ white-space: nowrap; }
+.c2_st_b td.c2_l{ white-space: normal; }
+.c2_st_kv{ width: 70px; }
+.c2_st_kw{ border-color: #d68a00 !important; background: #fff8e6; }
+.c2_st_mi{ flex: 1; min-width: 160px; }
+.c2_stmod h4{ margin-top: 12px; }
 /* қорытынды кесте: 10 жолдан беттер */
 .c2_sum tr.c2_pgoff{ display: none; }
 .c2_pg{ display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; }

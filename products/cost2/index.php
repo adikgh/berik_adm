@@ -19,6 +19,10 @@
 	$pf = function ($v) { return $v > 0 && $v < 100 && round($v) != $v ? number_format($v, 1, ',', ' ') : cost::fmt($v); };
 
 	if ($ready) {
+		// шикізат стандарты (products/cost2/rawtype.php): стандарты жоқ шикізат аттас стандартқа өзі жиналады (бренд жолдары өзгермейді)
+		require_once __DIR__.'/rawtype.php';
+		$std = c2type::v2();
+		if ($std) c2type::auto($cmp);
 		cost::recalc($cmp);
 		$st = cost::setting($cmp);
 		$over = cost::overhead($st);
@@ -30,7 +34,17 @@
 		$tcol = c2type::ready() ? ', type_id' : '';
 		$q = db::query("select id, name_ru, name_kz, unit, price$tcol from product_raw where company_id = '$cmp' order by name_ru, name_kz");
 		while ($q && $r = mysqli_fetch_assoc($q)) $raw[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => trim($r['name_ru'] ?: $r['name_kz']), 'unit' => (string)$r['unit'], 'price' => (float)$r['price'], 'last_d' => null, 'lastp' => null, 'sup' => '', 'prev' => null, 'used' => 0, 'type' => (int)@$r['type_id']];
-		$rtypes = c2type::all($cmp); // шикізат түрлері (Ун ▸ нұсқалар)
+		$rtypes = c2type::all($cmp); // шикізат стандарттары (Ун ▸ брендтер)
+		// стандартқа кірген брендтің бағасы = стандарт бағасы × k (рецептте де солай: cost::comps → c2type::raw_prices), сілтемесі — стандарт жолы (#t12)
+		$r2t = [];
+		foreach ($rtypes as $tp) foreach ($tp['vars'] as $v) { $r2t[$v['id']] = $tp['id']; if (isset($raw[$v['id']]) && $tp['price'] > 0) $raw[$v['id']]['price'] = $tp['price'] * ($v['k'] ?: 1); }
+		$L = function ($rid) use ($std, $r2t) { $rid = (int)$rid; return $std && isset($r2t[$rid]) ? 't'.$r2t[$rid] : 'r'.$rid; };
+		$RN = function ($rid, $nm) use ($std, $r2t, $rtypes) { $rid = (int)$rid; return $std && isset($r2t[$rid]) ? $rtypes[$r2t[$rid]]['name'] : $nm; };
+		// қолданылатын шикізат: дайындама құрамында не тағам / сет құрамына тікелей қосылған (product_comp.raw_id)
+		$used_ids = [];
+		$q = db::query("select p.raw_id from product_comp_part p join product_comp c on c.id = p.comp_id where c.company_id = '$cmp' and p.raw_id > 0
+			union select raw_id from product_comp where company_id = '$cmp' and raw_id > 0");
+		while ($q && $r = mysqli_fetch_row($q)) $used_ids[(int)$r[0]] = 1;
 		$t = sch::q("show tables like 'waybill_item'");
 		if ($t && mysqli_num_rows($t)) {
 			$hasf = mysqli_num_rows(sch::q("show columns from waybill_item like 'factor'")) > 0;
@@ -51,8 +65,8 @@
 			if (!$c['parts']) continue;
 			$rows = []; $sum = 0;
 			foreach ($c['parts'] as $p) {
-				if ($p['raw_id']) { $x = $raw[(int)$p['raw_id']] ?? null; $nm = $x ? $x['name'] : '?'; $u = $x ? $x['unit'] : ''; $pr = $x ? $x['price'] : 0; $lnk = 'r'.(int)$p['raw_id']; $pe = $x ? ['raw', (int)$p['raw_id'], 'price'] : null; if ($x) $raw[(int)$p['raw_id']]['used']++; }
-				else { $x = $comps[(int)$p['sub_comp_id']] ?? null; $nm = $x ? ($x['name_ru'] ?: $x['name_kz']) : '?'; $u = $x ? $x['unit'] : ''; $pr = $x ? $x['cost'] : 0; $lnk = $x && $x['parts'] ? 'p'.(int)$p['sub_comp_id'] : ($x && !empty($x['raw_id']) ? 'r'.(int)$x['raw_id'] : ''); $pe = $x && !$x['parts'] ? ['comp_price', (int)$x['id'], ''] : null; }
+				if ($p['raw_id']) { $x = $raw[(int)$p['raw_id']] ?? null; $nm = $x ? $RN($p['raw_id'], $x['name']) : '?'; $u = $x ? $x['unit'] : ''; $pr = $x ? $x['price'] : 0; $lnk = $L($p['raw_id']); $pe = $x && !($std && isset($r2t[(int)$p['raw_id']])) ? ['raw', (int)$p['raw_id'], 'price'] : null; if ($x) $raw[(int)$p['raw_id']]['used']++; }
+				else { $x = $comps[(int)$p['sub_comp_id']] ?? null; $nm = $x ? ($x['name_ru'] ?: $x['name_kz']) : '?'; $u = $x ? $x['unit'] : ''; $pr = $x ? $x['cost'] : 0; $lnk = $x && $x['parts'] ? 'p'.(int)$p['sub_comp_id'] : ($x && !empty($x['raw_id']) ? $L($x['raw_id']) : ''); $pe = $x && !$x['parts'] ? ['comp_price', (int)$x['id'], ''] : null; }
 				$s = $p['quantity'] * $pr; $sum += $s;
 				$rows[] = ['id' => (int)$p['id'], 'name' => $nm, 'qty' => $qf($p['quantity'], $u), 'qv' => $nv($isw($u) ? $p['quantity'] * 1000 : $p['quantity']), 'price' => $pr, 'pe' => $pe, 'sum' => $s, 'lnk' => $lnk];
 			}
@@ -79,7 +93,7 @@
 			$s = $r['quantity'] * $pr / $d;
 			// граммен жазылған кг затты кестедегідей г етіп көрсетеміз
 			$qt = $d > 1 ? rtrim(rtrim(number_format($r['quantity'], 1, ',', ' '), '0'), ',').' '.(mb_strtolower(trim($u)) == 'л' ? 'мл' : 'г') : rtrim(rtrim(number_format($r['quantity'], 3, ',', ' '), '0'), ',').' '.($u ?: 'шт');
-			$lnk = $c['parts'] ? 'p'.(int)$c['id'] : (!empty($c['raw_id']) ? 'r'.(int)$c['raw_id'] : '');
+			$lnk = $c['parts'] ? 'p'.(int)$c['id'] : (!empty($c['raw_id']) ? $L($c['raw_id']) : '');
 			$pe = $c['parts'] ? null : ['comp_price', (int)$c['id'], ''];
 			if (!$c['parts'] && !empty($c['raw_id']) && isset($raw[(int)$c['raw_id']])) $raw[(int)$c['raw_id']]['used']++;
 			if (!isset($dishes[$pid])) $dishes[$pid] = ['id' => $pid, 'name' => $prd[$pid]['name'], 'price' => $prd[$pid]['price'], 'sum' => 0, 'rows' => []];
@@ -94,7 +108,7 @@
 			$sid = (int)$r['set_id']; if (!isset($prd[$sid])) continue;
 			if ($r['product_id'] && ($km[(int)$r['product_id']] ?? 0) == 4) continue; // қатысы жоқ: сет себесіне де кірмейді
 			if ($r['product_id']) { $pid = (int)$r['product_id']; $nm = $prd[$pid]['name'] ?? '?'; $u = isset($dishes[$pid]) ? $dishes[$pid]['sum'] : 0; $lnk = isset($prd[$pid]) ? 'd'.$pid : ''; $miss = $u <= 0 && ($km[$pid] ?? 0) != 4; $pe = null; }
-			else { $c = $comps[(int)$r['comp_id']] ?? null; $nm = $c ? ($c['name_ru'] ?: $c['name_kz']) : '?'; $u = $c ? $c['cost'] : 0; $lnk = $c && $c['parts'] ? 'p'.(int)$c['id'] : ($c && !empty($c['raw_id']) ? 'r'.(int)$c['raw_id'] : ''); $miss = !$c || $u <= 0; $pe = $c && !$c['parts'] ? ['comp_price', (int)$c['id'], ''] : null; }
+			else { $c = $comps[(int)$r['comp_id']] ?? null; $nm = $c ? ($c['name_ru'] ?: $c['name_kz']) : '?'; $u = $c ? $c['cost'] : 0; $lnk = $c && $c['parts'] ? 'p'.(int)$c['id'] : ($c && !empty($c['raw_id']) ? $L($c['raw_id']) : ''); $miss = !$c || $u <= 0; $pe = $c && !$c['parts'] ? ['comp_price', (int)$c['id'], ''] : null; }
 			if (!isset($sets[$sid])) $sets[$sid] = ['id' => $sid, 'name' => $prd[$sid]['name'], 'price' => $prd[$sid]['price'], 'arh' => $prd[$sid]['arh'], 'sum' => 0, 'rows' => [], 'miss' => 0];
 			$s = $u * $r['quantity'];
 			$sets[$sid]['sum'] += $s;
@@ -109,7 +123,9 @@
 		uasort($dishes, function ($a, $b) { return [!$a['rows'], mb_strtolower($a['name'])] <=> [!$b['rows'], mb_strtolower($b['name'])]; });
 		// «+ Зат қосу» тізімдері: шикізат, құрам/дайындама, мәзір тағамы
 		$OPT = ['r' => [], 'c' => [], 'd' => []];
-		foreach ($raw as $x) $OPT['r'][] = ['c' => 'r'.$x['id'], 'n' => $x['name'], 'u' => $x['unit']];
+		// стандарт қосулы болса тізімде тек стандарттар (Ун), брендтер емес: сервер өлшемі сай брендті (не стандарт жолын) қояды
+		if ($std) foreach ($rtypes as $x) $OPT['r'][] = ['c' => 't'.$x['id'], 'n' => $x['name'], 'u' => $x['unit']];
+		else foreach ($raw as $x) $OPT['r'][] = ['c' => 'r'.$x['id'], 'n' => $x['name'], 'u' => $x['unit']];
 		foreach ($comps as $x) if ($x['parts'] || empty($x['raw_id'])) $OPT['c'][] = ['c' => 'c'.$x['id'], 'n' => $x['name_ru'] ?: $x['name_kz'], 'u' => (string)$x['unit']];
 		foreach ($prd as $x) if (!$x['arh'] && !isset($sets[$x['id']])) $OPT['d'][] = ['c' => 'd'.$x['id'], 'n' => $x['name'], 'u' => 'шт'];
 		$has_pp = is_file(__DIR__.'/../cost/prep_pop.php') && is_file(__DIR__.'/../../assets/js/prep_pop.js');
@@ -181,6 +197,7 @@
 	$css = ['stats', 'cost2', 'products/import', 'products/goods']; // products/import: прогресс тізімі (mi_prog, mi_posts) — ЖИ поп-апы // stats: админдегі стандарт сегмент (.st_seg) — План | Факт
 	$js = [];
 	if (!empty($gt_all)) { $css[] = 'gtpl'; $js[] = 'gtpl'; }
+	elseif (!empty($std)) $css[] = 'gtpl'; // стандарт терезесі .gt_modal стилімен
 	if (!empty($has_pp)) $js[] = 'prep_pop';
 	$js[] = 'products/goods'; // тікелей шикізат: шикізатпен байланыс поп-апы
 ?>
@@ -291,6 +308,46 @@
 		<div class="c2_grid">
 
 			<div class="c2_col">
+				<? if ($std):
+					// СТАНДАРТ: бағанда тек стандарт атаулар (Ун), брендтер ішінде (басқанда терезе). Қолданылмайтыны жасырын.
+					$shown = []; $unused = []; $TD = [];
+					foreach ($rtypes as $tp) {
+						$u = 0; $warn = 0; $vs = [];
+						foreach ($tp['vars'] as $v) {
+							if (isset($used_ids[$v['id']])) $u = 1;
+							if ($v['k'] === null) $warn = 1;
+							$vs[] = ['id' => $v['id'], 'n' => $v['name'], 'u' => $v['unit'] ?: 'шт', 'k' => $v['k'], 'ks' => $v['kset'] ? 1 : 0, 'd' => $v['last_d'] ? date('d.m.y', strtotime($v['last_d'])) : '', 's' => $v['sup'], 'p' => round($v['pstd'], 2), 'q' => round($v['q14'], 3), 'us' => isset($used_ids[$v['id']]) ? 1 : 0];
+						}
+						$tp['warn'] = $warn; $tp['used'] = $u;
+						if ($u) $shown[] = $tp; else $unused[] = $tp;
+						$TD[$tp['id']] = ['id' => $tp['id'], 'n' => $tp['name'], 'u' => $tp['unit'], 'm' => $tp['mode'], 'h' => $tp['hand'] + 0, 'a' => $tp['auto'] + 0, 'p' => $tp['price'] + 0,
+							'f' => $tp['from'] ? date('d.m', strtotime($tp['from'])) : '', 't' => $tp['to'] ? date('d.m', strtotime($tp['to'])) : '', 'nw' => $tp['nw'], 'v' => $vs];
+					}
+				?>
+				<div class="c2_ch c2_ch1"><b>1</b> <?=t::w('c2 Raw materials (purchase)', 'Шикізат (закуп)')?> <span><?=count($shown)?></span></div>
+				<?=($brk['price'] ?? []) || ($brk['link'] ?? []) ? '<div class="c2_pbtn">'.$CB('price', count($brk['price'] ?? []), t::w('c2 Cont price', 'Бағасы жоқ {n} шикізатқа ЖИ бағасы'), 'fa-tags').$CB('link', count($brk['link'] ?? []), t::w('c2 Cont link', 'Закупқа байланбаған {n} шикізатты байлау'), 'fa-link').'</div>' : ''?>
+				<? if ($n_tc): ?><div class="c2_pbtn"><button type="button" class="c2_semifix c2_rawdup" data-sec="type"><i class="fal fa-folder-tree"></i> <span><?=$h(str_replace('{n}', $n_tc, t::w('c2 Std btn', 'Ұқсас шикізатты {n} стандартқа жинау')))?></span></button></div><? endif ?>
+				<div class="c2_card c2_blk">
+					<table class="c2_tbl c2_raw c2_stt">
+						<thead><tr><th class="c2_l"><?=t::w('c2 Name', 'Атауы')?></th><th><?=t::w('c2 Unit', 'Өлш.')?></th><th><?=t::w('c2 Price', 'Бағасы')?></th></tr></thead>
+						<tbody>
+						<? foreach (array_merge($shown, $unused) as $tp): ?>
+							<tr class="c2_f c2_st<?=$tp['used'] ? '' : ' c2_st_un'?>" id="t<?=$tp['id']?>" data-id="<?=$tp['id']?>" data-q="<?=$h(mb_strtolower($tp['name'].' '.implode(' ', array_column($tp['vars'], 'name'))))?>">
+								<td class="c2_l c2_nm"><button type="button" class="c2_st_o"><?=$h($tp['name'])?></button><?=$tp['warn'] ? ' <i class="fal fa-exclamation-triangle c2_st_w" title="'.$h(t::w('c2 Std k unknown', 'Брендтің өлшемі стандартқа аударылмаған: 1 қап = неше кг екенін жазыңыз')).'"></i>' : ''?>
+									<span class="c2_sub"><?=$h(str_replace('{n}', count($tp['vars']), t::w('c2 Std brands', '{n} бренд')))?> · <?=$tp['mode'] == 'hand' ? t::w('c2 Std hand', 'қолмен') : t::w('c2 Std 2w', '2 апта орташа')?></span></td>
+								<td><?=$h($tp['unit'])?></td>
+								<td><b><?=$pf($tp['price'])?></b></td>
+							</tr>
+						<? endforeach ?>
+						</tbody>
+						<tfoot>
+							<? if ($unused): ?><tr class="c2_radd"><td colspan="3"><button type="button" class="c2_add_b c2_st_ut"><i class="far fa-eye"></i> <span><?=$h(str_replace('{n}', count($unused), t::w('c2 Std unused', 'Қолданылмайтын {n}')))?></span></button></td></tr><? endif ?>
+							<tr class="c2_radd"><td colspan="3"><button type="button" class="c2_add_b c2_raw_b"><i class="far fa-plus"></i> <?=t::w('c2 Add raw material', 'Шикізат қосу')?></button></td></tr>
+						</tfoot>
+					</table>
+				</div>
+				<div class="c2_tdat" hidden data-o="<?=$h(json_encode($TD, JSON_UNESCAPED_UNICODE))?>"></div>
+				<? else: ?>
 				<div class="c2_ch c2_ch1"><b>1</b> <?=t::w('c2 Raw materials (purchase)', 'Шикізат (закуп)')?> <span><?=count($used_raw)?></span></div>
 				<?=($brk['price'] ?? []) || ($brk['link'] ?? []) ? '<div class="c2_pbtn">'.$CB('price', count($brk['price'] ?? []), t::w('c2 Cont price', 'Бағасы жоқ {n} шикізатқа ЖИ бағасы'), 'fa-tags').$CB('link', count($brk['link'] ?? []), t::w('c2 Cont link', 'Закупқа байланбаған {n} шикізатты байлау'), 'fa-link').'</div>' : ''?>
 				<? if ($n_dup || $n_tc): ?><div class="c2_pbtn">
@@ -323,6 +380,7 @@
 						<tfoot><tr class="c2_radd"><td colspan="3"><button type="button" class="c2_add_b c2_raw_b"><i class="far fa-plus"></i> <?=t::w('c2 Add raw material', 'Шикізат қосу')?></button></td></tr></tfoot>
 					</table>
 				</div>
+				<? endif ?>
 			</div>
 
 			<div class="c2_col" id="c2_col_p">
@@ -794,6 +852,64 @@
 			document.querySelectorAll('.c2_raw .c2_rv[data-t="' + t.dataset.t + '"]').forEach(function (v) { v.classList.toggle('c2_rv_off', !on); });
 		});
 		$(document).on('click', '.c2_rt_m', function () { send('rtype', { id: this.dataset.id, f: 'mode', v: this.dataset.m }); });
+
+		// ШИКІЗАТ СТАНДАРТЫ: жолды басқанда терезе — атауы, өлшемі (кг / л / шт), баға (2 апта накладной орташасы | қолмен), брендтер (1 өлшемі = неше кг), бөлу, басқа стандартты қосу
+		var ST = <?=json_encode(['unit' => t::w('c2 Std unit', 'Өлшемі'), 'price' => t::w('c2 Std price', 'Бағасы'), 'auto' => t::w('c2 Std auto', 'Соңғы 2 апта накладнойының орташасы'),
+			'auto_n' => t::w('c2 Std auto none', 'накладной жоқ: брендтер бағасының орташасы'), 'auto_w' => t::w('c2 Std auto period', '{f}–{t}, {n} жол'), 'hand' => t::w('c2 Std manual', 'Қолмен'),
+			'brands' => t::w('c2 Std brands title', 'Брендтер'), 'brand' => t::w('c2 Std brand', 'Бренд / накладнойдағы атауы'), 'k' => t::w('c2 Std k', '1 өлш. ='), 'last' => t::w('c2 Std last', 'Соңғы закуп'),
+			'split' => t::w('c2 Std split', 'Бөлу'), 'split_h' => t::w('c2 Std split hint', 'Бұл брендті бөлек стандарт ету'), 'merge' => t::w('c2 Std merge', 'Басқа стандартты осыған қосу'),
+			'merge_b' => t::w('c2 Std merge btn', 'Қосу'), 'save' => t::w('c2 Save', 'Сақтау'), 'close' => t::w('Close', 'Жабу'), 'unused' => t::w('c2 Std not used', 'рецептте жоқ'),
+			'hint' => t::w('c2 Std hint', 'Дайындамада тек стандарт таңдалады. Кез келген бренд сатып алынса, бағасы стандарт өлшемге (кг / л / шт) аударылып, ортақ бағаға кіреді.')], JSON_UNESCAPED_UNICODE)?>;
+		var stData = function () { var el = document.querySelector('.c2_tdat'); try { return el ? JSON.parse(el.dataset.o) : {}; } catch (e) { return {}; } };
+		var nf = function (v) { v = +v || 0; return v > 0 && v < 100 && Math.round(v) != v ? v.toFixed(1).replace('.', ',') : Math.round(v).toLocaleString('ru-RU'); };
+		$(document).on('click', '.c2_st_ut', function () { var t = this.closest('table'); t.classList.toggle('c2_un_on'); });
+		$(document).on('click', '.c2_st .c2_st_o, .c2_st td', function (e) {
+			if (document.querySelector('.c2_stmod')) return;
+			var all = stData(), x = all[this.closest('.c2_st').dataset.id]; if (!x) return;
+			e.preventDefault();
+			var m = document.createElement('div'); m.className = 'gt_modal c2_cmod c2_stmod';
+			var units = ['кг', 'л', 'шт'];
+			var others = Object.keys(all).map(function (k) { return all[k]; }).filter(function (o) { return o.id != x.id; });
+			m.innerHTML = '<div class="gt_mbox"><input class="c2_in c2_st_n" value="' + esc(x.n) + '"><p class="c2_dup_h">' + esc(ST.hint) + '</p>'
+				+ '<div class="c2_st_r"><span>' + esc(ST.unit) + '</span><span class="st_page"><span class="st_seg c2_st_u">' + units.map(function (u) { return '<button type="button" class="st_seg_i' + (u == x.u ? ' st_seg_act' : '') + '" data-u="' + u + '">' + u + '</button>'; }).join('') + '</span></span></div>'
+				+ '<div class="c2_st_r c2_st_pr"><span>' + esc(ST.price) + '</span><div>'
+				+ '<label class="c2_st_m"><input type="radio" name="c2stm" value="auto"' + (x.m != 'hand' ? ' checked' : '') + '> ' + esc(ST.auto) + ': <b>' + nf(x.a) + ' ₸ / <i class="c2_st_uu">' + esc(x.u) + '</i></b> <small>' + esc(x.nw ? ST.auto_w.replace('{f}', x.f).replace('{t}', x.t).replace('{n}', x.nw) : ST.auto_n) + '</small></label>'
+				+ '<label class="c2_st_m"><input type="radio" name="c2stm" value="hand"' + (x.m == 'hand' ? ' checked' : '') + '> ' + esc(ST.hand) + ': <input class="c2_in c2_st_h" inputmode="decimal" value="' + (x.h || '') + '"> ₸ / <i class="c2_st_uu">' + esc(x.u) + '</i></label></div></div>'
+				+ '<h4>' + esc(ST.brands) + ' <span class="c2_rt_n">' + x.v.length + '</span></h4><div class="c2_wrap"><table class="c2_tbl c2_st_b"><thead><tr><th class="c2_l">' + esc(ST.brand) + '</th><th>' + esc(ST.k) + '</th><th>' + esc(ST.last) + '</th><th>₸ / <i class="c2_st_uu">' + esc(x.u) + '</i></th><th></th></tr></thead><tbody>'
+				+ x.v.map(function (v) {
+					var same = v.k === 1 && !v.ks;
+					return '<tr data-id="' + v.id + '"><td class="c2_l">' + esc(v.n) + (v.us ? '' : ' <small class="c2_sub">' + esc(ST.unused) + '</small>') + '</td>'
+						+ '<td class="c2_st_k">1 ' + esc(v.u) + ' = <input class="c2_in c2_st_kv' + (v.k === null ? ' c2_st_kw' : '') + '" inputmode="decimal" value="' + (v.k === null ? '' : String(+v.k).replace('.', ',')) + '"' + (same ? ' data-auto="1"' : '') + '> <i class="c2_st_uu">' + esc(x.u) + '</i></td>'
+						+ '<td class="c2_mut">' + esc(v.d) + (v.s ? ' · ' + esc(v.s) : '') + '</td><td>' + (v.p ? nf(v.p) : '—') + '</td>'
+						+ '<td>' + (x.v.length > 1 ? '<button type="button" class="c2_semifix c2_st_sp" title="' + esc(ST.split_h) + '">' + esc(ST.split) + '</button>' : '') + '</td></tr>';
+				}).join('') + '</tbody></table></div>'
+				+ (others.length ? '<div class="c2_st_r c2_st_mg"><span>' + esc(ST.merge) + '</span><input class="c2_in c2_st_mi" list="c2_st_dl"><datalist id="c2_st_dl">' + others.map(function (o) { return '<option value="' + esc(o.n) + '">'; }).join('') + '</datalist><button type="button" class="c2_semifix c2_st_mb">' + esc(ST.merge_b) + '</button></div>' : '')
+				+ '<div class="gt_mb"><button type="button" class="btn c2_st_ok">' + esc(ST.save) + '</button><button type="button" class="btn c2_cm_close">' + esc(ST.close) + '</button></div></div>';
+			document.body.appendChild(m);
+			var unit = x.u, close = function () { m.remove(); };
+			m.querySelector('.c2_cm_close').onclick = close;
+			m.addEventListener('click', function (ev) { if (ev.target === m) close(); });
+			m.querySelectorAll('.c2_st_u .st_seg_i').forEach(function (b) { b.onclick = function () {
+				unit = b.dataset.u; m.querySelectorAll('.c2_st_u .st_seg_i').forEach(function (o) { o.classList.toggle('st_seg_act', o === b); });
+				m.querySelectorAll('.c2_st_uu').forEach(function (i) { i.textContent = unit; });
+			}; });
+			m.querySelector('.c2_st_h').addEventListener('focus', function () { m.querySelector('input[name=c2stm][value=hand]').checked = true; });
+			m.querySelector('.c2_st_ok').onclick = function () {
+				var ks = {};
+				m.querySelectorAll('.c2_st_b tr[data-id]').forEach(function (tr) { var i = tr.querySelector('.c2_st_kv'); if (!i.dataset.auto || i.value.replace(',', '.') != '1') ks[tr.dataset.id] = i.value; });
+				var mode = m.querySelector('input[name=c2stm]:checked').value, hand = m.querySelector('.c2_st_h').value;
+				if (mode == 'hand' && !(parseFloat(hand.replace(',', '.')) > 0)) { mess(T.err, 'warn'); m.querySelector('.c2_st_h').focus(); return; }
+				this.disabled = true;
+				send('rstd', { id: x.id, name: m.querySelector('.c2_st_n').value, unit: unit, mode: mode, hand: hand, ks: JSON.stringify(ks) }).then(function (ok) { if (ok) close(); else m.querySelector('.c2_st_ok').disabled = false; });
+			};
+			m.querySelectorAll('.c2_st_sp').forEach(function (b) { b.onclick = function () { b.disabled = true; send('rstd_split', { raw: b.closest('tr').dataset.id }).then(close); }; });
+			var mb = m.querySelector('.c2_st_mb');
+			if (mb) mb.onclick = function () {
+				var v = m.querySelector('.c2_st_mi').value.trim().toLowerCase(), o = others.filter(function (o) { return o.n.trim().toLowerCase() == v; })[0];
+				if (!o) { mess(T.pick, 'warn'); return; }
+				mb.disabled = true; send('rstd_merge', { id: x.id, from: o.id }).then(close);
+			};
+		});
 
 		// тағам түрі: блоктағы шағын сегмент (бір тағам) және құсбелгімен жаппай (products/get.php?kind, k = 1..4)
 		var kindSet = function (ids, k) {

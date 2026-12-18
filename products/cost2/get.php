@@ -29,7 +29,14 @@
 		return $ok ? (int)mysqli_insert_id(db::$connect) : 0;
 	};
 	// r12 / c5 / d7 → [түрі, id]
-	$code = function ($v) { return preg_match('/^([rcd])(\d+)$/', (string)$v, $m) ? [$m[1], (int)$m[2]] : [null, 0]; };
+	// t12 — шикізат стандарты: рецептке өлшемі сай бренд (не стандарт жолы) қойылады (products/cost2/rawtype.php)
+	$code = function ($v) use ($cmp) {
+		if (!preg_match('/^([rcdt])(\d+)$/', (string)$v, $m)) return [null, 0];
+		if ($m[1] != 't') return [$m[1], (int)$m[2]];
+		require_once __DIR__.'/rawtype.php';
+		$r = c2type::v2() ? c2type::std_raw($cmp, (int)$m[2]) : 0;
+		return $r ? ['r', $r] : [null, 0];
+	};
 
 	// ── Тікелей шикізат (тағам түрі 3): шикізатпен байланыс (products/cost2/kind.php, assets/js/products/goods.js). Жауап JSON
 	if (in_array($a, ['goods_info', 'goods_find', 'goods_link', 'goods_new'], true)) {
@@ -117,6 +124,16 @@
 		$done(c2type::ready() && c2type::set($cmp, (int)@$_POST['id'], $P('f'), $P('v')));
 	}
 
+	// ── Шикізат стандарты: терезеден сақтау (атауы, өлшемі, баға режимі, қолмен баға, брендтердің k), брендті бөлу, басқа стандартты қосу
+	if ($a == 'rstd' || $a == 'rstd_split' || $a == 'rstd_merge') {
+		require_once __DIR__.'/rawtype.php';
+		if (!c2type::v2()) exit('error');
+		if ($a == 'rstd_split') $done(c2type::split($cmp, (int)@$_POST['raw']));
+		if ($a == 'rstd_merge') $done(c2type::merge($cmp, (int)@$_POST['id'], (int)@$_POST['from']));
+		$ks = json_decode((string)@$_POST['ks'], true);
+		$done(c2type::save($cmp, (int)@$_POST['id'], ['name' => $P('name'), 'unit' => $P('unit'), 'mode' => $P('mode'), 'hand' => $P('hand'), 'ks' => is_array($ks) ? $ks : []]));
+	}
+
 	// ── Шикізат
 	if ($a == 'raw') {
 		$r = $raw_of(@$_POST['id']); if (!$r) exit('error');
@@ -130,7 +147,9 @@
 		$n = strip_tags($P('name')); if ($n === '') exit('name');
 		$en = $esc($n);
 		if ($one("select id from product_raw where company_id = '$cmp' and (name_ru = '$en' or name_kz = '$en') limit 1")) exit('exists');
-		$done(db::query("insert into product_raw (company_id, name_kz, name_ru, unit, price) values ('$cmp', '$en', '$en', '".$unit($P('unit'))."', '".max(0, $num($P('price')))."')"));
+		$ok = db::query("insert into product_raw (company_id, name_kz, name_ru, unit, price) values ('$cmp', '$en', '$en', '".$unit($P('unit'))."', '".max(0, $num($P('price')))."')");
+		if ($ok) { require_once __DIR__.'/rawtype.php'; c2type::auto($cmp); } // жаңа шикізат өз стандартымен (аттасы болса соған)
+		$done($ok);
 	}
 
 	// ── Дайындама (атауы, шығымы) және оның құрамы
