@@ -23,6 +23,12 @@
 		require_once __DIR__.'/rawtype.php';
 		$std = c2type::v2();
 		if ($std) c2type::auto($cmp);
+		// бірдей тағамдар (products/cost2/link.php): байланған тағамның граммовкасы көзінен көшіріледі
+		require_once __DIR__.'/link.php';
+		$lk_on = c2link::ready();
+		if ($lk_on) c2link::sync($cmp);
+		$lmap = $lk_on ? c2link::map($cmp) : [];
+		$n_lk = $lk_on ? count(c2link::candidates($cmp)) : 0;
 		cost::recalc($cmp);
 		$st = cost::setting($cmp);
 		$over = cost::overhead($st);
@@ -425,17 +431,18 @@
 
 			<div class="c2_col" id="c2_col_d">
 				<div class="c2_ch c2_ch3"><b>3</b> <?=t::w('c2 Dishes (grams)', 'Тағамдар (граммовка)')?> <span><?=count($dishes)?></span></div>
+				<? if ($n_lk): ?><div class="c2_pbtn"><button type="button" class="c2_semifix c2_lk_all"><i class="fal fa-clone"></i> <span><?=$h(str_replace('{n}', $n_lk, t::w('c2 Same dishes btn', 'Бірдей болуы мүмкін {n} тағам')))?></span></button></div><? endif ?>
 				<?=($brk['dish'] ?? []) || ($brk['kind'] ?? []) || ($brk['goods'] ?? []) ? '<div class="c2_pbtn">'.$CB('kind', count($brk['kind'] ?? []), t::w('c2 Cont kind', 'Түрі белгісіз {n} тағамның түрін ЖИ анықтау'), 'fa-tags').$CB('dish', count($brk['dish'] ?? []), t::w('c2 Cont dish', 'Граммовкасы жоқ {n} позицияны ЖИ-мен толтыру'), 'fa-utensils').$CB('goods', count($brk['goods'] ?? []), t::w('c2 Cont goods', 'Тікелей шикізат {n} позицияны шикізатқа байлау'), 'fa-wine-bottle').'</div>' : ''?>
 				<? foreach ($dishes as $x): $pr = $x['price'] ? ($x['price'] - $x['sum']) / $x['price'] * 100 : 0; ?>
-					<? $xk = $km[$x['id']] ?? 0; ?>
+					<? $xk = $km[$x['id']] ?? 0; $lsrc = $lmap[$x['id']] ?? 0; ?>
 					<div class="c2_card c2_blk c2_f<?=$x['rows'] ? '' : ' c2_blk_e'?><?=$xk == 4 ? ' c2_blk_none' : ''?>" data-k="<?=$xk?>"<?=isset($miss_ids[$x['id']]) ? ' data-miss="1"' : ''?> id="d<?=$x['id']?>" data-q="<?=$h(mb_strtolower($x['name']))?>">
-						<div class="c2_bh"><? if ($kind_on): ?><input type="checkbox" class="c2_ksel" value="<?=$x['id']?>" aria-label="✓"><? endif ?><a href="/products/item/?id=<?=$x['id']?>"><?=$h($x['name'])?></a><?=isset($aim['p'][$x['id']]) ? ' '.$AIT : ''?><? if ($x['price']): ?><span><?=$f($x['price'])?> ₸</span><? endif ?><?=isset($bk['dish'][$x['id']]) ? $CS('dish', $x['id']) : (isset($bk['flat'][$x['id']]) ? $CS('flat', $x['id']) : '')?><? if ($kind_on): ?><span class="st_page c2_kw"><span class="st_seg c2_kseg" data-id="<?=$x['id']?>"><? foreach ([1 => 'fa-box-full', 2 => 'fa-hamburger', 3 => 'fa-wine-bottle', 4 => 'fa-ban'] as $kk => $ico): ?><button type="button" class="st_seg_i<?=$xk == $kk ? ' st_seg_act' : ''?>" data-k="<?=$kk?>" title="<?=$h($kn[$kk])?>"><i class="fal <?=$ico?>"></i></button><? endforeach ?></span></span><? endif ?><?=$xk == 3 && !$x['rows'] ? '<button type="button" class="c2_ai_set c2_glink" data-id="'.$x['id'].'" data-name="'.$h($x['name']).'"><i class="fal fa-link"></i> '.t::w('gl Link btn', 'Шикізатпен байланыстыру').'</button>' : ''?></div>
+						<div class="c2_bh"><? if ($kind_on): ?><input type="checkbox" class="c2_ksel" value="<?=$x['id']?>" aria-label="✓"><? endif ?><a href="/products/item/?id=<?=$x['id']?>"><?=$h($x['name'])?></a><?=isset($aim['p'][$x['id']]) ? ' '.$AIT : ''?><? if ($x['price']): ?><span><?=$f($x['price'])?> ₸</span><? endif ?><? if ($lsrc): ?><span class="c2_lk_tag" title="<?=$h(t::w('c2 Same dish hint', 'Граммовкасы осы тағамнан алынады'))?>">= <a href="#d<?=$lsrc?>" class="c2_go"><?=$h($prd[$lsrc]['name'] ?? '?')?></a><button type="button" class="c2_lk_un" data-id="<?=$x['id']?>" title="<?=$h(t::w('c2 Same dish unlink', 'Байланысты алу'))?>"><i class="fal fa-times"></i></button></span><? elseif ($lk_on && $xk != 3 && $xk != 4): ?><button type="button" class="c2_lk_b" data-id="<?=$x['id']?>" title="<?=$h(t::w('c2 Same dish btn', 'Басқа тағаммен бірдей (граммовкасын сонан алу)'))?>"><i class="fal fa-clone"></i></button><? endif ?><?=isset($bk['dish'][$x['id']]) ? $CS('dish', $x['id']) : (isset($bk['flat'][$x['id']]) ? $CS('flat', $x['id']) : '')?><? if ($kind_on): ?><span class="st_page c2_kw"><span class="st_seg c2_kseg" data-id="<?=$x['id']?>"><? foreach ([1 => 'fa-box-full', 2 => 'fa-hamburger', 3 => 'fa-wine-bottle', 4 => 'fa-ban'] as $kk => $ico): ?><button type="button" class="st_seg_i<?=$xk == $kk ? ' st_seg_act' : ''?>" data-k="<?=$kk?>" title="<?=$h($kn[$kk])?>"><i class="fal <?=$ico?>"></i></button><? endforeach ?></span></span><? endif ?><?=$xk == 3 && !$x['rows'] ? '<button type="button" class="c2_ai_set c2_glink" data-id="'.$x['id'].'" data-name="'.$h($x['name']).'"><i class="fal fa-link"></i> '.t::w('gl Link btn', 'Шикізатпен байланыстыру').'</button>' : ''?></div>
 						<table class="c2_tbl">
 							<tbody>
 							<? foreach ($x['rows'] as $r): ?>
-								<tr<?=($x['price'] > 0 && $r['sum'] > $x['price'] * 0.8) || $r['sum'] > 8000 ? ' class="c2_sus" title="'.$h(t::w('c2 Suspicious line', 'Құны тым үлкен: мөлшер не бірлік (г / кг) қате болуы мүмкін')).'"' : ''?>><td class="c2_l"><?=$X('pi_del', $r['id'])?><?=$NM($r)?></td><td><span<?=$E(['pi', $r['id'], ''], $r['qv'])?>><?=$h($r['qty'])?></span></td><td class="c2_mut"><span<?=$E($r['pe'], $nv($r['price']))?>><?=$pf($r['price'])?></span></td><td><?=$f($r['sum'])?></td></tr>
+								<tr<?=($x['price'] > 0 && $r['sum'] > $x['price'] * 0.8) || $r['sum'] > 8000 ? ' class="c2_sus" title="'.$h(t::w('c2 Suspicious line', 'Құны тым үлкен: мөлшер не бірлік (г / кг) қате болуы мүмкін')).'"' : ''?>><td class="c2_l"><?=$lsrc ? '' : $X('pi_del', $r['id'])?><?=$NM($r)?></td><td><span<?=$lsrc ? '' : $E(['pi', $r['id'], ''], $r['qv'])?>><?=$h($r['qty'])?></span></td><td class="c2_mut"><span<?=$E($r['pe'], $nv($r['price']))?>><?=$pf($r['price'])?></span></td><td><?=$f($r['sum'])?></td></tr>
 							<? endforeach ?>
-							<?=$ADD('pi_add', $x['id'], 'rc')?>
+							<?=$lsrc ? '' : $ADD('pi_add', $x['id'], 'rc')?>
 							</tbody>
 							<? if ($x['rows']): ?><tfoot><tr><td class="c2_l"><?=t::w('c2 Cost', 'Себес')?></td><td></td><td class="c2_mut"><?=$x['price'] ? round(100 - $pr).'%' : ''?></td><td class="c2_hl"><b><?=$f($x['sum'])?></b></td></tr></tfoot><? endif ?>
 						</table>
@@ -859,6 +866,54 @@
 			document.querySelectorAll('.c2_raw .c2_rv[data-t="' + t.dataset.t + '"]').forEach(function (v) { v.classList.toggle('c2_rv_off', !on); });
 		});
 		$(document).on('click', '.c2_rt_m', function () { send('rtype', { id: this.dataset.id, f: 'mode', v: this.dataset.m }); });
+
+		// БІРДЕЙ ТАҒАМДАР (products/cost2/link.php): «= Цезарь» байланысы, қолмен байлау, ұсыныстар терезесі
+		var LK = <?=json_encode(['title' => t::w('c2 Same dishes title', 'Бірдей тағамдар'), 'hint' => t::w('c2 Same dishes hint', 'Аты бөлек, заты бір тағамдар. Белгіленген жұпта оң жақтағы тағамның граммовкасы сол жақтағыдан алынады және ол өзгерсе бірге өзгереді. ⇄ — қайсысы негізгі екенін ауыстыру.'),
+			'go' => t::w('c2 Same dishes go', 'Байлау'), 'none' => t::w('c2 Same dishes none', 'Ұсыныс жоқ'), 'pick' => t::w('c2 Same dish pick', 'Граммовкасы алынатын тағам'), 'rows' => t::w('c2 Same dish rows', 'зат')], JSON_UNESCAPED_UNICODE)?>;
+		$(document).on('click', '.c2_lk_un', function (e) { e.preventDefault(); e.stopPropagation(); send('dl_unlink', { to: this.dataset.id }); });
+		$(document).on('click', '.c2_lk_b', function (e) {
+			e.preventDefault(); e.stopPropagation();
+			var bh = this.closest('.c2_bh'), me = this.dataset.id; if (bh.querySelector('.c2_lk_f')) return;
+			var list = opts('d').filter(function (x) { return x.c != 'd' + me; });
+			var f = document.createElement('div'); f.className = 'c2_addf c2_lk_f';
+			f.innerHTML = '<input class="c2_ein c2_ein_w" list="c2_lkdl' + me + '" placeholder="' + esc(LK.pick) + '"><datalist id="c2_lkdl' + me + '">' + list.map(function (x) { return '<option value="' + esc(x.n) + '">'; }).join('') + '</datalist><button type="button" class="c2_ok"><i class="far fa-check"></i></button>';
+			bh.after(f);
+			var inp = f.querySelector('input'); inp.focus();
+			var go = function () { var v = inp.value.trim().toLowerCase(), x = list.filter(function (o) { return o.n.trim().toLowerCase() == v; })[0]; if (!x) { mess(T.pick, 'warn'); return; } send('dl_link', { to: me, from: x.c.slice(1) }); };
+			f.querySelector('.c2_ok').onclick = go;
+			inp.addEventListener('keydown', function (ev) { if (ev.key == 'Enter') { ev.preventDefault(); go(); } if (ev.key == 'Escape') f.remove(); });
+		});
+		$(document).on('click', '.c2_lk_all', function () {
+			if (document.querySelector('.c2_lkmod')) return;
+			var m = document.createElement('div'); m.className = 'gt_modal c2_cmod c2_lkmod';
+			m.innerHTML = '<div class="gt_mbox"><h4>' + esc(LK.title) + '</h4><p class="c2_dup_h">' + esc(LK.hint) + '</p><ol class="mi_posts c2_lk_l"><li>…</li></ol><div class="c2_cm_sum"></div><div class="gt_mb"><button type="button" class="btn c2_lk_go" disabled>' + esc(LK.go) + '</button><button type="button" class="btn c2_cm_close">' + esc(CL.close) + '</button></div></div>';
+			document.body.appendChild(m);
+			var l = m.querySelector('.c2_lk_l'), go = m.querySelector('.c2_lk_go'), changed = false;
+			m.querySelector('.c2_cm_close').onclick = function () { m.remove(); if (changed) reload(); };
+			var cnt = function () { var n = l.querySelectorAll('.c2_lk_c:checked').length; go.disabled = !n; go.textContent = LK.go + ' (' + n + ')'; };
+			var item = function (p) { return '<span class="c2_lk_s"><b>' + esc(p.fname) + '</b> <small>' + p.fn + ' ' + esc(LK.rows) + '</small></span><button type="button" class="c2_lk_sw" title="⇄">⇄</button><span class="c2_lk_d">→ ' + esc(p.tname) + ' <small>' + p.tn + ' ' + esc(LK.rows) + '</small></span>'; };
+			contPost('/products/cost2/get.php?a=dl_list', {}).then(function (d) {
+				var ps = (d && d.pairs) || [];
+				if (!ps.length) { l.innerHTML = '<li>' + esc(LK.none) + '</li>'; return; }
+				l.innerHTML = ps.map(function (p, i) { return '<li data-i="' + i + '"><input type="checkbox" class="c2_lk_c"><span class="mi_pt">' + item(p) + '</span><i class="mi_ps fal"></i></li>'; }).join('');
+				l.addEventListener('change', cnt); cnt();
+				l.addEventListener('click', function (e) {
+					var b = e.target.closest('.c2_lk_sw'); if (!b) return;
+					var li = b.closest('li'), p = ps[+li.dataset.i];
+					ps[+li.dataset.i] = { from: p.to, fname: p.tname, fn: p.tn, to: p.from, tname: p.fname, tn: p.fn };
+					li.querySelector('.mi_pt').innerHTML = item(ps[+li.dataset.i]);
+				});
+				go.onclick = function () {
+					var lis = [].slice.call(l.querySelectorAll('li')).filter(function (x) { return x.querySelector('.c2_lk_c').checked; }), i = 0;
+					go.disabled = true;
+					(function next() {
+						if (i >= lis.length) { changed = true; go.hidden = true; return; }
+						var li = lis[i++], p = ps[+li.dataset.i]; li.classList.add('mi_p_on');
+						contPost('/products/cost2/get.php?a=dl_link', { to: p.to, from: p.from, json: 1 }).then(function (r) { li.classList.remove('mi_p_on'); li.classList.add(r && r.ok ? 'mi_p_ok' : 'mi_p_err'); next(); });
+					})();
+				};
+			});
+		});
 
 		// ШИКІЗАТ СТАНДАРТЫ: жолды басқанда терезе — атауы, өлшемі (кг / л / шт), баға (2 апта накладной орташасы | қолмен), брендтер (1 өлшемі = неше кг), бөлу, басқа стандартты қосу
 		var ST = <?=json_encode(['unit' => t::w('c2 Std unit', 'Өлшемі'), 'price' => t::w('c2 Std price', 'Бағасы'), 'auto' => t::w('c2 Std auto', 'Соңғы 2 апта накладнойының орташасы'), 'auto2' => t::w('c2 Std 2w avg', '2 апта накладной орташасы'),

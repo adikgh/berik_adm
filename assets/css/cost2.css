@@ -306,3 +306,19 @@ td.c2_isplan{ color: #a3a8a5 !important; }
 .c2_st_d a{ display: inline-block; color: var(--bp-blue, #0c8f59); text-decoration: none; }
 .c2_st_d a:hover{ text-decoration: underline; }
 .c2_st_d a small{ color: #767c78; }
+
+/* бірдей тағамдар: «= Цезарь» белгісі, байлау батырмасы, ұсыныстар терезесі */
+.c2_lk_tag{ display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 4px 1px 8px; border-radius: 8px; background: #eef4ff; color: #3b5bdb; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.c2_lk_tag a{ color: inherit; }
+.c2_lk_un{ width: 20px; height: 20px; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; font-size: 12px; }
+.c2_lk_un:hover{ background: #dbe4ff; }
+.c2_lk_b{ width: 26px; height: 26px; margin-left: 4px; border: 0; border-radius: 7px; background: transparent; color: #a3a8a5; cursor: pointer; }
+.c2_lk_b:hover{ background: #eef4ff; color: #3b5bdb; }
+.c2_lk_f{ padding: 6px 12px; }
+.c2_lkmod .c2_lk_l li{ align-items: center; cursor: default; }
+.c2_lkmod .mi_pt{ display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.c2_lk_s b{ font-weight: 700; }
+.c2_lk_s small, .c2_lk_d small{ color: #a3a8a5; font-size: 11px; }
+.c2_lk_sw{ width: 26px; height: 24px; border: 1px solid #dfe3df; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; color: #4a4f4c; }
+.c2_lk_sw:hover{ border-color: var(--bp-blue, #0c8f59); color: var(--bp-blue, #0c8f59); }
+.c2_lk_c{ margin: 0 4px 0 0; flex: none; }
