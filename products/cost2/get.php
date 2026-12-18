@@ -137,10 +137,11 @@
 	}
 
 	// ── Шикізат стандарты: терезеден сақтау (атауы, өлшемі, баға режимі, қолмен баға, брендтердің k), брендті бөлу, басқа стандартты қосу
-	if ($a == 'rstd' || $a == 'rstd_split' || $a == 'rstd_merge') {
+	if ($a == 'rstd' || $a == 'rstd_split' || $a == 'rstd_merge' || $a == 'rstd_del') {
 		require_once __DIR__.'/rawtype.php';
 		if (!c2type::v2()) exit('error');
 		if ($a == 'rstd_split') $done(c2type::split($cmp, (int)@$_POST['raw']));
+		if ($a == 'rstd_del') { $r = c2type::del($cmp, (int)@$_POST['id']); if ($r === 'used') exit('used'); $done($r); }
 		if ($a == 'rstd_merge') $done(c2type::merge($cmp, (int)@$_POST['id'], (int)@$_POST['from']));
 		$ks = json_decode((string)@$_POST['ks'], true);
 		$done(c2type::save($cmp, (int)@$_POST['id'], ['name' => $P('name'), 'unit' => $P('unit'), 'mode' => $P('mode'), 'hand' => $P('hand'), 'ks' => is_array($ks) ? $ks : []]));

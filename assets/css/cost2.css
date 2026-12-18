@@ -289,6 +289,8 @@ td.c2_isplan{ color: #a3a8a5 !important; }
 .c2_st_ft{ display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .c2_st_ft button{ height: 40px; padding: 0 20px; border: 0; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .c2_st_cl{ background: #f1f3f0; color: #4a4f4c; }
+.c2_st_ft .c2_st_del{ margin-right: auto; padding: 0 14px; background: transparent; color: #c0392b; }
+.c2_st_ft .c2_st_del:hover, .c2_st_ft .c2_st_del_on{ background: #fdecea; }
 .c2_st_cl:hover{ background: #e6eae5; }
 .c2_st_ok{ background: var(--bp-blue, #0c8f59); color: #fff; }
 .c2_st_ok:disabled{ opacity: .6; cursor: wait; }
