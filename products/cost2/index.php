@@ -868,30 +868,32 @@
 		$(document).on('click', '.c2_rt_m', function () { send('rtype', { id: this.dataset.id, f: 'mode', v: this.dataset.m }); });
 
 		// БІРДЕЙ ТАҒАМДАР (products/cost2/link.php): «= Цезарь» байланысы, қолмен байлау, ұсыныстар терезесі
-		var LK = <?=json_encode(['title' => t::w('c2 Same dishes title', 'Бірдей тағамдар'), 'hint' => t::w('c2 Same dishes hint', 'Аты бөлек, заты бір тағамдар. Белгіленген жұпта оң жақтағы тағамның граммовкасы сол жақтағыдан алынады және ол өзгерсе бірге өзгереді. ⇄ — қайсысы негізгі екенін ауыстыру.'),
-			'go' => t::w('c2 Same dishes go', 'Байлау'), 'none' => t::w('c2 Same dishes none', 'Ұсыныс жоқ'), 'pick' => t::w('c2 Same dish pick', 'Граммовкасы алынатын тағам'), 'rows' => t::w('c2 Same dish rows', 'зат')], JSON_UNESCAPED_UNICODE)?>;
+		var LK = <?=json_encode(['title' => t::w('c2 Same dishes title', 'Бірдей тағамдар'), 'hint' => t::w('c2 Same dishes hint2', 'Аты бөлек, заты бір тағам — бір зат болып қалуы керек. «Біріктіру»: сол жақтағы тағам қалады, оң жақтағы тұрған жерінде (сет құрамы, сыйлық, байланыс) соған ауысып, архивке түседі; өткен тапсырыстар өзгермейді. «Байлау»: екеуі де мәзірде қалады, оң жақтағының граммовкасы сол жақтағыдан алынады. ⇄ — қайсысы қалатынын ауыстыру.'),
+			'go' => t::w('c2 Same dishes go', 'Байлау'), 'merge' => t::w('c2 Same dishes merge', 'Біріктіру'), 'none' => t::w('c2 Same dishes none', 'Ұсыныс жоқ'), 'pick' => t::w('c2 Same dish pick2', 'Осы тағаммен бірдей тағам'), 'rows' => t::w('c2 Same dish rows', 'зат')], JSON_UNESCAPED_UNICODE)?>;
 		$(document).on('click', '.c2_lk_un', function (e) { e.preventDefault(); e.stopPropagation(); send('dl_unlink', { to: this.dataset.id }); });
 		$(document).on('click', '.c2_lk_b', function (e) {
 			e.preventDefault(); e.stopPropagation();
 			var bh = this.closest('.c2_bh'), me = this.dataset.id; if (bh.querySelector('.c2_lk_f')) return;
 			var list = opts('d').filter(function (x) { return x.c != 'd' + me; });
 			var f = document.createElement('div'); f.className = 'c2_addf c2_lk_f';
-			f.innerHTML = '<input class="c2_ein c2_ein_w" list="c2_lkdl' + me + '" placeholder="' + esc(LK.pick) + '"><datalist id="c2_lkdl' + me + '">' + list.map(function (x) { return '<option value="' + esc(x.n) + '">'; }).join('') + '</datalist><button type="button" class="c2_ok"><i class="far fa-check"></i></button>';
+			f.innerHTML = '<input class="c2_ein c2_ein_w" list="c2_lkdl' + me + '" placeholder="' + esc(LK.pick) + '"><datalist id="c2_lkdl' + me + '">' + list.map(function (x) { return '<option value="' + esc(x.n) + '">'; }).join('') + '</datalist><button type="button" class="c2_lk_mi">' + esc(LK.merge) + '</button><button type="button" class="c2_ok" title="' + esc(LK.go) + '"><i class="far fa-link"></i></button>';
 			bh.after(f);
 			var inp = f.querySelector('input'); inp.focus();
 			var go = function () { var v = inp.value.trim().toLowerCase(), x = list.filter(function (o) { return o.n.trim().toLowerCase() == v; })[0]; if (!x) { mess(T.pick, 'warn'); return; } send('dl_link', { to: me, from: x.c.slice(1) }); };
 			f.querySelector('.c2_ok').onclick = go;
+			// біріктіру: таңдалған тағам қалады, осы тағам соған ауысып архивке түседі
+			f.querySelector('.c2_lk_mi').onclick = function () { var v = inp.value.trim().toLowerCase(), x = list.filter(function (o) { return o.n.trim().toLowerCase() == v; })[0]; if (!x) { mess(T.pick, 'warn'); return; } send('dl_merge', { keep: x.c.slice(1), dup: me }); };
 			inp.addEventListener('keydown', function (ev) { if (ev.key == 'Enter') { ev.preventDefault(); go(); } if (ev.key == 'Escape') f.remove(); });
 		});
 		$(document).on('click', '.c2_lk_all', function () {
 			if (document.querySelector('.c2_lkmod')) return;
 			var m = document.createElement('div'); m.className = 'gt_modal c2_cmod c2_lkmod';
-			m.innerHTML = '<div class="gt_mbox"><h4>' + esc(LK.title) + '</h4><p class="c2_dup_h">' + esc(LK.hint) + '</p><ol class="mi_posts c2_lk_l"><li>…</li></ol><div class="c2_cm_sum"></div><div class="gt_mb"><button type="button" class="btn c2_lk_go" disabled>' + esc(LK.go) + '</button><button type="button" class="btn c2_cm_close">' + esc(CL.close) + '</button></div></div>';
+			m.innerHTML = '<div class="gt_mbox"><h4>' + esc(LK.title) + '</h4><p class="c2_dup_h">' + esc(LK.hint) + '</p><ol class="mi_posts c2_lk_l"><li>…</li></ol><div class="c2_cm_sum"></div><div class="gt_mb"><button type="button" class="btn c2_lk_mg" disabled>' + esc(LK.merge) + '</button><button type="button" class="btn c2_lk_go c2_lk_sec" disabled>' + esc(LK.go) + '</button><button type="button" class="btn c2_cm_close">' + esc(CL.close) + '</button></div></div>';
 			document.body.appendChild(m);
-			var l = m.querySelector('.c2_lk_l'), go = m.querySelector('.c2_lk_go'), changed = false;
+			var l = m.querySelector('.c2_lk_l'), go = m.querySelector('.c2_lk_go'), mg = m.querySelector('.c2_lk_mg'), changed = false;
 			m.querySelector('.c2_cm_close').onclick = function () { m.remove(); if (changed) reload(); };
-			var cnt = function () { var n = l.querySelectorAll('.c2_lk_c:checked').length; go.disabled = !n; go.textContent = LK.go + ' (' + n + ')'; };
-			var item = function (p) { return '<span class="c2_lk_s"><b>' + esc(p.fname) + '</b> <small>' + p.fn + ' ' + esc(LK.rows) + '</small></span><button type="button" class="c2_lk_sw" title="⇄">⇄</button><span class="c2_lk_d">→ ' + esc(p.tname) + ' <small>' + p.tn + ' ' + esc(LK.rows) + '</small></span>'; };
+			var cnt = function () { var n = l.querySelectorAll('.c2_lk_c:checked').length; go.disabled = mg.disabled = !n; go.textContent = LK.go + ' (' + n + ')'; mg.textContent = LK.merge + ' (' + n + ')'; };
+			var item = function (p) { return '<span class="c2_lk_s"><b>' + esc(p.fname) + '</b> <small>' + p.fn + ' ' + esc(LK.rows) + '</small></span><button type="button" class="c2_lk_sw" title="⇄">⇄</button><span class="c2_lk_d">← ' + esc(p.tname) + ' <small>' + p.tn + ' ' + esc(LK.rows) + '</small></span>'; };
 			contPost('/products/cost2/get.php?a=dl_list', {}).then(function (d) {
 				var ps = (d && d.pairs) || [];
 				if (!ps.length) { l.innerHTML = '<li>' + esc(LK.none) + '</li>'; return; }
@@ -903,15 +905,18 @@
 					ps[+li.dataset.i] = { from: p.to, fname: p.tname, fn: p.tn, to: p.from, tname: p.fname, tn: p.fn };
 					li.querySelector('.mi_pt').innerHTML = item(ps[+li.dataset.i]);
 				});
-				go.onclick = function () {
+				var run = function (act) {
 					var lis = [].slice.call(l.querySelectorAll('li')).filter(function (x) { return x.querySelector('.c2_lk_c').checked; }), i = 0;
-					go.disabled = true;
+					go.disabled = mg.disabled = true; l.querySelectorAll('input,.c2_lk_sw').forEach(function (x) { x.disabled = true; });
 					(function next() {
-						if (i >= lis.length) { changed = true; go.hidden = true; return; }
+						if (i >= lis.length) { changed = true; go.hidden = mg.hidden = true; return; }
 						var li = lis[i++], p = ps[+li.dataset.i]; li.classList.add('mi_p_on');
-						contPost('/products/cost2/get.php?a=dl_link', { to: p.to, from: p.from, json: 1 }).then(function (r) { li.classList.remove('mi_p_on'); li.classList.add(r && r.ok ? 'mi_p_ok' : 'mi_p_err'); next(); });
+						var data = act == 'merge' ? { keep: p.from, dup: p.to, json: 1 } : { to: p.to, from: p.from, json: 1 };
+						contPost('/products/cost2/get.php?a=' + (act == 'merge' ? 'dl_merge' : 'dl_link'), data).then(function (r) { li.classList.remove('mi_p_on'); li.classList.add(r && r.ok ? 'mi_p_ok' : 'mi_p_err'); next(); });
 					})();
 				};
+				go.onclick = function () { run('link'); };
+				mg.onclick = function () { run('merge'); };
 			});
 		});
 

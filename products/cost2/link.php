@@ -51,13 +51,34 @@ class c2link {
 	public static function unlink($cmp, $to) {
 		return self::ready() && db::query("update product set gram_of = null where id = '".(int)$to."' and company_id = '".(int)$cmp."'");
 	}
+	// БІРІКТІРУ (пайдаланушы: «бірін қалдырып, екіншісін тұрған жерінен ауыстыру»): $dup тағамы тұрған жерде $keep болады —
+	// сет құрамы, сыйлық деңгейі, басқа тағамдардың байланысы; $dup архивке түседі (өшірілмейді, архивтен қайтаруға болады);
+	// $keep-тің граммовкасы бос болса $dup-тікі көшеді. Өткен тапсырыстар өзгермейді (тарих сол атымен қалады).
+	public static function merge($cmp, $keep, $dup) {
+		$cmp = (int)$cmp; $keep = (int)$keep; $dup = (int)$dup;
+		if (!$keep || !$dup || $keep == $dup) return false;
+		$n = mysqli_fetch_row(db::query("select count(*) from product where company_id = '$cmp' and id in ('$keep', '$dup')"));
+		if (!$n || (int)$n[0] != 2) return false;
+		mysqli_begin_transaction(db::$connect);
+		$ok = db::query("update product_set_item set product_id = '$keep' where product_id = '$dup' and set_id <> '$keep'");
+		$t = sch::q("show tables like 'company_gift_tier'");
+		if ($ok && $t && mysqli_num_rows($t)) $ok = db::query("update company_gift_tier set product_id = '$keep' where company_id = '$cmp' and product_id = '$dup'");
+		$t = sch::q("show tables like 'company_stop_list'");
+		if ($ok && $t && mysqli_num_rows($t)) $ok = db::query("delete from company_stop_list where company_id = '$cmp' and product_id = '$dup'");
+		if ($ok && self::ready()) $ok = db::query("update product set gram_of = '$keep' where company_id = '$cmp' and gram_of = '$dup' and id <> '$keep'")
+			&& db::query("update product set gram_of = null where id in ('$keep', '$dup')");
+		if ($ok && !self::rows($keep) && self::rows($dup)) self::copy($keep, $dup);
+		if ($ok) $ok = db::query("update product set arh = 1 where id = '$dup' and company_id = '$cmp'");
+		if ($ok) mysqli_commit(db::$connect); else mysqli_rollback(db::$connect);
+		return (bool)$ok;
+	}
 	// ұсыныстар: бір тағамның аты (көлемсіз кілт сөздері) екіншісінің атында толық бар («Цезарь» ⊂ «Цезарь жареный»),
 	// екеуі де сет емес, «қатысы жоқ» емес, архивте емес, әлі байланбаған. Көз = граммовкасы барының аты қысқасы.
 	public static function candidates($cmp) {
-		$cmp = (int)$cmp; if (!self::ready()) return [];
+		$cmp = (int)$cmp;
 		require_once __DIR__.'/rawdup.php'; require_once __DIR__.'/kind.php';
 		$km = pkind::map($cmp); $ds = [];
-		$q = db::query("select p.id, p.name_ru, p.name_kz, p.price, p.gram_of, (select count(*) from product_item i where i.product_id = p.id and i.comp_id > 0) n
+		$q = db::query("select p.id, p.name_ru, p.name_kz, p.price, ".(self::ready() ? 'p.gram_of' : '0 gram_of').", (select count(*) from product_item i where i.product_id = p.id and i.comp_id > 0) n
 			from product p where p.company_id = '$cmp' and (p.arh is null or p.arh = 0)");
 		while ($q && $r = mysqli_fetch_assoc($q)) {
 			$k = $km[(int)$r['id']] ?? 0; if ($k == 1 || $k == 4 || $k == 3) continue;
