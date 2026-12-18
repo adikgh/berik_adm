@@ -126,7 +126,14 @@
 		// стандарт қосулы болса тізімде тек стандарттар (Ун), брендтер емес: сервер өлшемі сай брендті (не стандарт жолын) қояды
 		if ($std) foreach ($rtypes as $x) $OPT['r'][] = ['c' => 't'.$x['id'], 'n' => $x['name'], 'u' => $x['unit']];
 		else foreach ($raw as $x) $OPT['r'][] = ['c' => 'r'.$x['id'], 'n' => $x['name'], 'u' => $x['unit']];
-		foreach ($comps as $x) if ($x['parts'] || empty($x['raw_id'])) $OPT['c'][] = ['c' => 'c'.$x['id'], 'n' => $x['name_ru'] ?: $x['name_kz'], 'u' => (string)$x['unit']];
+		// стандарт қосулы: рецептсіз, шикізатсыз құрам («Панко» қолмен бағамен) аттас стандарт болса тізімге шықпайды; бірдей атау бір рет
+		$stk = []; if ($std) { require_once __DIR__.'/rawdup.php'; foreach ($rtypes as $x) { $stk[c2raw::key($x['name'])] = 1; foreach ($x['vars'] as $v) $stk[c2raw::key($v['name'])] = 1; } }
+		$seen = []; foreach ($OPT['r'] as $x) $seen[mb_strtolower(trim($x['n']))] = 1;
+		foreach ($comps as $x) if ($x['parts'] || empty($x['raw_id'])) {
+			$n = $x['name_ru'] ?: $x['name_kz']; $l = mb_strtolower(trim(strip_tags($n)));
+			if (isset($seen[$l]) || (!$x['parts'] && $stk && isset($stk[c2raw::key($n)]))) continue;
+			$seen[$l] = 1; $OPT['c'][] = ['c' => 'c'.$x['id'], 'n' => $n, 'u' => (string)$x['unit']];
+		}
 		foreach ($prd as $x) if (!$x['arh'] && !isset($sets[$x['id']])) $OPT['d'][] = ['c' => 'd'.$x['id'], 'n' => $x['name'], 'u' => 'шт'];
 		$has_pp = is_file(__DIR__.'/../cost/prep_pop.php') && is_file(__DIR__.'/../../assets/js/prep_pop.js');
 		uasort($sets, function ($a, $b) { return [$a['arh'], $a['name']] <=> [$b['arh'], $b['name']]; });
