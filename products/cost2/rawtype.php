@@ -48,6 +48,14 @@ class c2type {
 		}
 		return null;
 	}
+	// өлшемнен өлшемге: бірдей → 1, г → кг 0.001, мл → л 0.001; басқасы null
+	public static function conv($from, $to) {
+		$a = fun::unit_norm($from); $b = fun::unit_norm($to);
+		if ($a === '' || $b === '') return null;
+		if ($a === $b) return 1.0;
+		if (($a == 'г' && $b == 'кг') || ($a == 'мл' && $b == 'л')) return 0.001;
+		return null;
+	}
 	// [type_id => ['id', 'name', 'unit', 'area', 'mode', 'hand', 'auto', 'price', 'n', 'from', 'to', 'nw', 'vars' => [...]]]
 	public static $cache = [];
 	public static function all($cmp) {
@@ -67,26 +75,34 @@ class c2type {
 		while ($q && $r = mysqli_fetch_assoc($q)) {
 			$t = (int)$r['type_id']; $k = self::k($r['unit'], $out[$t]['unit'], $v2 ? $r['type_k'] : null, $r['name_ru'] ?: $r['name_kz']);
 			$out[$t]['vars'][(int)$r['id']] = ['id' => (int)$r['id'], 'name' => trim($r['name_ru'] ?: $r['name_kz']), 'unit' => (string)$r['unit'], 'k' => $k, 'kset' => $v2 && (float)$r['type_k'] > 0,
-				'price' => (float)$r['price'], 'pstd' => $k ? (float)$r['price'] / $k : 0, 'last_d' => null, 'sup' => '', 'q14' => 0, 's14' => 0];
+				'price' => (float)$r['price'], 'pstd' => $k ? (float)$r['price'] / $k : 0, 'last_d' => null, 'wid' => 0, 'fx' => 0, 'sup' => '', 'q14' => 0, 's14' => 0];
 			$out[$t]['n']++;
 		}
 		// накладной жолдары: стандарт мөлшер = саны × factor × k, сомасы = саны × бағасы
 		$hasf = fun::has_col('waybill_item', 'factor'); $lines = [];
 		$t = sch::q("show tables like 'waybill_item'");
 		if ($t && mysqli_num_rows($t)) {
-			$q = db::query("select i.raw_id, i.quantity, i.price".($hasf ? ', i.factor' : '').", w.doc_date, s.name sname, r.type_id from waybill_item i join waybill w on w.id = i.waybill_id
+			$q = db::query("select i.raw_id, i.quantity, i.price, i.unit iu, w.id wid".($hasf ? ', i.factor' : '').", w.doc_date, s.name sname, r.type_id from waybill_item i join waybill w on w.id = i.waybill_id
 				join product_raw r on r.id = i.raw_id left join supplier s on s.id = w.supplier_id where w.company_id = '$cmp' and r.type_id in ($ids) and i.quantity > 0 and i.price > 0 order by w.doc_date, w.id, i.id");
 			while ($q && $i = mysqli_fetch_assoc($q)) {
 				$t = (int)$i['type_id']; if (!isset($out[$t]['vars'][(int)$i['raw_id']])) continue;
 				$v = &$out[$t]['vars'][(int)$i['raw_id']];
-				$v['last_d'] = $i['doc_date']; $v['sup'] = (string)$i['sname'];
+				$v['last_d'] = $i['doc_date']; $v['sup'] = (string)$i['sname']; $v['wid'] = (int)$i['wid'];
 				$f = $hasf && (float)$i['factor'] > 0 ? (float)$i['factor'] : 1;
-				$sq = (float)$i['quantity'] * $f * ($v['k'] ?: 1);
+				$tu = $out[$t]['unit'];
+				// накладной жолының өлшемі стандартпен сай болса (кг, г, л, мл) — тікелей; factor бар болса (қап 1/25 → 25), саны × factor
+				// базалық өлшемде (кг), бренд k-сы қайта көбейтілмейді; қалған жағдайда бренд k
+				if ($f != 1) { $c = self::conv($v['unit'], $tu); $sq = (float)$i['quantity'] * $f * ($c ?: 1); if (!$c && !$v['kset']) $v['fx'] = 1; }
+				elseif ($c = self::conv($i['iu'], $tu)) $sq = (float)$i['quantity'] * $c;
+				else $sq = (float)$i['quantity'] * ($v['k'] ?: 1);
 				$v['pstd'] = $sq > 0 ? (float)$i['quantity'] * (float)$i['price'] / $sq : $v['pstd'];
 				$lines[$t][] = ['raw' => (int)$i['raw_id'], 'd' => $i['doc_date'], 'sq' => $sq, 'sum' => (float)$i['quantity'] * (float)$i['price']];
 				unset($v);
 			}
 		}
+		// factor-мен келген бренд (қап → кг): бағасы базалық өлшемде, k = 1
+		foreach ($out as &$t) foreach ($t['vars'] as &$v) if (!empty($v['fx'])) { $v['k'] = 1.0; if (!$v['last_d']) $v['pstd'] = $v['price']; }
+		unset($t, $v);
 		foreach ($out as $id => &$t) {
 			if (!empty($lines[$id])) {
 				// соңғы 2 апта: ең соңғы накладной күнінен 14 күн артқа (бүгін сатып алса — осы 2 апта)

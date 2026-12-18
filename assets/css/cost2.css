@@ -303,3 +303,6 @@ td.c2_isplan{ color: #a3a8a5 !important; }
 .c2_pg_b:disabled{ opacity: .4; cursor: default; }
 .c2_pg_dot{ color: var(--bp-muted, #767c78); padding: 0 2px; }
 .c2_pg_inf{ margin-left: auto; font-size: 13px; color: var(--bp-muted, #767c78); }
+.c2_st_d a{ display: inline-block; color: var(--bp-blue, #0c8f59); text-decoration: none; }
+.c2_st_d a:hover{ text-decoration: underline; }
+.c2_st_d a small{ color: #767c78; }
