@@ -974,7 +974,7 @@
 			'auto_n' => t::w('c2 Std auto none', 'накладной жоқ: брендтер бағасының орташасы'), 'auto_w' => t::w('c2 Std auto period', '{f}–{t}, {n} жол'), 'hand' => t::w('c2 Std manual', 'Қолмен'),
 			'brands' => t::w('c2 Std brands title', 'Брендтер'), 'brand' => t::w('c2 Std brand', 'Бренд / накладнойдағы атауы'), 'k' => t::w('c2 Std k', '1 өлш. ='), 'last' => t::w('c2 Std last', 'Соңғы закуп'),
 			'split' => t::w('c2 Std split', 'Бөлу'), 'split_h' => t::w('c2 Std split hint', 'Бұл брендті бөлек стандарт ету'), 'merge' => t::w('c2 Std merge', 'Басқа стандартты осыған қосу'),
-			'merge_b' => t::w('c2 Std merge btn', 'Қосу'), 'del' => t::w('c2 Std del', 'Жою'), 'del_ok' => t::w('c2 Std del confirm', 'Иә, жою'), 'del_used' => t::w('c2 Std del used', 'Рецептте қолданылады: алдымен тағам / дайындамадан алып тастаңыз'), 'save' => t::w('c2 Save', 'Сақтау'), 'open_wb' => t::w('c2 Std open waybill', 'Накладнойды ашу'), 'close' => t::w('Close', 'Жабу'), 'unused' => t::w('c2 Std not used', 'рецептте жоқ'),
+			'merge_b' => t::w('c2 Std merge btn', 'Қосу'), 'move' => t::w('c2 Std move', 'Басқа стандартқа көшіру…'), 'del' => t::w('c2 Std del', 'Жою'), 'del_ok' => t::w('c2 Std del confirm', 'Иә, жою'), 'del_used' => t::w('c2 Std del used', 'Рецептте қолданылады: алдымен тағам / дайындамадан алып тастаңыз'), 'save' => t::w('c2 Save', 'Сақтау'), 'open_wb' => t::w('c2 Std open waybill', 'Накладнойды ашу'), 'close' => t::w('Close', 'Жабу'), 'unused' => t::w('c2 Std not used', 'рецептте жоқ'),
 			'hint' => t::w('c2 Std hint', 'Дайындамада тек стандарт таңдалады. Кез келген бренд сатып алынса, бағасы стандарт өлшемге (кг / л / шт) аударылып, ортақ бағаға кіреді.')], JSON_UNESCAPED_UNICODE)?>;
 		var stData = function () { var el = document.querySelector('.c2_tdat'); try { return el ? JSON.parse(el.dataset.o) : {}; } catch (e) { return {}; } };
 		var nf = function (v) { v = +v || 0; return v > 0 && v < 100 && Math.round(v) != v ? v.toFixed(1).replace('.', ',') : Math.round(v).toLocaleString('ru-RU'); };
@@ -989,7 +989,8 @@
 			e.preventDefault();
 			var m = document.createElement('div'); m.className = 'gt_modal c2_cmod c2_stmod';
 			var units = ['кг', 'л', 'шт'];
-			var others = Object.keys(all).map(function (k) { return all[k]; }).filter(function (o) { return o.id != x.id; });
+			var others = Object.keys(all).map(function (k) { return all[k]; }).filter(function (o) { return o.id != x.id; }).sort(function (a, b) { return String(a.n).localeCompare(String(b.n), 'ru'); });
+			var oOpts = others.map(function (o) { return '<option value="' + o.id + '">' + esc(o.n) + ' (' + esc(o.u) + ')</option>'; }).join('');
 			var sg = function (cls, items, act) { return '<div class="c2_sg ' + cls + '">' + items.map(function (it) { return '<button type="button" class="c2_sg_i' + (it[0] == act ? ' c2_sg_on' : '') + '" data-v="' + it[0] + '">' + esc(it[1]) + '</button>'; }).join('') + '</div>'; };
 			var UU = '<span class="c2_st_uu">' + esc(x.u) + '</span>';
 			m.innerHTML = '<div class="gt_mbox"><button type="button" class="c2_st_x c2_cm_close" aria-label="×"><i class="fal fa-times"></i></button>'
@@ -1001,12 +1002,12 @@
 				+ '<div class="c2_st_bh">' + esc(ST.brands) + ' <span>' + x.v.length + '</span></div><table class="c2_st_b"><thead><tr><th>' + esc(ST.brand) + '</th><th>' + esc(ST.k) + '</th><th>' + esc(ST.last) + '</th><th>₸ / ' + UU + '</th><th></th></tr></thead><tbody>'
 				+ x.v.map(function (v) {
 					var same = v.k === 1 && !v.ks;
-					return '<tr data-id="' + v.id + '"><td>' + esc(v.n) + (v.us ? '' : '<small>' + esc(ST.unused) + '</small>') + '</td>'
+					return '<tr data-id="' + v.id + '"><td>' + esc(v.n) + (v.us ? '' : '<small>' + esc(ST.unused) + '</small>') + (others.length ? '<select class="c2_st_mv" title="' + esc(ST.move) + '"><option value="">⇢ ' + esc(ST.move) + '</option>' + oOpts + '</select>' : '') + '</td>'
 						+ '<td class="c2_st_k">1 ' + esc(v.u) + ' = <input class="c2_st_in c2_st_kv' + (v.k === null ? ' c2_st_kw' : '') + '" inputmode="decimal" value="' + (v.k === null ? '' : String(+v.k).replace('.', ',')) + '"' + (same ? ' data-auto="1"' : '') + '> ' + UU + '</td>'
 						+ '<td class="c2_st_d">' + (v.d ? (v.w ? '<a href="/waybill/item.php?id=' + v.w + '" target="_blank" title="' + esc(ST.open_wb) + '">' : '') + esc(v.d) + (v.s ? '<small>' + esc(v.s) + '</small>' : '') + (v.w ? '</a>' : '') : '—') + '</td><td class="c2_st_p">' + (v.p ? nf(v.p) : '—') + '</td>'
 						+ '<td>' + (x.v.length > 1 ? '<button type="button" class="c2_st_sp" title="' + esc(ST.split_h) + '"><i class="fal fa-unlink"></i></button>' : '') + '</td></tr>';
 				}).join('') + '</tbody></table>'
-				+ (others.length ? '<div class="c2_st_mg"><input class="c2_st_in c2_st_mi" list="c2_st_dl" placeholder="' + esc(ST.merge) + '"><datalist id="c2_st_dl">' + others.map(function (o) { return '<option value="' + esc(o.n) + '">'; }).join('') + '</datalist><button type="button" class="c2_st_mb"><i class="far fa-plus"></i> ' + esc(ST.merge_b) + '</button></div>' : '')
+				+ (others.length ? '<div class="c2_st_mg"><select class="c2_st_in c2_st_mi"><option value="">' + esc(ST.merge) + '</option>' + oOpts + '</select><button type="button" class="c2_st_mb"><i class="far fa-plus"></i> ' + esc(ST.merge_b) + '</button></div>' : '')
 				+ '<div class="c2_st_ft">' + (x.v.some(function (v) { return v.us; }) ? '' : '<button type="button" class="c2_st_del"><i class="fal fa-trash-alt"></i> ' + esc(ST.del) + '</button>') + '<button type="button" class="c2_st_cl c2_cm_close">' + esc(ST.close) + '</button><button type="button" class="c2_st_ok">' + esc(ST.save) + '</button></div></div>';
 			document.body.appendChild(m);
 			var unit = x.u, close = function () { m.remove(); };
@@ -1039,11 +1040,12 @@
 					close(); reload();
 				});
 			};
+			m.querySelectorAll('.c2_st_mv').forEach(function (sel) { sel.onchange = function () { if (!sel.value) return; sel.disabled = true; send('rstd_move', { raw: sel.closest('tr').dataset.id, to: sel.value }).then(close); }; });
 			var mb = m.querySelector('.c2_st_mb');
 			if (mb) mb.onclick = function () {
-				var v = m.querySelector('.c2_st_mi').value.trim().toLowerCase(), o = others.filter(function (o) { return o.n.trim().toLowerCase() == v; })[0];
-				if (!o) { mess(T.pick, 'warn'); return; }
-				mb.disabled = true; send('rstd_merge', { id: x.id, from: o.id }).then(close);
+				var v = m.querySelector('.c2_st_mi').value;
+				if (!v) { mess(T.pick, 'warn'); m.querySelector('.c2_st_mi').focus(); return; }
+				mb.disabled = true; send('rstd_merge', { id: x.id, from: v }).then(close);
 			};
 		});
 

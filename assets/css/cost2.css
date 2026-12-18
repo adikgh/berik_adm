@@ -42,7 +42,7 @@
 
 /* 4 баған: Шикізат | Дайындамалар | Тағамдар | Сеттер */
 .c2_grid{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.c2_ch{ position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.c2_ch{ position: sticky; top: 88px; z-index: 2; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
 .c2_ch b{ width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.25); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
 .c2_ch span{ margin-left: auto; font-size: 12px; background: rgba(255,255,255,.25); border-radius: 6px; padding: 1px 8px; }
 .c2_ch1{ background: #5b6b7f; }
@@ -284,6 +284,9 @@ td.c2_isplan{ color: #a3a8a5 !important; }
 .c2_st_sp:hover{ background: #fff3d6; color: #b36b00; }
 .c2_st_mg{ display: flex; gap: 8px; margin-top: 14px; }
 .c2_st_mi{ flex: 1; min-width: 0; }
+.c2_stmod select.c2_st_mi{ height: 36px; min-height: 0; max-height: none; padding: 0 10px; border: 1px solid #dfe3df; border-radius: 10px; background: #fff; font: inherit; font-size: 13px; color: #262a28; }
+.c2_st_mv{ display: block; width: auto; max-width: 220px; margin-top: 4px; height: 26px; min-height: 0; max-height: none; padding: 0 6px; border: 1px solid #dfe3df; border-radius: 8px; background: #fff; font: inherit; font-size: 12px; color: #4a4f4c; cursor: pointer; vertical-align: middle; }
+.c2_st_mv:hover{ border-color: var(--bp-blue, #0c8f59); }
 .c2_st_mb{ height: 32px; padding: 0 12px; border: 1px solid #dfe3df; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #4a4f4c; cursor: pointer; white-space: nowrap; }
 .c2_st_mb:hover{ border-color: var(--bp-blue, #0c8f59); color: var(--bp-blue, #0c8f59); }
 .c2_st_ft{ display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
