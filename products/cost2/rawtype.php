@@ -189,6 +189,24 @@ class c2type {
 		$t = (int)mysqli_insert_id(db::$connect);
 		return db::query("update product_raw set type_id = '$t', type_k = NULL where id = '$raw' and company_id = '$cmp'");
 	}
+	// керек емес стандартты жою: рецептте (тағам / дайындама құрамында) қолданылса — жоқ.
+	// Накладной / қалдық тарихы жоқ брендтер өшіріледі; тарихы барлары қалады, бірақ архивтегі стандартқа тіркеулі болғандықтан Себесте шықпайды (auto қайта жинамайды)
+	public static function del($cmp, $id) { self::$cache = [];
+		$cmp = (int)$cmp; $id = (int)$id; if (!self::v2()) return false;
+		$t = db::query("select id from company_raw_type where id = '$id' and company_id = '$cmp' and (arh is null or arh = 0)"); if (!$t || !mysqli_num_rows($t)) return false;
+		$ids = []; $q = db::query("select id from product_raw where company_id = '$cmp' and type_id = '$id'"); while ($q && $r = mysqli_fetch_row($q)) $ids[] = (int)$r[0];
+		if ($ids) {
+			$in = implode(',', $ids);
+			$u = mysqli_fetch_row(db::query("select (select count(*) from product_comp where raw_id in ($in)) + (select count(*) from product_comp_part where raw_id in ($in))"));
+			if ($u && (int)$u[0] > 0) return 'used';
+			$has = function ($tb) { $q = sch::q("show tables like '$tb'"); return $q && mysqli_num_rows($q) > 0; };
+			$keep = [];
+			foreach (['waybill_item', 'product_raw_stock', 'product_raw_move', 'revision_item', 'supplier_item'] as $tb) if ($has($tb)) { $q = db::query("select distinct raw_id from $tb where raw_id in ($in)"); while ($q && $r = mysqli_fetch_row($q)) $keep[(int)$r[0]] = 1; }
+			$del = array_diff($ids, array_keys($keep));
+			if ($del && !db::query("delete from product_raw where company_id = '$cmp' and id in (".implode(',', $del).")")) return false;
+		}
+		return db::query("update company_raw_type set arh = 1 where id = '$id' and company_id = '$cmp'");
+	}
 	// басқа стандартты (оның барлық брендін) осы стандартқа қосу
 	public static function merge($cmp, $id, $from) { self::$cache = [];
 		$cmp = (int)$cmp; $id = (int)$id; $from = (int)$from; if (!self::v2() || $id == $from) return false;

@@ -974,7 +974,7 @@
 			'auto_n' => t::w('c2 Std auto none', 'накладной жоқ: брендтер бағасының орташасы'), 'auto_w' => t::w('c2 Std auto period', '{f}–{t}, {n} жол'), 'hand' => t::w('c2 Std manual', 'Қолмен'),
 			'brands' => t::w('c2 Std brands title', 'Брендтер'), 'brand' => t::w('c2 Std brand', 'Бренд / накладнойдағы атауы'), 'k' => t::w('c2 Std k', '1 өлш. ='), 'last' => t::w('c2 Std last', 'Соңғы закуп'),
 			'split' => t::w('c2 Std split', 'Бөлу'), 'split_h' => t::w('c2 Std split hint', 'Бұл брендті бөлек стандарт ету'), 'merge' => t::w('c2 Std merge', 'Басқа стандартты осыған қосу'),
-			'merge_b' => t::w('c2 Std merge btn', 'Қосу'), 'save' => t::w('c2 Save', 'Сақтау'), 'open_wb' => t::w('c2 Std open waybill', 'Накладнойды ашу'), 'close' => t::w('Close', 'Жабу'), 'unused' => t::w('c2 Std not used', 'рецептте жоқ'),
+			'merge_b' => t::w('c2 Std merge btn', 'Қосу'), 'del' => t::w('c2 Std del', 'Жою'), 'del_ok' => t::w('c2 Std del confirm', 'Иә, жою'), 'del_used' => t::w('c2 Std del used', 'Рецептте қолданылады: алдымен тағам / дайындамадан алып тастаңыз'), 'save' => t::w('c2 Save', 'Сақтау'), 'open_wb' => t::w('c2 Std open waybill', 'Накладнойды ашу'), 'close' => t::w('Close', 'Жабу'), 'unused' => t::w('c2 Std not used', 'рецептте жоқ'),
 			'hint' => t::w('c2 Std hint', 'Дайындамада тек стандарт таңдалады. Кез келген бренд сатып алынса, бағасы стандарт өлшемге (кг / л / шт) аударылып, ортақ бағаға кіреді.')], JSON_UNESCAPED_UNICODE)?>;
 		var stData = function () { var el = document.querySelector('.c2_tdat'); try { return el ? JSON.parse(el.dataset.o) : {}; } catch (e) { return {}; } };
 		var nf = function (v) { v = +v || 0; return v > 0 && v < 100 && Math.round(v) != v ? v.toFixed(1).replace('.', ',') : Math.round(v).toLocaleString('ru-RU'); };
@@ -1007,7 +1007,7 @@
 						+ '<td>' + (x.v.length > 1 ? '<button type="button" class="c2_st_sp" title="' + esc(ST.split_h) + '"><i class="fal fa-unlink"></i></button>' : '') + '</td></tr>';
 				}).join('') + '</tbody></table>'
 				+ (others.length ? '<div class="c2_st_mg"><input class="c2_st_in c2_st_mi" list="c2_st_dl" placeholder="' + esc(ST.merge) + '"><datalist id="c2_st_dl">' + others.map(function (o) { return '<option value="' + esc(o.n) + '">'; }).join('') + '</datalist><button type="button" class="c2_st_mb"><i class="far fa-plus"></i> ' + esc(ST.merge_b) + '</button></div>' : '')
-				+ '<div class="c2_st_ft"><button type="button" class="c2_st_cl c2_cm_close">' + esc(ST.close) + '</button><button type="button" class="c2_st_ok">' + esc(ST.save) + '</button></div></div>';
+				+ '<div class="c2_st_ft">' + (x.v.some(function (v) { return v.us; }) ? '' : '<button type="button" class="c2_st_del"><i class="fal fa-trash-alt"></i> ' + esc(ST.del) + '</button>') + '<button type="button" class="c2_st_cl c2_cm_close">' + esc(ST.close) + '</button><button type="button" class="c2_st_ok">' + esc(ST.save) + '</button></div></div>';
 			document.body.appendChild(m);
 			var unit = x.u, close = function () { m.remove(); };
 			m.querySelectorAll('.c2_cm_close').forEach(function (b) { b.onclick = close; });
@@ -1027,6 +1027,18 @@
 				send('rstd', { id: x.id, name: m.querySelector('.c2_st_n').value, unit: unit, mode: mode, hand: hand, ks: JSON.stringify(ks) }).then(function (ok) { if (ok) close(); else m.querySelector('.c2_st_ok').disabled = false; });
 			};
 			m.querySelectorAll('.c2_st_sp').forEach(function (b) { b.onclick = function () { b.disabled = true; send('rstd_split', { raw: b.closest('tr').dataset.id }).then(close); }; });
+			var db_ = m.querySelector('.c2_st_del');
+			if (db_) db_.onclick = function () {
+				if (!db_.dataset.sure) { db_.dataset.sure = 1; db_.classList.add('c2_st_del_on'); db_.textContent = ST.del_ok; return; }
+				db_.disabled = true;
+				var fd = new FormData(); fd.append('id', x.id);
+				fetch('/products/cost2/get.php?a=rstd_del', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.text(); }).catch(function () { return 'error'; }).then(function (r) {
+					r = (r || '').trim();
+					if (r == 'used') { mess(ST.del_used, 'warn'); db_.disabled = false; return; }
+					if (r != 'yes') { mess(T.err, 'warn'); db_.disabled = false; return; }
+					close(); reload();
+				});
+			};
 			var mb = m.querySelector('.c2_st_mb');
 			if (mb) mb.onclick = function () {
 				var v = m.querySelector('.c2_st_mi').value.trim().toLowerCase(), o = others.filter(function (o) { return o.n.trim().toLowerCase() == v; })[0];
