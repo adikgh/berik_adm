@@ -341,7 +341,7 @@
 						<? endforeach ?>
 						</tbody>
 						<tfoot>
-							<? if ($unused): ?><tr class="c2_radd"><td colspan="3"><button type="button" class="c2_add_b c2_st_ut"><i class="far fa-eye"></i> <span><?=$h(str_replace('{n}', count($unused), t::w('c2 Std unused', 'Қолданылмайтын {n}')))?></span></button></td></tr><? endif ?>
+							<? if ($unused): ?><tr class="c2_radd"><td colspan="3"><button type="button" class="c2_st_ut" data-hide="<?=$h(t::w('c2 Std hide unused', 'Қолданылмайтындарды жасыру'))?>"><i class="far fa-eye"></i> <span><?=$h(str_replace('{n}', count($unused), t::w('c2 Std unused', 'Қолданылмайтын {n}')))?></span></button></td></tr><? endif ?>
 							<tr class="c2_radd"><td colspan="3"><button type="button" class="c2_add_b c2_raw_b"><i class="far fa-plus"></i> <?=t::w('c2 Add raw material', 'Шикізат қосу')?></button></td></tr>
 						</tfoot>
 					</table>
@@ -854,7 +854,7 @@
 		$(document).on('click', '.c2_rt_m', function () { send('rtype', { id: this.dataset.id, f: 'mode', v: this.dataset.m }); });
 
 		// ШИКІЗАТ СТАНДАРТЫ: жолды басқанда терезе — атауы, өлшемі (кг / л / шт), баға (2 апта накладной орташасы | қолмен), брендтер (1 өлшемі = неше кг), бөлу, басқа стандартты қосу
-		var ST = <?=json_encode(['unit' => t::w('c2 Std unit', 'Өлшемі'), 'price' => t::w('c2 Std price', 'Бағасы'), 'auto' => t::w('c2 Std auto', 'Соңғы 2 апта накладнойының орташасы'),
+		var ST = <?=json_encode(['unit' => t::w('c2 Std unit', 'Өлшемі'), 'price' => t::w('c2 Std price', 'Бағасы'), 'auto' => t::w('c2 Std auto', 'Соңғы 2 апта накладнойының орташасы'), 'auto2' => t::w('c2 Std 2w avg', '2 апта накладной орташасы'),
 			'auto_n' => t::w('c2 Std auto none', 'накладной жоқ: брендтер бағасының орташасы'), 'auto_w' => t::w('c2 Std auto period', '{f}–{t}, {n} жол'), 'hand' => t::w('c2 Std manual', 'Қолмен'),
 			'brands' => t::w('c2 Std brands title', 'Брендтер'), 'brand' => t::w('c2 Std brand', 'Бренд / накладнойдағы атауы'), 'k' => t::w('c2 Std k', '1 өлш. ='), 'last' => t::w('c2 Std last', 'Соңғы закуп'),
 			'split' => t::w('c2 Std split', 'Бөлу'), 'split_h' => t::w('c2 Std split hint', 'Бұл брендті бөлек стандарт ету'), 'merge' => t::w('c2 Std merge', 'Басқа стандартты осыған қосу'),
@@ -862,7 +862,11 @@
 			'hint' => t::w('c2 Std hint', 'Дайындамада тек стандарт таңдалады. Кез келген бренд сатып алынса, бағасы стандарт өлшемге (кг / л / шт) аударылып, ортақ бағаға кіреді.')], JSON_UNESCAPED_UNICODE)?>;
 		var stData = function () { var el = document.querySelector('.c2_tdat'); try { return el ? JSON.parse(el.dataset.o) : {}; } catch (e) { return {}; } };
 		var nf = function (v) { v = +v || 0; return v > 0 && v < 100 && Math.round(v) != v ? v.toFixed(1).replace('.', ',') : Math.round(v).toLocaleString('ru-RU'); };
-		$(document).on('click', '.c2_st_ut', function () { var t = this.closest('table'); t.classList.toggle('c2_un_on'); });
+		$(document).on('click', '.c2_st_ut', function () {
+			var t = this.closest('table'), on = t.classList.toggle('c2_un_on'), sp = this.querySelector('span'), ic = this.querySelector('i');
+			if (!this.dataset.show) this.dataset.show = sp.textContent;
+			sp.textContent = on ? this.dataset.hide : this.dataset.show; ic.className = on ? 'far fa-eye-slash' : 'far fa-eye';
+		});
 		$(document).on('click', '.c2_st .c2_st_o, .c2_st td', function (e) {
 			if (document.querySelector('.c2_stmod')) return;
 			var all = stData(), x = all[this.closest('.c2_st').dataset.id]; if (!x) return;
@@ -870,34 +874,38 @@
 			var m = document.createElement('div'); m.className = 'gt_modal c2_cmod c2_stmod';
 			var units = ['кг', 'л', 'шт'];
 			var others = Object.keys(all).map(function (k) { return all[k]; }).filter(function (o) { return o.id != x.id; });
-			m.innerHTML = '<div class="gt_mbox"><input class="c2_in c2_st_n" value="' + esc(x.n) + '"><p class="c2_dup_h">' + esc(ST.hint) + '</p>'
-				+ '<div class="c2_st_r"><span>' + esc(ST.unit) + '</span><span class="st_page"><span class="st_seg c2_st_u">' + units.map(function (u) { return '<button type="button" class="st_seg_i' + (u == x.u ? ' st_seg_act' : '') + '" data-u="' + u + '">' + u + '</button>'; }).join('') + '</span></span></div>'
-				+ '<div class="c2_st_r c2_st_pr"><span>' + esc(ST.price) + '</span><div>'
-				+ '<label class="c2_st_m"><input type="radio" name="c2stm" value="auto"' + (x.m != 'hand' ? ' checked' : '') + '> ' + esc(ST.auto) + ': <b>' + nf(x.a) + ' ₸ / <i class="c2_st_uu">' + esc(x.u) + '</i></b> <small>' + esc(x.nw ? ST.auto_w.replace('{f}', x.f).replace('{t}', x.t).replace('{n}', x.nw) : ST.auto_n) + '</small></label>'
-				+ '<label class="c2_st_m"><input type="radio" name="c2stm" value="hand"' + (x.m == 'hand' ? ' checked' : '') + '> ' + esc(ST.hand) + ': <input class="c2_in c2_st_h" inputmode="decimal" value="' + (x.h || '') + '"> ₸ / <i class="c2_st_uu">' + esc(x.u) + '</i></label></div></div>'
-				+ '<h4>' + esc(ST.brands) + ' <span class="c2_rt_n">' + x.v.length + '</span></h4><div class="c2_wrap"><table class="c2_tbl c2_st_b"><thead><tr><th class="c2_l">' + esc(ST.brand) + '</th><th>' + esc(ST.k) + '</th><th>' + esc(ST.last) + '</th><th>₸ / <i class="c2_st_uu">' + esc(x.u) + '</i></th><th></th></tr></thead><tbody>'
+			var sg = function (cls, items, act) { return '<div class="c2_sg ' + cls + '">' + items.map(function (it) { return '<button type="button" class="c2_sg_i' + (it[0] == act ? ' c2_sg_on' : '') + '" data-v="' + it[0] + '">' + esc(it[1]) + '</button>'; }).join('') + '</div>'; };
+			var UU = '<span class="c2_st_uu">' + esc(x.u) + '</span>';
+			m.innerHTML = '<div class="gt_mbox"><button type="button" class="c2_st_x c2_cm_close" aria-label="×"><i class="fal fa-times"></i></button>'
+				+ '<input class="c2_st_n" value="' + esc(x.n) + '"><p class="c2_st_hint">' + esc(ST.hint) + '</p>'
+				+ '<div class="c2_st_g"><div class="c2_st_l">' + esc(ST.unit) + '</div><div>' + sg('c2_st_u', units.map(function (u) { return [u, u]; }), x.u) + '</div>'
+				+ '<div class="c2_st_l">' + esc(ST.price) + '</div><div>' + sg('c2_st_pm', [['auto', ST.auto2], ['hand', ST.hand]], x.m == 'hand' ? 'hand' : 'auto')
+				+ '<div class="c2_st_pv c2_st_pa"' + (x.m == 'hand' ? ' hidden' : '') + '><b>' + nf(x.a) + ' ₸</b> / ' + UU + '<small>' + esc(x.nw ? ST.auto_w.replace('{f}', x.f).replace('{t}', x.t).replace('{n}', x.nw) : ST.auto_n) + '</small></div>'
+				+ '<div class="c2_st_pv c2_st_ph"' + (x.m == 'hand' ? '' : ' hidden') + '><input class="c2_st_in c2_st_h" inputmode="decimal" placeholder="0" value="' + (x.h || '') + '"> ₸ / ' + UU + '</div></div></div>'
+				+ '<div class="c2_st_bh">' + esc(ST.brands) + ' <span>' + x.v.length + '</span></div><table class="c2_st_b"><thead><tr><th>' + esc(ST.brand) + '</th><th>' + esc(ST.k) + '</th><th>' + esc(ST.last) + '</th><th>₸ / ' + UU + '</th><th></th></tr></thead><tbody>'
 				+ x.v.map(function (v) {
 					var same = v.k === 1 && !v.ks;
-					return '<tr data-id="' + v.id + '"><td class="c2_l">' + esc(v.n) + (v.us ? '' : ' <small class="c2_sub">' + esc(ST.unused) + '</small>') + '</td>'
-						+ '<td class="c2_st_k">1 ' + esc(v.u) + ' = <input class="c2_in c2_st_kv' + (v.k === null ? ' c2_st_kw' : '') + '" inputmode="decimal" value="' + (v.k === null ? '' : String(+v.k).replace('.', ',')) + '"' + (same ? ' data-auto="1"' : '') + '> <i class="c2_st_uu">' + esc(x.u) + '</i></td>'
-						+ '<td class="c2_mut">' + esc(v.d) + (v.s ? ' · ' + esc(v.s) : '') + '</td><td>' + (v.p ? nf(v.p) : '—') + '</td>'
-						+ '<td>' + (x.v.length > 1 ? '<button type="button" class="c2_semifix c2_st_sp" title="' + esc(ST.split_h) + '">' + esc(ST.split) + '</button>' : '') + '</td></tr>';
-				}).join('') + '</tbody></table></div>'
-				+ (others.length ? '<div class="c2_st_r c2_st_mg"><span>' + esc(ST.merge) + '</span><input class="c2_in c2_st_mi" list="c2_st_dl"><datalist id="c2_st_dl">' + others.map(function (o) { return '<option value="' + esc(o.n) + '">'; }).join('') + '</datalist><button type="button" class="c2_semifix c2_st_mb">' + esc(ST.merge_b) + '</button></div>' : '')
-				+ '<div class="gt_mb"><button type="button" class="btn c2_st_ok">' + esc(ST.save) + '</button><button type="button" class="btn c2_cm_close">' + esc(ST.close) + '</button></div></div>';
+					return '<tr data-id="' + v.id + '"><td>' + esc(v.n) + (v.us ? '' : '<small>' + esc(ST.unused) + '</small>') + '</td>'
+						+ '<td class="c2_st_k">1 ' + esc(v.u) + ' = <input class="c2_st_in c2_st_kv' + (v.k === null ? ' c2_st_kw' : '') + '" inputmode="decimal" value="' + (v.k === null ? '' : String(+v.k).replace('.', ',')) + '"' + (same ? ' data-auto="1"' : '') + '> ' + UU + '</td>'
+						+ '<td class="c2_st_d">' + (v.d ? esc(v.d) + (v.s ? '<small>' + esc(v.s) + '</small>' : '') : '—') + '</td><td class="c2_st_p">' + (v.p ? nf(v.p) : '—') + '</td>'
+						+ '<td>' + (x.v.length > 1 ? '<button type="button" class="c2_st_sp" title="' + esc(ST.split_h) + '"><i class="fal fa-unlink"></i></button>' : '') + '</td></tr>';
+				}).join('') + '</tbody></table>'
+				+ (others.length ? '<div class="c2_st_mg"><input class="c2_st_in c2_st_mi" list="c2_st_dl" placeholder="' + esc(ST.merge) + '"><datalist id="c2_st_dl">' + others.map(function (o) { return '<option value="' + esc(o.n) + '">'; }).join('') + '</datalist><button type="button" class="c2_st_mb"><i class="far fa-plus"></i> ' + esc(ST.merge_b) + '</button></div>' : '')
+				+ '<div class="c2_st_ft"><button type="button" class="c2_st_cl c2_cm_close">' + esc(ST.close) + '</button><button type="button" class="c2_st_ok">' + esc(ST.save) + '</button></div></div>';
 			document.body.appendChild(m);
 			var unit = x.u, close = function () { m.remove(); };
-			m.querySelector('.c2_cm_close').onclick = close;
+			m.querySelectorAll('.c2_cm_close').forEach(function (b) { b.onclick = close; });
 			m.addEventListener('click', function (ev) { if (ev.target === m) close(); });
-			m.querySelectorAll('.c2_st_u .st_seg_i').forEach(function (b) { b.onclick = function () {
-				unit = b.dataset.u; m.querySelectorAll('.c2_st_u .st_seg_i').forEach(function (o) { o.classList.toggle('st_seg_act', o === b); });
-				m.querySelectorAll('.c2_st_uu').forEach(function (i) { i.textContent = unit; });
+			var mode = x.m == 'hand' ? 'hand' : 'auto';
+			m.querySelectorAll('.c2_sg_i').forEach(function (b) { b.onclick = function () {
+				var g = b.parentNode; g.querySelectorAll('.c2_sg_i').forEach(function (o) { o.classList.toggle('c2_sg_on', o === b); });
+				if (g.classList.contains('c2_st_u')) { unit = b.dataset.v; m.querySelectorAll('.c2_st_uu').forEach(function (i) { i.textContent = unit; }); }
+				else { mode = b.dataset.v; m.querySelector('.c2_st_pa').hidden = mode == 'hand'; m.querySelector('.c2_st_ph').hidden = mode != 'hand'; if (mode == 'hand') m.querySelector('.c2_st_h').focus(); }
 			}; });
-			m.querySelector('.c2_st_h').addEventListener('focus', function () { m.querySelector('input[name=c2stm][value=hand]').checked = true; });
 			m.querySelector('.c2_st_ok').onclick = function () {
 				var ks = {};
 				m.querySelectorAll('.c2_st_b tr[data-id]').forEach(function (tr) { var i = tr.querySelector('.c2_st_kv'); if (!i.dataset.auto || i.value.replace(',', '.') != '1') ks[tr.dataset.id] = i.value; });
-				var mode = m.querySelector('input[name=c2stm]:checked').value, hand = m.querySelector('.c2_st_h').value;
+				var hand = m.querySelector('.c2_st_h').value;
 				if (mode == 'hand' && !(parseFloat(hand.replace(',', '.')) > 0)) { mess(T.err, 'warn'); m.querySelector('.c2_st_h').focus(); return; }
 				this.disabled = true;
 				send('rstd', { id: x.id, name: m.querySelector('.c2_st_n').value, unit: unit, mode: mode, hand: hand, ks: JSON.stringify(ks) }).then(function (ok) { if (ok) close(); else m.querySelector('.c2_st_ok').disabled = false; });
