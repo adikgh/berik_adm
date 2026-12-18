@@ -261,3 +261,13 @@ td.c2_isplan{ color: #a3a8a5 !important; }
 .c2_st_kw{ border-color: #d68a00 !important; background: #fff8e6; }
 .c2_st_mi{ flex: 1; min-width: 160px; }
 .c2_stmod h4{ margin-top: 12px; }
+/* қорытынды кесте: 10 жолдан беттер */
+.c2_sum tr.c2_pgoff{ display: none; }
+.c2_pg{ display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.c2_pg[hidden]{ display: none; }
+.c2_pg_b{ min-width: 34px; height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--bp-pill, #f1f3f0); color: var(--bp-text, #1c1f1d); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.c2_pg_b:hover:not(:disabled){ background: #e6eae5; }
+.c2_pg_b.c2_pg_act{ background: var(--bp-blue, #0c8f59); color: #fff; }
+.c2_pg_b:disabled{ opacity: .4; cursor: default; }
+.c2_pg_dot{ color: var(--bp-muted, #767c78); padding: 0 2px; }
+.c2_pg_inf{ margin-left: auto; font-size: 13px; color: var(--bp-muted, #767c78); }
