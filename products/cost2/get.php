@@ -124,6 +124,17 @@
 		$done(c2type::ready() && c2type::set($cmp, (int)@$_POST['id'], $P('f'), $P('v')));
 	}
 
+	// ── Бірдей тағамдар (products/cost2/link.php): dl_list — ұсыныстар (JSON), dl_link — to тағамның граммовкасы from-нан, dl_unlink
+	if ($a == 'dl_list' || $a == 'dl_link' || $a == 'dl_unlink') {
+		require_once __DIR__.'/link.php';
+		if (!c2link::ready()) exit($a == 'dl_list' ? '{"pairs":[]}' : 'error');
+		if ($a == 'dl_list') { header('Content-Type: application/json; charset=utf-8'); exit(json_encode(['pairs' => c2link::candidates($cmp)], JSON_UNESCAPED_UNICODE)); }
+		if ($a == 'dl_unlink') $done(c2link::unlink($cmp, (int)@$_POST['to']));
+		$ok = c2link::link($cmp, (int)@$_POST['to'], (int)@$_POST['from']);
+		if (!empty($_POST['json'])) { if ($ok) cost::recalc($cmp); header('Content-Type: application/json; charset=utf-8'); exit(json_encode($ok ? ['ok' => 1] : ['error' => 'error'])); }
+		$done($ok);
+	}
+
 	// ── Шикізат стандарты: терезеден сақтау (атауы, өлшемі, баға режимі, қолмен баға, брендтердің k), брендті бөлу, басқа стандартты қосу
 	if ($a == 'rstd' || $a == 'rstd_split' || $a == 'rstd_merge') {
 		require_once __DIR__.'/rawtype.php';
