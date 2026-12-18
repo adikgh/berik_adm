@@ -40,6 +40,12 @@ class c2type {
 			if (preg_match('/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(?:'.$small.')(?!\p{L})/u', $n, $m) && $num($m[1]) > 0) return $num($m[1]) / 1000;
 			if (preg_match('/(?<![\d.,])1\s*\/\s*(\d+(?:[.,]\d+)?)(?![\d])/u', $n, $m) && $num($m[1]) > 0) return $num($m[1]);
 		}
+		// бума / пачка → дана: «Нори 100 листов», «Перчатки 100 шт», «Нори 1/100»
+		if ($t == 'шт' && $name !== '') {
+			$n = mb_strtolower((string)$name, 'UTF-8');
+			if (preg_match('/(?<![\d.,])(\d+)\s*(?:шт|штук\p{L}*|лист\p{L}*|pcs|дана)(?!\p{L})/u', $n, $m) && (int)$m[1] > 0) return (float)$m[1];
+			if (preg_match('/(?<![\d.,])1\s*\/\s*(\d+)(?![\d])/u', $n, $m) && (int)$m[1] > 0) return (float)$m[1];
+		}
 		return null;
 	}
 	// [type_id => ['id', 'name', 'unit', 'area', 'mode', 'hand', 'auto', 'price', 'n', 'from', 'to', 'nw', 'vars' => [...]]]
