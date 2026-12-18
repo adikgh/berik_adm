@@ -322,3 +322,6 @@ td.c2_isplan{ color: #a3a8a5 !important; }
 .c2_lk_sw{ width: 26px; height: 24px; border: 1px solid #dfe3df; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; color: #4a4f4c; }
 .c2_lk_sw:hover{ border-color: var(--bp-blue, #0c8f59); color: var(--bp-blue, #0c8f59); }
 .c2_lk_c{ margin: 0 4px 0 0; flex: none; }
+.c2_lkmod .c2_lk_sec{ background: #f1f3f0; color: #4a4f4c; }
+.c2_lk_mi{ height: 32px; padding: 0 10px; border: 1px solid #dfe3df; border-radius: 8px; background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: #b36b00; cursor: pointer; white-space: nowrap; }
+.c2_lk_mi:hover{ border-color: #e0a100; background: #fff8e6; }

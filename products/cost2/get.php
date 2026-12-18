@@ -125,10 +125,11 @@
 	}
 
 	// ── Бірдей тағамдар (products/cost2/link.php): dl_list — ұсыныстар (JSON), dl_link — to тағамның граммовкасы from-нан, dl_unlink
-	if ($a == 'dl_list' || $a == 'dl_link' || $a == 'dl_unlink') {
+	if ($a == 'dl_list' || $a == 'dl_link' || $a == 'dl_unlink' || $a == 'dl_merge') {
 		require_once __DIR__.'/link.php';
-		if (!c2link::ready()) exit($a == 'dl_list' ? '{"pairs":[]}' : 'error');
+		if ($a == 'dl_merge') { $ok = c2link::merge($cmp, (int)@$_POST['keep'], (int)@$_POST['dup']); if ($ok) cost::recalc($cmp); if (!empty($_POST['json'])) { header('Content-Type: application/json; charset=utf-8'); exit(json_encode($ok ? ['ok' => 1] : ['error' => 'error'])); } exit($ok ? 'yes' : 'error'); }
 		if ($a == 'dl_list') { header('Content-Type: application/json; charset=utf-8'); exit(json_encode(['pairs' => c2link::candidates($cmp)], JSON_UNESCAPED_UNICODE)); }
+		if (!c2link::ready()) exit('error');
 		if ($a == 'dl_unlink') $done(c2link::unlink($cmp, (int)@$_POST['to']));
 		$ok = c2link::link($cmp, (int)@$_POST['to'], (int)@$_POST['from']);
 		if (!empty($_POST['json'])) { if ($ok) cost::recalc($cmp); header('Content-Type: application/json; charset=utf-8'); exit(json_encode($ok ? ['ok' => 1] : ['error' => 'error'])); }
