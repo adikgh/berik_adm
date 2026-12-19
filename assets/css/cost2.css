@@ -77,6 +77,12 @@ select.c2_ein{ width: auto; text-align: left; }
 .c2_x{ display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin: 0 4px 0 -4px; border: 0; border-radius: 4px; background: transparent; color: #b9c0ca; cursor: pointer; font-size: 11px; vertical-align: middle; opacity: 0; transition: opacity .15s; }
 .c2_tbl tr:hover .c2_x{ opacity: 1; }
 .c2_x:hover{ background: #fdecec; color: #dc2626; }
+.c2_grip{ display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 18px; margin: 0 2px 0 -8px; color: #b9c0ca; cursor: grab; font-size: 11px; vertical-align: middle; opacity: 0; transition: opacity .15s; touch-action: none; }
+.c2_tbl tr:hover .c2_grip{ opacity: 1; }
+.c2_grip:hover{ color: var(--bp-blue, #0c8f59); }
+.c2_drag td{ background: #fff8dd !important; }
+body.c2_dragging, body.c2_dragging *{ cursor: grabbing !important; user-select: none; }
+@media (hover: none){ .c2_grip{ opacity: .7; } }
 .c2_x_ask{ opacity: 1 !important; background: #dc2626 !important; color: #fff !important; }
 .c2_add td, .c2_radd td{ padding: 4px 12px !important; background: transparent !important; text-align: left; }
 .c2_add_b{ border: 0; background: transparent; color: var(--bp-blue, #0c8f59); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 4px 0; }

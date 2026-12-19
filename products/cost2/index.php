@@ -111,7 +111,9 @@
 
 		// Сеттер
 		$sets = [];
-		$q = db::query("select si.* from product_set_item si join product s on s.id = si.set_id where s.company_id = '$cmp' order by si.set_id, si.id");
+		// реті: product_set_item.sort (сүйреп ауыстырылады, a=si_sort); 0 = әлі реттелмеген, соңында id бойынша
+		$si_ord = sch::col('product_set_item', 'sort') ? "if(si.sort > 0, si.sort, 1000000 + si.id)" : 'si.id';
+		$q = db::query("select si.* from product_set_item si join product s on s.id = si.set_id where s.company_id = '$cmp' order by si.set_id, $si_ord");
 		while ($q && $r = mysqli_fetch_assoc($q)) {
 			$sid = (int)$r['set_id']; if (!isset($prd[$sid])) continue;
 			if ($r['product_id'] && ($km[(int)$r['product_id']] ?? 0) == 4) continue; // қатысы жоқ: сет себесіне де кірмейді
@@ -486,10 +488,10 @@
 				<? foreach ($sets as $x): ?>
 					<div class="c2_card c2_blk c2_f" id="s<?=$x['id']?>" data-q="<?=$h(mb_strtolower($x['name']))?>">
 						<div class="c2_bh"><a href="/products/item/?id=<?=$x['id']?>"><?=$h($x['name'])?></a><? if ($x['price']): ?><span><?=$f($x['price'])?> ₸</span><? endif ?><? if (isset($bk['item'][$x['id']])): ?><?=$CS('item', $x['id'])?><? endif ?></div>
-						<table class="c2_tbl">
+						<table class="c2_tbl c2_sitb" data-set="<?=$x['id']?>">
 							<tbody>
 							<? foreach ($x['rows'] as $r): ?>
-								<tr<?=$r['miss'] ? ' class="c2_miss"' : ''?>><td class="c2_l"><?=$X('si_del', $r['id'])?><?=$NM($r)?></td><td>× <span<?=$E(['si', $r['id'], ''], $r['qv'])?>><?=$r['qty']?></span></td><td class="c2_mut"><span<?=$E($r['pe'], $nv($r['price']))?>><?=$f($r['price'])?></span></td><td><?=$f($r['sum'])?></td></tr>
+								<tr data-si="<?=$r['id']?>"<?=$r['miss'] ? ' class="c2_miss"' : ''?>><td class="c2_l"><? if (count($x['rows']) > 1): ?><span class="c2_grip" title="<?=$h(t::w('c2 Drag to reorder', 'Сүйреп ретін ауыстыру'))?>"><i class="far fa-grip-vertical"></i></span><? endif ?><?=$X('si_del', $r['id'])?><?=$NM($r)?></td><td>× <span<?=$E(['si', $r['id'], ''], $r['qv'])?>><?=$r['qty']?></span></td><td class="c2_mut"><span<?=$E($r['pe'], $nv($r['price']))?>><?=$f($r['price'])?></span></td><td><?=$f($r['sum'])?></td></tr>
 							<? endforeach ?>
 							<?=$ADD('si_add', $x['id'], 'drc')?>
 							</tbody>
@@ -657,6 +659,34 @@
 			var b = this;
 			if (!b.classList.contains('c2_x_ask')) { b.classList.add('c2_x_ask'); b.title = T.del; setTimeout(function () { b.classList.remove('c2_x_ask'); }, 2500); return; }
 			send(b.dataset.a, { id: b.dataset.id });
+		});
+
+		// сет ішіндегі заттардың реті: ⋮⋮ белгісін сүйреп жоғары/төмен жылжытады (тышқан да, саусақ та), жібергенде сақталады
+		$(document).on('pointerdown', '.c2_grip', function (e) {
+			if (e.button > 0) return;
+			e.preventDefault();
+			var tr = this.closest('tr'), tb = tr.parentNode, tbl = tr.closest('table');
+			var rows = function () { return [].slice.call(tb.querySelectorAll('tr[data-si]')); };
+			var before = rows().map(function (r) { return r.dataset.si; }).join(',');
+			tr.classList.add('c2_drag'); document.body.classList.add('c2_dragging');
+			var move = function (ev) {
+				var y = ev.clientY, list = rows();
+				for (var i = 0; i < list.length; i++) {
+					var r = list[i]; if (r === tr) continue;
+					var b = r.getBoundingClientRect();
+					if (y > b.top && y < b.bottom) {
+						if (y < b.top + b.height / 2) tb.insertBefore(tr, r); else tb.insertBefore(tr, r.nextSibling);
+						break;
+					}
+				}
+			};
+			var up = function () {
+				document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+				tr.classList.remove('c2_drag'); document.body.classList.remove('c2_dragging');
+				var ids = rows().map(function (r) { return r.dataset.si; }).join(',');
+				if (ids != before) send('si_sort', { set: tbl.dataset.set, ids: ids });
+			};
+			document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 		});
 
 		// «+ Зат қосу»: тізімнен іздеп таңдау + мөлшер
