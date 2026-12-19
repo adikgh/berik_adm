@@ -123,15 +123,18 @@ class c2type {
 	// cost::comps үшін: [raw_id => брендтің өз өлшеміне шаққандағы стандарт бағасы] (стандарт бағасы × k)
 	public static function raw_prices($cmp) {
 		$out = [];
-		foreach (self::all($cmp) as $t) if ($t['price'] > 0) foreach ($t['vars'] as $v) $out[$v['id']] = $t['price'] * ($v['k'] ?: 1);
+		foreach (self::all($cmp) as $t) if ($t['price'] > 0) foreach ($t['vars'] as $v) $out[$v['id']] = $t['price'] * self::rk($v, $t['unit']);
 		return $out;
 	}
+	// рецептте бренд өз өлшемінде жазылады (л, кг, г...): өлшемі стандартқа аударылса — сол коэффициент (1 л = 1 л), k емес;
+	// k тек накладнойдағы орам үшін (1 шелек = 10 л). Аударылмайтын өлшемде (шт, қап) — k
+	public static function rk($v, $tu) { $c = self::conv($v['unit'], $tu); return $c ?: ($v['k'] ?: 1); }
 	// рецептке қойылатын стандарт шикізат: өлшемі стандартпен бірдей бренд (сатып алынғаны алдымен), болмаса стандарт атымен жаңа жол
 	public static function std_raw($cmp, $tid) {
 		$cmp = (int)$cmp; $tid = (int)$tid;
 		$ts = self::all($cmp); $t = $ts[$tid] ?? null; if (!$t) return 0;
 		$best = 0; $bs = -1;
-		foreach ($t['vars'] as $v) if ($v['k'] == 1) { $s = ($v['last_d'] ? 2 : 0) + ($v['price'] > 0 ? 1 : 0); if ($s > $bs) { $bs = $s; $best = $v['id']; } }
+		foreach ($t['vars'] as $v) if (self::rk($v, $t['unit']) == 1) { $s = ($v['last_d'] ? 2 : 0) + ($v['price'] > 0 ? 1 : 0); if ($s > $bs) { $bs = $s; $best = $v['id']; } }
 		if ($best) return $best;
 		$e = function ($s) { return mysqli_real_escape_string(db::$connect, (string)$s); };
 		$ok = db::query("insert into product_raw (company_id, name_kz, name_ru, unit, price, type_id".(self::v2() ? ', type_k' : '').") values ('$cmp', '".$e($t['name'])."', '".$e($t['name'])."', '".$e($t['unit'])."', '".round($t['price'])."', '$tid'".(self::v2() ? ", 1" : '').")");
