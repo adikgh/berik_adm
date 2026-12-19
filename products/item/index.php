@@ -275,7 +275,7 @@
 					$si_comps = cost::comps($company);
 					$si_dishes = cost::dishes($company, $si_comps);
 					$si_rows = []; $si_cost = 0;
-					$q = db::query("select si.*, d.name_ru d_ru, d.name_kz d_kz from product_set_item si left join product d on d.id = si.product_id where si.set_id = '$product_id' order by si.id");
+					$q = db::query("select si.*, d.name_ru d_ru, d.name_kz d_kz from product_set_item si left join product d on d.id = si.product_id where si.set_id = '$product_id' order by ".(sch::col('product_set_item', 'sort') ? "if(si.sort > 0, si.sort, 1000000 + si.id)" : 'si.id'));
 					while ($r = mysqli_fetch_assoc($q)) {
 						if ($r['product_id']) { $u = $si_dishes[$r['product_id']] ?? 0; $r['nm'] = strip_tags((string)($r['d_ru'] ?: $r['d_kz'])); $r['unit_c'] = $u; }
 						else { $c = $si_comps[$r['comp_id']] ?? null; $u = $c ? $c['cost'] : 0; $r['nm'] = $c ? $c['name_ru'] : '?'; $r['unit_c'] = $u; }

@@ -253,6 +253,17 @@
 		if (!$id) exit('item');
 		$done(db::query("insert into product_set_item (set_id, comp_id, quantity) values ('$sid', '$id', '$q')"));
 	}
+	// сет ішіндегі реті: ids = сеттің заттары жаңа ретпен (1, 2, 3 …)
+	if ($a == 'si_sort') {
+		if (!sch::col('product_set_item', 'sort')) exit('error');
+		$sid = (int)@$_POST['set']; if (!$prd_of($sid)) exit('error');
+		$n = 0; $ok = true;
+		foreach (explode(',', (string)@$_POST['ids']) as $id) {
+			$id = (int)$id; if ($id <= 0) continue;
+			$ok = db::query("update product_set_item set sort = '".(++$n)."' where id = '$id' and set_id = '$sid'") && $ok;
+		}
+		exit($ok && $n ? 'yes' : 'error');
+	}
 	if ($a == 'si_del') {
 		$p = $one("select si.id from product_set_item si join product s on s.id = si.set_id where si.id = '".(int)@$_POST['id']."' and s.company_id = '$cmp'"); if (!$p) exit('error');
 		$done(db::query("delete from product_set_item where id = '{$p['id']}'"));
