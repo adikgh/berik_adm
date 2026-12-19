@@ -86,7 +86,7 @@
 				];
 			}
 			$rows = [];
-			$q = db::query("select id, comp_id, quantity from product_item where product_id = '$pid' and comp_id > 0 order by ins_dt asc, id asc");
+			$q = db::query("select id, comp_id, quantity from product_item where product_id = '$pid' and comp_id > 0 order by ".(sch::col('product_item', 'comp_sort') ? 'comp_sort = 0, comp_sort, ' : '')."ins_dt asc, id asc");
 			while ($r = mysqli_fetch_assoc($q)) {
 				$c = $comps[$r['comp_id']] ?? null;
 				$rows[] = ['id' => (int)$r['id'], 'comp' => (int)$r['comp_id'], 'qty' => (float)$r['quantity'], 'cost' => $c ? $r['quantity'] * $c['price'] / $c['div'] : 0];

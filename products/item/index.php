@@ -154,7 +154,7 @@
 				$ci_prep = [];
 				$tq = sch::q("show tables like 'product_comp_part'");
 				if ($tq && mysqli_num_rows($tq)) { $pq = db::query("select distinct cp.comp_id from product_comp_part cp join product_comp c on c.id = cp.comp_id where c.company_id = '$company'"); while ($x = mysqli_fetch_assoc($pq)) $ci_prep[$x['comp_id']] = 1; }
-				$ci = db::query("select * from product_item where product_id = '$product_id' and comp_id > 0 order by ins_dt asc, id asc");
+				$ci = db::query("select * from product_item where product_id = '$product_id' and comp_id > 0 order by ".(sch::col('product_item', 'comp_sort') ? 'comp_sort = 0, comp_sort, ' : '')."ins_dt asc, id asc");
 				$ci_rows = []; $ci_cost = 0;
 				while ($r = mysqli_fetch_assoc($ci)) {
 					$c = $comps[$r['comp_id']] ?? null;
