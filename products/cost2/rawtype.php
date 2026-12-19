@@ -87,7 +87,7 @@ class c2type {
 			while ($q && $i = mysqli_fetch_assoc($q)) {
 				$t = (int)$i['type_id']; if (!isset($out[$t]['vars'][(int)$i['raw_id']])) continue;
 				$v = &$out[$t]['vars'][(int)$i['raw_id']];
-				$v['last_d'] = $i['doc_date']; $v['sup'] = (string)$i['sname']; $v['wid'] = (int)$i['wid'];
+				$v['last_d'] = $i['doc_date']; $v['sup'] = (string)$i['sname']; $v['wid'] = (int)$i['wid']; $v['wu'] = (string)$i['iu'];
 				$f = $hasf && (float)$i['factor'] > 0 ? (float)$i['factor'] : 1;
 				$tu = $out[$t]['unit'];
 				// накладной жолының өлшемі стандартпен сай болса (кг, г, л, мл) — тікелей; factor бар болса (қап 1/25 → 25), саны × factor
