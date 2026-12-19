@@ -342,7 +342,7 @@
 						foreach ($tp['vars'] as $v) {
 							if (isset($used_ids[$v['id']])) $u = 1;
 							if ($v['k'] === null) $warn = 1;
-							$vs[] = ['id' => $v['id'], 'n' => $v['name'], 'u' => $v['unit'] ?: 'шт', 'k' => $v['k'], 'ks' => $v['kset'] ? 1 : 0, 'd' => $v['last_d'] ? date('d.m.y', strtotime($v['last_d'])) : '', 's' => $v['sup'], 'w' => (int)($v['wid'] ?? 0), 'p' => round($v['pstd'], 2), 'q' => round($v['q14'], 3), 'us' => isset($used_ids[$v['id']]) ? 1 : 0];
+							$vs[] = ['id' => $v['id'], 'n' => $v['name'], 'u' => (empty($v['fx']) && ($v['wu'] ?? '') !== '' && !c2type::conv($v['wu'], $tp['unit']) ? $v['wu'] : ($v['unit'] ?: 'шт')), 'k' => $v['k'], 'ks' => $v['kset'] ? 1 : 0, 'd' => $v['last_d'] ? date('d.m.y', strtotime($v['last_d'])) : '', 's' => $v['sup'], 'w' => (int)($v['wid'] ?? 0), 'p' => round($v['pstd'], 2), 'q' => round($v['q14'], 3), 'us' => isset($used_ids[$v['id']]) ? 1 : 0];
 						}
 						$tp['warn'] = $warn; $tp['used'] = $u;
 						if ($u) $shown[] = $tp; else $unused[] = $tp;
