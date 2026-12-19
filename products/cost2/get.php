@@ -253,6 +253,17 @@
 		if (!$id) exit('item');
 		$done(db::query("insert into product_set_item (set_id, comp_id, quantity) values ('$sid', '$id', '$q')"));
 	}
+	// тағам құрамының (граммовка) реті: ids = тағамның жолдары жаңа ретпен
+	if ($a == 'pi_sort') {
+		if (!sch::col('product_item', 'comp_sort')) exit('error');
+		$pid = (int)@$_POST['set']; if (!$prd_of($pid)) exit('error');
+		$n = 0; $ok = true;
+		foreach (explode(',', (string)@$_POST['ids']) as $id) {
+			$id = (int)$id; if ($id <= 0) continue;
+			$ok = db::query("update product_item set comp_sort = '".(++$n)."' where id = '$id' and product_id = '$pid' and comp_id > 0") && $ok;
+		}
+		exit($ok && $n ? 'yes' : 'error');
+	}
 	// сет ішіндегі реті: ids = сеттің заттары жаңа ретпен (1, 2, 3 …)
 	if ($a == 'si_sort') {
 		if (!sch::col('product_set_item', 'sort')) exit('error');

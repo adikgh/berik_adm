@@ -92,7 +92,7 @@
 		$q = db::query("select p.id, p.name_ru, p.name_kz, p.price, p.arh, p.catalog_id".($cbr_on ? ", p.branch_id" : "")." from product p where p.company_id = '$cmp'");
 		while ($q && $r = mysqli_fetch_assoc($q)) if (($km[(int)$r['id']] ?? 0) != 4) $prd[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => trim(strip_tags($r['name_ru'] ?: $r['name_kz'])).pbr::lbl('', $r['branch_id'] ?? 0), 'price' => (int)preg_replace('/\D+/', '', (string)$r['price']), 'arh' => (int)$r['arh'], 'cat' => (int)$r['catalog_id']];
 		$dishes = [];
-		$q = db::query("select pi.id, pi.product_id, pi.comp_id, pi.quantity from product_item pi join product p on p.id = pi.product_id where p.company_id = '$cmp' and pi.comp_id > 0 order by pi.product_id, pi.id");
+		$q = db::query("select pi.id, pi.product_id, pi.comp_id, pi.quantity from product_item pi join product p on p.id = pi.product_id where p.company_id = '$cmp' and pi.comp_id > 0 order by pi.product_id".(sch::col('product_item', 'comp_sort') ? ", pi.comp_sort = 0, pi.comp_sort" : "").", pi.id");
 		while ($q && $r = mysqli_fetch_assoc($q)) {
 			$pid = (int)$r['product_id']; $c = $comps[(int)$r['comp_id']] ?? null;
 			if (!$c || !isset($prd[$pid])) continue;
@@ -319,6 +319,7 @@
 		<?
 			// өзгертілетін ұяшық: [әрекет, id, өріс] + ағымдағы мән
 			$E = function ($e, $v) use ($h) { return $e ? ' class="c2_e" data-a="'.$e[0].'" data-id="'.$e[1].'" data-f="'.$e[2].'" data-v="'.$h($v).'"' : ''; };
+			$GRIP = '<span class="c2_grip" title="'.$h(t::w('c2 Drag to reorder', 'Сүйреп ретін ауыстыру')).'"><i class="far fa-grip-vertical"></i></span>';
 			$X = function ($a, $id) use ($h) { return '<button type="button" class="c2_x" data-a="'.$a.'" data-id="'.$id.'" title="'.$h(t::w('c2 Delete', 'Өшіру')).'"><i class="fal fa-times"></i></button>'; };
 			$ADD = function ($a, $to, $kind) { return '<tr class="c2_add" data-a="'.$a.'" data-to="'.$to.'" data-k="'.$kind.'"><td colspan="4"><button type="button" class="c2_add_b"><i class="far fa-plus"></i> '.t::w('c2 Add item', 'Зат қосу').'</button></td></tr>'; };
 			// ЖИ жалғастыру батырмасы (бағандағы, санымен) және жолдағы кішкене ✨
@@ -454,10 +455,10 @@
 					<? $xk = $km[$x['id']] ?? 0; $lsrc = $lmap[$x['id']] ?? 0; ?>
 					<div class="c2_card c2_blk c2_f<?=$x['rows'] ? '' : ' c2_blk_e'?><?=$xk == 4 ? ' c2_blk_none' : ''?>" data-k="<?=$xk?>"<?=isset($miss_ids[$x['id']]) ? ' data-miss="1"' : ''?> id="d<?=$x['id']?>" data-q="<?=$h(mb_strtolower($x['name']))?>" data-cat="<?=$xc?>" data-co="<?=$xc ? $dcat[$xc]['o'] : 9999?>" data-cn="<?=$h($xc ? $dcat[$xc]['n'] : t::w('c2 No category', 'Санатсыз'))?>" data-cp="<?=$x['price'] > 0 && $x['rows'] ? round($x['sum'] / $x['price'] * 100, 1) : -1?>" data-pr="<?=(int)$x['price']?>" data-e="<?=$x['rows'] ? 0 : 1?>">
 						<div class="c2_bh"><? if ($kind_on): ?><input type="checkbox" class="c2_ksel" value="<?=$x['id']?>" aria-label="✓"><? endif ?><a href="/products/item/?id=<?=$x['id']?>"><?=$h($x['name'])?></a><?=isset($aim['p'][$x['id']]) ? ' '.$AIT : ''?><? if ($x['price']): ?><span><?=$f($x['price'])?> ₸</span><? endif ?><? if ($lsrc): ?><span class="c2_lk_tag" title="<?=$h(t::w('c2 Same dish hint', 'Граммовкасы осы тағамнан алынады'))?>">= <a href="#d<?=$lsrc?>" class="c2_go"><?=$h($prd[$lsrc]['name'] ?? '?')?></a><button type="button" class="c2_lk_un" data-id="<?=$x['id']?>" title="<?=$h(t::w('c2 Same dish unlink', 'Байланысты алу'))?>"><i class="fal fa-times"></i></button></span><? elseif ($xk != 3 && $xk != 4): ?><button type="button" class="c2_lk_b" data-id="<?=$x['id']?>" title="<?=$h(t::w('c2 Same dish btn', 'Басқа тағаммен бірдей (граммовкасын сонан алу)'))?>"><i class="fal fa-clone"></i></button><? endif ?><?=isset($bk['dish'][$x['id']]) ? $CS('dish', $x['id']) : (isset($bk['flat'][$x['id']]) ? $CS('flat', $x['id']) : '')?><? if ($kind_on): ?><span class="st_page c2_kw"><span class="st_seg c2_kseg" data-id="<?=$x['id']?>"><? foreach ([1 => 'fa-box-full', 2 => 'fa-hamburger', 3 => 'fa-wine-bottle', 4 => 'fa-ban'] as $kk => $ico): ?><button type="button" class="st_seg_i<?=$xk == $kk ? ' st_seg_act' : ''?>" data-k="<?=$kk?>" title="<?=$h($kn[$kk])?>"><i class="fal <?=$ico?>"></i></button><? endforeach ?></span></span><? endif ?><?=$xk == 3 && !$x['rows'] ? '<button type="button" class="c2_ai_set c2_glink" data-id="'.$x['id'].'" data-name="'.$h($x['name']).'"><i class="fal fa-link"></i> '.t::w('gl Link btn', 'Шикізатпен байланыстыру').'</button>' : ''?></div>
-						<table class="c2_tbl">
+						<table class="c2_tbl c2_sitb" data-set="<?=$x['id']?>" data-sa="pi_sort">
 							<tbody>
 							<? foreach ($x['rows'] as $r): ?>
-								<tr<?=($x['price'] > 0 && $r['sum'] > $x['price'] * 0.8) || $r['sum'] > 8000 ? ' class="c2_sus" title="'.$h(t::w('c2 Suspicious line', 'Құны тым үлкен: мөлшер не бірлік (г / кг) қате болуы мүмкін')).'"' : ''?>><td class="c2_l"><?=$lsrc ? '' : $X('pi_del', $r['id'])?><?=$NM($r)?></td><td><span<?=$lsrc ? '' : $E(['pi', $r['id'], ''], $r['qv'])?>><?=$h($r['qty'])?></span></td><td class="c2_mut"><span<?=$E($r['pe'], $nv($r['price']))?>><?=$pf($r['price'])?></span></td><td><?=$f($r['sum'])?></td></tr>
+								<tr<?=($x['price'] > 0 && $r['sum'] > $x['price'] * 0.8) || $r['sum'] > 8000 ? ' class="c2_sus" title="'.$h(t::w('c2 Suspicious line', 'Құны тым үлкен: мөлшер не бірлік (г / кг) қате болуы мүмкін')).'"' : ''?> data-si="<?=$r['id']?>"><td class="c2_l"><?=$lsrc || count($x['rows']) < 2 ? '' : $GRIP?><?=$lsrc ? '' : $X('pi_del', $r['id'])?><?=$NM($r)?></td><td><span<?=$lsrc ? '' : $E(['pi', $r['id'], ''], $r['qv'])?>><?=$h($r['qty'])?></span></td><td class="c2_mut"><span<?=$E($r['pe'], $nv($r['price']))?>><?=$pf($r['price'])?></span></td><td><?=$f($r['sum'])?></td></tr>
 							<? endforeach ?>
 							<?=$lsrc ? '' : $ADD('pi_add', $x['id'], 'rc')?>
 							</tbody>
@@ -491,7 +492,7 @@
 						<table class="c2_tbl c2_sitb" data-set="<?=$x['id']?>">
 							<tbody>
 							<? foreach ($x['rows'] as $r): ?>
-								<tr data-si="<?=$r['id']?>"<?=$r['miss'] ? ' class="c2_miss"' : ''?>><td class="c2_l"><? if (count($x['rows']) > 1): ?><span class="c2_grip" title="<?=$h(t::w('c2 Drag to reorder', 'Сүйреп ретін ауыстыру'))?>"><i class="far fa-grip-vertical"></i></span><? endif ?><?=$X('si_del', $r['id'])?><?=$NM($r)?></td><td>× <span<?=$E(['si', $r['id'], ''], $r['qv'])?>><?=$r['qty']?></span></td><td class="c2_mut"><span<?=$E($r['pe'], $nv($r['price']))?>><?=$f($r['price'])?></span></td><td><?=$f($r['sum'])?></td></tr>
+								<tr data-si="<?=$r['id']?>"<?=$r['miss'] ? ' class="c2_miss"' : ''?>><td class="c2_l"><?=count($x['rows']) > 1 ? $GRIP : ''?><?=$X('si_del', $r['id'])?><?=$NM($r)?></td><td>× <span<?=$E(['si', $r['id'], ''], $r['qv'])?>><?=$r['qty']?></span></td><td class="c2_mut"><span<?=$E($r['pe'], $nv($r['price']))?>><?=$f($r['price'])?></span></td><td><?=$f($r['sum'])?></td></tr>
 							<? endforeach ?>
 							<?=$ADD('si_add', $x['id'], 'drc')?>
 							</tbody>
@@ -661,7 +662,7 @@
 			send(b.dataset.a, { id: b.dataset.id });
 		});
 
-		// сет ішіндегі заттардың реті: ⋮⋮ белгісін сүйреп жоғары/төмен жылжытады (тышқан да, саусақ та), жібергенде сақталады
+		// сет пен тағам құрамындағы заттардың реті: ⋮⋮ белгісін сүйреп жоғары/төмен жылжытады (тышқан да, саусақ та), жібергенде сақталады
 		$(document).on('pointerdown', '.c2_grip', function (e) {
 			if (e.button > 0) return;
 			e.preventDefault();
@@ -684,7 +685,7 @@
 				document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
 				tr.classList.remove('c2_drag'); document.body.classList.remove('c2_dragging');
 				var ids = rows().map(function (r) { return r.dataset.si; }).join(',');
-				if (ids != before) send('si_sort', { set: tbl.dataset.set, ids: ids });
+				if (ids != before) send(tbl.dataset.sa || 'si_sort', { set: tbl.dataset.set, ids: ids });
 			};
 			document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 		});
