@@ -1,0 +1,3 @@
+-- Себес ▸ сет ішіндегі заттардың реті (2026-12-19): ⋮⋮ белгісін сүйреп ауыстырады. АЛДЫМЕН БЭКАП. Қайта іске қосуға болады.
+ALTER TABLE `product_set_item` ADD COLUMN IF NOT EXISTS `sort` int(11) NOT NULL DEFAULT 0 COMMENT 'сет ішіндегі реті (0 = реттелмеген, соңында)';
+INSERT IGNORE INTO `site_word` (`name`, `lang`, `txt`) VALUES ('c2 Drag to reorder', 'kz', 'Сүйреп ретін ауыстыру'), ('c2 Drag to reorder', 'ru', 'Перетащите, чтобы изменить порядок'), ('c2 Drag to reorder', 'en', 'Drag to reorder'), ('c2 Drag to reorder', 'uz', 'Tartibini o‘zgartirish uchun suring'), ('c2 Drag to reorder', 'ky', 'Иретин алмаштыруу үчүн сүйрөңүз');
