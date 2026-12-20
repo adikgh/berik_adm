@@ -138,6 +138,23 @@
 				if (!empty($_POST['tpl_save'])) zpay::tpl_upsert($cmp, $reg);
 				$bq = '?'.$pq($pd).'&';
 				header('location: /zp/'.$bq.'saved=sheet'.$n_ok.(!empty($_POST['tpl_save']) ? 't' : '')); exit;
+			} elseif (isset($_POST['wadd'])) {
+				// Сменадағы «+»: жұмысшыны тез тіркеу (аты, лауазымы, ставкасы), қаласа — сол күнгі сменаға бірден
+				$nm = zpay::clean_name(@$_POST['name']); $ps = (string)@$_POST['k']; $a = max(0, $num(@$_POST['amount']));
+				$e = function ($v) { return mysqli_real_escape_string(db::$connect, $v); };
+				if ($nm === '') $msg = 'Атын жазыңыз';
+				elseif (!isset($wpos[$ps])) $msg = 'Лауазымын таңдаңыз';
+				elseif (mysqli_num_rows(db::query("select id from company_staff_pay_tpl where company_id = '$cmp' and name = '".$e($nm)."'"))) $msg = '«'.$nm.'» тізімде бар';
+				else {
+					$rk = zpay::pos_rk($ps); $zp = $rk !== '' ? 1 : 0;
+					$srt = (int)@mysqli_fetch_row(db::query("select IFNULL(MAX(sort), -1) + 1 from company_staff_pay_tpl where company_id = '$cmp'"))[0];
+					db::query("insert into company_staff_pay_tpl (company_id, name, pos, row_key, fmt, amount, zp, sort, upd_dt) values ('$cmp', '".$e($nm)."', '$ps', '".($rk ?: $ps)."', 'd', '$a', '$zp', '$srt', '$now')");
+					if (!empty($_POST['on'])) {
+						db::query("insert ignore into company_staff_shift (company_id, day, name, pos, upd_by, ins_dt) values ('$cmp', '$pd', '".$e($nm)."', '$ps', '$uid', '$now')");
+						if ($zp && $a > 0) zpay::put($cmp, $has_b, 0, $nm, $ps, 'd', $pd, $pd, $a, $uid, true);
+					}
+					header('location: '.$back.'wadd'); exit;
+				}
 			} elseif (isset($_POST['payout'])) {
 				$nm = zpay::clean_name(@$_POST['name']); $a = $num(@$_POST['amount']);
 				if ($nm === '' || $a <= 0) $msg = 'Кімге және қанша берілгенін жазыңыз';
@@ -162,6 +179,7 @@
 	if (strpos($saved, 'sheet') === 0) $msg = (int)substr($saved, 5).' адамның жалақысы сақталды, ОПиУ-ға түсті.'.(substr($saved, -1) == 't' ? ' Жұмысшылар тізімі жаңарды.' : '');
 	elseif (strpos($saved, 'fill') === 0) $msg = (int)substr($saved, 4).' адамға ставкасы бойынша жазылды. Өзгергенін ұяшықты басып түзетіңіз.';
 	elseif ($saved == 'paid') $msg = 'Берілгені жазылды';
+	elseif ($saved == 'wadd') $msg = 'Жұмысшы қосылды';
 	elseif ($saved == 'del') $msg = 'Өшірілді';
 
 	// ---------- Маркетинг — автомат (user 2026-12-20): күндік ставкасы бар маркетологқа күн сайын өзі жазылады ----------
@@ -252,7 +270,7 @@
 	$menu_name = 'zp';
 	$page_name = 'Қызметкерлер ЗП';
 	$css = ['stats', 'opiu', 'clients', 'loyalty', 'promo', 'zp'];
-	$js = [];
+	$js = ['st_pick'];
 ?>
 <? include "../block/header.php"; ?>
 
@@ -298,15 +316,16 @@
 			<div>Смена<span class="zp_hsub">Кім жұмыста болды — басып белгілеңіз. Жалақысы ставкасымен өзі жазылады, белгісіз адамға 0. Маркетологқа күн сайын өзі жазылады.</span></div>
 			<div class="zp_nav" data-ajx-nav=".zp_page">
 				<a class="st_nav_b" href="?sd=<?=$sd_prev.$sq_m?>" aria-label="Алдыңғы күн"><i class="far fa-chevron-left"></i></a>
-				<div class="zp_nav_t"><?=$dview($sd)?><?=($sd == $today_bd ? ' · бүгін' : '')?></div>
+				<div class="zp_nav_t st_nav_t" data-pick="1" data-mode="d" data-d="<?=$sd?>" data-today="<?=$today_bd?>" data-url="?sd={d}"><?=$dview($sd)?><?=($sd == $today_bd ? ' · бүгін' : '')?></div>
 				<? if ($sd_next): ?><a class="st_nav_b" href="?sd=<?=$sd_next.$sq_m?>" aria-label="Келесі күн"><i class="far fa-chevron-right"></i></a><? else: ?><span class="st_nav_b zp_nav_off"><i class="far fa-chevron-right"></i></span><? endif ?>
 			</div>
 		</div>
 		<div class="zp_shg">
 			<? foreach (zpay::shift_groups() as $gk => $gv): $slist = $shift[$gk] ?? []; $n_on = 0; foreach ($slist as $x) if ($x['on']) $n_on++; ?>
 				<div class="zp_shc">
-					<div class="zp_shc_h"><i class="fal <?=$gv[1]?>"></i> <?=$gv[0]?><b><?=$n_on?> / <?=count($slist)?></b></div>
-					<? if (!$slist): ?><div class="zp_mut zp_shc_e">Ешкім жоқ · <a href="/team/?add=1">қосу</a></div><? endif ?>
+					<div class="zp_shc_h"><i class="fal <?=$gv[1]?>"></i> <?=$gv[0]?><b><?=$n_on?> / <?=count($slist)?></b>
+						<button type="button" class="zp_shadd" data-g="<?=$gk?>" data-pos="<?=$gv[2][count($gv[2]) - 1]?>" title="<?=$gv[0]?> қосу"><i class="fal fa-plus"></i></button></div>
+					<? if (!$slist): ?><div class="zp_mut zp_shc_e">Ешкім жоқ · «+» басып қосыңыз</div><? endif ?>
 					<? foreach ($slist as $x): ?>
 						<button type="button" class="zp_shi<?=($x['on'] ? ' zp_shi_on' : '')?>" data-n="<?=htmlspecialchars($x['n'])?>" data-p="<?=$x['p']?>" data-d="<?=$sd?>">
 							<i class="fal fa-<?=($x['on'] ? 'check-square' : 'square')?>"></i><span><?=htmlspecialchars($x['n'])?></span>
@@ -328,7 +347,7 @@
 			<div class="zp_nav" data-ajx-nav=".zp_page">
 				<div class="rnp_seg zp_gseg"><? foreach (['w' => 'Апта', 'm' => 'Ай', 'y' => 'Жыл'] as $mk => $mn): ?><a class="rnp_seg_i<?=($gm == $mk ? ' rnp_seg_act' : '')?>" href="?<?=$pq($today_bd, $mk)?>"><?=$mn?></a><? endforeach ?></div>
 				<a class="st_nav_b" href="?<?=$pq($prev_d)?>" aria-label="Алдыңғы"><i class="far fa-chevron-left"></i></a>
-				<div class="zp_nav_t"><?=$title?></div>
+				<div class="zp_nav_t st_nav_t" data-pick="1" data-mode="<?=$gm?>" data-d="<?=$gd?>" data-today="<?=$today_bd?>" data-url="?t=zp&amp;gm=<?=$gm?>&amp;gd={d}"><?=$title?></div>
 				<? if ($next_d): ?><a class="st_nav_b" href="?<?=$pq($next_d)?>" aria-label="Келесі"><i class="far fa-chevron-right"></i></a><? else: ?><span class="st_nav_b zp_nav_off"><i class="far fa-chevron-right"></i></span><? endif ?>
 			</div>
 		</div>
@@ -409,6 +428,22 @@
 
 	<? endif ?>
 
+	<!-- Смена «+»: жұмысшы қосу -->
+	<div class="zp_md" id="zp_md_add" hidden>
+		<div class="zp_md_bg zp_md_x"></div>
+		<form class="zp_md_c" method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
+			<div class="zp_md_h"><b><i class="fal fa-user-plus"></i> Жұмысшы қосу</b><span class="zp_md_x" role="button" aria-label="Жабу"><i class="fal fa-times"></i></span></div>
+			<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>"><input type="hidden" name="pday" value="<?=$sd ?? $today_bd?>">
+			<label><span>Аты</span><input type="text" name="name" class="cl_inp" maxlength="80" placeholder="Мысалы: Опер-3" required></label>
+			<label><span>Лауазымы</span><select name="k" class="cl_inp" id="zp_add_k">
+				<? foreach (zpay::shift_groups() as $gk => $gv): ?><optgroup label="<?=$gv[0]?>" data-g="<?=$gk?>"><? foreach ($gv[2] as $pk): ?><option value="<?=$pk?>" data-pay="<?=(zpay::pos_rk($pk) !== '' ? 1 : 0)?>"><?=zpay::pos_name($pk)?></option><? endforeach ?></optgroup><? endforeach ?>
+			</select></label>
+			<label class="zp_add_r"><span>Күндік ставка</span><div class="lc_inp_w"><input type="number" name="amount" class="cl_inp" min="0" step="1" placeholder="13000"><span>₸</span></div></label>
+			<label class="zp_tplchk"><input type="checkbox" name="on" value="1" checked> <?=$dview($sd ?? $today_bd)?> сменасында болды</label>
+			<button type="submit" name="wadd" value="1" class="cl_btn cl_btn_green"><i class="fal fa-check"></i> Қосу</button>
+		</form>
+	</div>
+
 	<!-- Поп-аптар: Жалақы берілді, WhatsApp тізімі -->
 	<div class="zp_md" id="zp_md_pay" hidden>
 		<div class="zp_md_bg zp_md_x"></div>
@@ -446,9 +481,11 @@
 
 <script>
 	(function () {
-		var csrf = <?=json_encode((string)@$_SESSION['csrf'])?>
+		var csrf = <?=json_encode((string)@$_SESSION['csrf'])?>;
 		var fmt = function (n) { return (Number(n) || 0).toLocaleString('ru-RU').replace(/[\s,\u00a0]/g, ' ') }
 		var say = function (t) { var $m = $('.zp_page .pm_msg'); if (!$m.length) $m = $('<div class="lc_msg pm_msg"></div>').insertAfter('.zp_page .zp_top'); $m.text(t) }
+		// сервер JSON емес жауап берсе, себебін көрсетеміз (бос «Байланыс жоқ» емес)
+		var ferr = function (x) { var t = x && x.responseText ? String(x.responseText).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : ''; try { var j = JSON.parse(t.substr(t.indexOf('{'))); if (j && j.err) return j.err; if (j && j.ok) return 'Сақталды, бетті жаңартыңыз' } catch (e) {} return t ? 'Қате: ' + t.substr(0, 200) : 'Байланыс жоқ, қайта көріңіз' }
 		var bump = function ($el, dv) { var x = (Number($el.attr('data-x')) || 0) + dv; $el.attr('data-x', x).text(fmt(x)); return x }
 		// кестені бүгінгі күнге (оң жаққа) айналдыру
 		var toEnd = function () { $('.zp_gw').each(function () { this.scrollLeft = this.scrollWidth }) }
@@ -478,16 +515,16 @@
 					var b = bump($tr.find('.zp_bal'), dv); $tr.find('.zp_bal').toggleClass('zp_owe', b > 0).toggleClass('zp_over', b < 0)
 					bump($('.zp_dt[data-d="' + d + '"]'), dv); bump($('.zp_tacc'), dv); bump($('.zp_tbal'), dv)
 				}
-			}).fail(function () { $i.removeClass('zp_c_wait'); inp.value = old === '' ? '' : fmt(old); say('Байланыс жоқ, қайта көріңіз') })
+			}).fail(function (x) { $i.removeClass('zp_c_wait'); inp.value = old === '' ? '' : fmt(old); say(ferr(x)) })
 		})
 		// Смена: басқанда белгі ауысады, сақталады, кесте жаңарады
 		$(document).on('click', '.zp_shi', function () {
 			var $b = $(this), on = !$b.hasClass('zp_shi_on')
 			$b.toggleClass('zp_shi_on', on).find('i').attr('class', 'fal fa-' + (on ? 'check-square' : 'square'))
 			$.post('/zp/get.php', { csrf: csrf, a: 'shift', n: $b.attr('data-n'), p: $b.attr('data-p'), d: $b.attr('data-d'), on: on ? 1 : 0 }, null, 'json').done(function (r) {
-				if (!r || !r.ok) { $b.toggleClass('zp_shi_on', !on); say(r && r.err ? r.err : 'Сақталмады'); return }
+				if (!r || !r.ok) { $b.toggleClass('zp_shi_on', !on).find('i').attr('class', 'fal fa-' + (!on ? 'check-square' : 'square')); say(r && r.err ? r.err : 'Сақталмады'); return }
 				if (typeof ajx == 'function') ajx('.zp_page')
-			}).fail(function () { $b.toggleClass('zp_shi_on', !on); say('Байланыс жоқ, қайта көріңіз') })
+			}).fail(function (x) { $b.toggleClass('zp_shi_on', !on).find('i').attr('class', 'fal fa-' + (!on ? 'check-square' : 'square')); say(ferr(x)) })
 		})
 		// Поп-аптар: батырма data-md бойынша ашады; «Берілді» ұяшығы адамды таңдап, қалдығын сома етіп ашады
 		var mdOpen = function (id) { $('.zp_md').prop('hidden', true); $('#' + id).prop('hidden', false); $('#html').addClass('ovr_h') }
@@ -502,6 +539,13 @@
 			$('#zp_pay_a').val(bal > 0 ? bal : '')
 			mdOpen('zp_md_pay'); setTimeout(function () { $('#zp_pay_a').focus().select() }, 0)
 		})
+		// Смена «+»: сол топтың лауазымы таңдалып ашылады; курьерге ставка жоқ (факт)
+		var addPay = function () { $('.zp_add_r').toggle($('#zp_add_k option:selected').attr('data-pay') == '1') }
+		$(document).on('click', '.zp_shadd', function () {
+			$('#zp_add_k').val($(this).attr('data-pos')); addPay()
+			mdOpen('zp_md_add'); setTimeout(function () { $('#zp_md_add input[name=name]').val('').focus() }, 0)
+		})
+		$(document).on('change', '#zp_add_k', addPay)
 		$(document).on('change', '#zp_pay_n', function () { var b = $(this).find(':selected').attr('data-bal'); $('#zp_pay_a').val(Number(b) > 0 ? b : '') })
 		$(document).on('input', '.zp_sum_i', function () {
 			var t = $(this).closest('table'), s = 0

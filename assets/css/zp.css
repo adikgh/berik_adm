@@ -267,3 +267,7 @@
 .zp_top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .zp_top .zp_tabs{margin-bottom:0}
 .zp_top .cl_btn{height:44px}
+/* Смена тобындағы «+» (2026-12-20) */
+.zp_shc_h b{margin-left:auto}
+.zp_shadd{width:30px;height:30px;border-radius:8px;border:1px solid #0EA768;background:#fff;color:#0EA768;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:14px;padding:0}
+.zp_shadd:hover{background:#0EA768;color:#fff}
