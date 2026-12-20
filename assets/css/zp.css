@@ -122,7 +122,7 @@
 	.zp_wrow{grid-template-columns:1fr 1fr}
 }
 /* Үш бөлек бет (2026-12-20): ЗП жазу кестесі · Жұмысшылар тізімі · Жұмысшы қосу */
-.zp_tabs .rnp_seg_i i{margin-right:4px}
+.zp_tabs .rnp_seg_i{gap:8px}.zp_tabs .rnp_seg_i i{margin:0;font-size:15px;width:16px;text-align:center}
 .zp_hsub{display:block;font-size:13px;font-weight:500;color:var(--mut);margin-top:2px}
 .zp_pad{padding-left:20px;padding-right:20px}
 .zp_gtop{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:0 20px 12px}
