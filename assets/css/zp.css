@@ -63,3 +63,11 @@
 .zp_tplbox summary::after{content:'▾';margin-left:auto;opacity:.5}
 .zp_tplbox[open] summary::after{content:'▴'}
 .zp_tplbox .cl_box_h{display:flex;align-items:center}
+/* Жалақы | Жұмысшылар табтары және Жұмысшылар беті (2026-12-20) */
+.zp_tabs{margin-bottom:14px}
+.zp_wrow{grid-template-columns:minmax(150px,1.4fr) 170px 130px 160px minmax(140px,1fr) auto}
+.zp_witem{padding:14px 20px;border-top:1px solid #f1f3f0}
+.zp_witem:first-of-type{border-top:0}
+.zp_witem .pm_foot{margin-top:8px}
+.zp_wlist .cl_box_h{margin-bottom:4px}
+@media (max-width:900px){.zp_wrow{grid-template-columns:1fr 1fr}.zp_wrow label:first-child{grid-column:1/-1}.zp_wrow .cl_btn{grid-column:1/-1}.zp_witem{padding:12px 14px}}

@@ -40,10 +40,35 @@
 				PRIMARY KEY (`id`),
 				KEY `company_sort` (`company_id`, `sort`)
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Қызметкерлер ЗП шаблоны: аты, рөлі, күндік сомасы'");
+			// Жұмысшылар тіркеуі (2026-12-20): төлем түрі, телефон (міндетті емес), архив
+			if (!sch::col('company_staff_pay_tpl', 'fmt')) @db::query("ALTER TABLE `company_staff_pay_tpl` ADD COLUMN `fmt` char(1) NOT NULL DEFAULT 'd' COMMENT 'd күндік, w апталық, m айлық' AFTER `row_key`");
+			if (!sch::col('company_staff_pay_tpl', 'phone')) @db::query("ALTER TABLE `company_staff_pay_tpl` ADD COLUMN `phone` varchar(20) DEFAULT NULL AFTER `name`");
+			if (!sch::col('company_staff_pay_tpl', 'arh')) @db::query("ALTER TABLE `company_staff_pay_tpl` ADD COLUMN `arh` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = жұмыстан кеткен' AFTER `sort`");
 		}
-		public static function tpl_get($cmp) {
+
+		// Жұмысшы рөлдері: ОПиУ жолдары + Курьер (курьер жалақысы фактімен, жалақы бетінде жазылмайды)
+		public static function w_roles() {
+			return ['st_kitchen' => 'Повар', 'st_oper' => 'Оператор', 'st_admin' => 'Админ', 'st_agency' => 'Маркетолог', 'courier' => 'Курьер (факт)'];
+		}
+
+		// Тізімнен жұмысшыларды жаңарту: аты бар болса — рөлі мен ставкасы жаңарады, жоқ болса — қосылады. $rows = [[name, row_key, amount, fmt], ...]
+		public static function tpl_upsert($cmp, $rows) {
+			$cmp = intval($cmp); $now = date('Y-m-d H:i:s');
+			$have = [];
+			foreach (self::tpl_get($cmp, true) as $t) $have[mb_strtolower($t['name'])] = (int)$t['id'];
+			$sort = count($have);
+			foreach ($rows as $r) {
+				$nm = self::clean_name($r[0]); if ($nm === '') continue;
+				$n = mysqli_real_escape_string(db::$connect, $nm);
+				$k = preg_replace('/[^a-z_]/', '', $r[1]); $a = intval($r[2]); $f = in_array(@$r[3], ['d', 'w', 'm'], true) ? $r[3] : 'd';
+				if (isset($have[mb_strtolower($nm)])) db::query("update company_staff_pay_tpl set row_key = '$k', amount = '$a', fmt = '$f', arh = 0, upd_dt = '$now' where id = '".$have[mb_strtolower($nm)]."'");
+				else { db::query("insert into company_staff_pay_tpl (company_id, name, row_key, fmt, amount, sort, upd_dt) values ('$cmp', '$n', '$k', '$f', '$a', '".($sort++)."', '$now')"); $have[mb_strtolower($nm)] = 1; }
+			}
+		}
+		public static function tpl_get($cmp, $with_arh = false) {
 			$out = []; $cmp = intval($cmp);
-			$q = db::query("select * from company_staff_pay_tpl where company_id = '$cmp' order by sort asc, id asc");
+			$aw = (!$with_arh && sch::col('company_staff_pay_tpl', 'arh')) ? ' and arh = 0' : '';
+			$q = db::query("select * from company_staff_pay_tpl where company_id = '$cmp'$aw order by sort asc, id asc");
 			while ($q && $r = mysqli_fetch_assoc($q)) $out[] = $r;
 			return $out;
 		}
@@ -78,6 +103,7 @@
 		// Компанияның таныс адамдары: [аты => рөл] — осы беттегі соңғы жазбалардан, сосын Командадағы қызметкерлерден (лауазым атауы бойынша)
 		public static function people($cmp) {
 			$cmp = intval($cmp); $p = [];
+			foreach (self::tpl_get($cmp) as $t) if ($t['row_key'] != 'courier') $p[$t['name']] = $t['row_key'];
 			if (sch::col('company_staff_pay', 'name')) {
 				$q = db::query("select name, row_key from company_staff_pay where company_id = '$cmp' and name is not null and name != '' order by id desc limit 500");
 				while ($q && $r = mysqli_fetch_assoc($q)) if (!isset($p[$r['name']])) $p[$r['name']] = $r['row_key'];

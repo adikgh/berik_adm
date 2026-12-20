@@ -32,3 +32,8 @@ CREATE TABLE IF NOT EXISTS `company_staff_pay_tpl` (
   PRIMARY KEY (`id`),
   KEY `company_sort` (`company_id`, `sort`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Қызметкерлер ЗП шаблоны: аты, рөлі, күндік сомасы';
+
+-- Жұмысшылар тіркеуі (2026-12-20): төлем түрі, телефон, архив (бет ашылғанда өзі де қосылады)
+ALTER TABLE `company_staff_pay_tpl` ADD COLUMN IF NOT EXISTS `fmt` char(1) NOT NULL DEFAULT 'd' COMMENT 'd күндік, w апталық, m айлық' AFTER `row_key`;
+ALTER TABLE `company_staff_pay_tpl` ADD COLUMN IF NOT EXISTS `phone` varchar(20) DEFAULT NULL AFTER `name`;
+ALTER TABLE `company_staff_pay_tpl` ADD COLUMN IF NOT EXISTS `arh` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = жұмыстан кеткен' AFTER `sort`;

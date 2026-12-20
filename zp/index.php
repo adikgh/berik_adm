@@ -58,11 +58,12 @@
 				}
 			} elseif (isset($_POST['tpl_fill'])) {
 				// Шаблоннан толтыру: тізім аты, рөлі, сомасымен дайын ашылады
+				// Жұмысшылардан: таңдалған төлем түріндегі белсенді жұмысшылар, курьерсіз (курьер — фактімен)
+				$fmt = isset(zpay::$fmts[(string)@$_POST['fmt']]) ? (string)$_POST['fmt'] : 'd';
 				$rows = [];
-				foreach (zpay::tpl_get($cmp) as $t) $rows[] = [$t['name'], (int)$t['amount'], $t['row_key']];
-				$bulk = ['day' => (string)@$_POST['day'] ?: $today_bd, 'fmt' => isset(zpay::$fmts[(string)@$_POST['fmt']]) ? (string)$_POST['fmt'] : 'd',
-					'branch_id' => (int)@$_POST['branch_id'], 'txt' => '', 'rows' => $rows, 'tpl' => 1];
-				if (!$rows) $msg = 'Шаблон әлі жоқ';
+				foreach (zpay::tpl_get($cmp) as $t) if ($t['row_key'] != 'courier' && (@$t['fmt'] ?: 'd') == $fmt) $rows[] = [$t['name'], (int)$t['amount'], $t['row_key']];
+				$bulk = ['day' => (string)@$_POST['day'] ?: $today_bd, 'fmt' => $fmt, 'branch_id' => (int)@$_POST['branch_id'], 'txt' => '', 'rows' => $rows, 'tpl' => 1];
+				if (!$rows) { $msg = 'Жұмысшылар тізімінде «'.zpay::$fmts[$fmt].'» төлемді адам жоқ'; $bulk['rows'] = []; }
 			} elseif (isset($_POST['tpl_del'])) {
 				db::query("delete from company_staff_pay_tpl where id = '".(int)$_POST['tpl_del']."' and company_id = '$cmp'");
 				header('location: '.$back.'saved=1'); exit;
@@ -82,7 +83,8 @@
 					[$from, $to] = zpay::range($fmt, $d);
 					$n_ok = 0; $tpl_rows = [];
 					foreach ((array)@$_POST['rows'] as $r) {
-						if (isset($roles[(string)@$r['k']])) $tpl_rows[] = [@$r['n'], $r['k'], (int)round((float)str_replace([' ', ','], ['', '.'], (string)@$r['a']))];
+						if (isset($roles[(string)@$r['k']])) $tpl_rows[] = [@$r['n'], $r['k'], (int)round((float)str_replace([' ', ','], ['', '.'], (string)@$r['a'])), $fmt];
+						elseif ((string)@$r['k'] == 'skip' && zpay::clean_name(@$r['n']) !== '') $tpl_rows[] = [@$r['n'], 'courier', 0, $fmt];
 						$nm = zpay::clean_name(@$r['n']); $k = (string)@$r['k'];
 						$a = (int)round((float)str_replace([' ', ','], ['', '.'], (string)@$r['a']));
 						if (!isset($roles[$k]) || $a <= 0) continue;
@@ -92,7 +94,7 @@
 						zpay::apply($cmp, $has_b, $b, $k, $from, $to, $a, 1, $uid);
 						$n_ok++;
 					}
-					if (!empty($_POST['tpl_save'])) zpay::tpl_save($cmp, $tpl_rows);
+					if (!empty($_POST['tpl_save'])) zpay::tpl_upsert($cmp, $tpl_rows);
 					$dm = substr($from, 0, 7);
 					header('location: /zp/'.($dm == substr($today_bd, 0, 7) ? '?' : '?m='.$dm.'&').'saved=bulk'.$n_ok.(!empty($_POST['tpl_save']) ? 't' : '')); exit;
 				}
@@ -120,7 +122,7 @@
 	$saved = (string)@$_GET['saved'];
 	if ($saved == 'new') $msg = 'Жалақы жазылды. ОПиУ-да да көрінеді.';
 	elseif ($saved == 'del') $msg = 'Жазба өшірілді';
-	elseif (strpos($saved, 'bulk') === 0) $msg = (int)substr($saved, 4).' адамның жалақысы жазылды. ОПиУ-да да көрінеді.'.(substr($saved, -1) == 't' ? ' Шаблон сақталды.' : '');
+	elseif (strpos($saved, 'bulk') === 0) $msg = (int)substr($saved, 4).' адамның жалақысы жазылды. ОПиУ-да да көрінеді.'.(substr($saved, -1) == 't' ? ' Жұмысшылар тізімі жаңарды.' : '');
 	elseif ($saved) $msg = 'Сақталды';
 
 	// ---------- Айдың сомалары (company_pnl: осы бет + ОПиУ-да тікелей жазылғандар) және жазбалар (осы айға тиетін) ----------
@@ -184,7 +186,7 @@
 	// site setting
 	$menu_name = 'zp';
 	$page_name = 'Қызметкерлер ЗП';
-	$css = ['stats', 'clients', 'loyalty', 'promo', 'zp'];
+	$css = ['stats', 'opiu', 'clients', 'loyalty', 'promo', 'zp'];
 	$js = [];
 ?>
 <? include "../block/header.php"; ?>
@@ -194,6 +196,8 @@
 	<? if (!$cmp): ?>
 		<div class="cl_box"><div class="cl_empty">Алдымен жоғарыдан компанияны таңдаңыз</div></div>
 	<? else: ?>
+
+	<div class="rnp_seg zp_tabs"><a class="rnp_seg_i rnp_seg_act" href="/zp/">Жалақы</a><a class="rnp_seg_i" href="/zp/workers.php">Жұмысшылар<? if ($tpl): ?> · <?=count($tpl)?><? endif ?></a></div>
 
 	<div class="zp_nav" data-ajx-nav=".zp_page">
 		<a class="st_nav_b" href="?m=<?=$prev_m?>" aria-label="Алдыңғы ай"><i class="far fa-chevron-left"></i></a>
@@ -239,10 +243,10 @@
 					<label><span>Точка</span><select name="branch_id" class="cl_inp"><option value="0">Ортақ (бүкіл компания)</option><? foreach ($branches as $bid => $bn): ?><option value="<?=$bid?>"><?=htmlspecialchars($bn)?></option><? endforeach ?></select></label>
 				<? endif ?>
 			</div>
-			<textarea name="txt" class="cl_inp zp_txt" rows="7" placeholder="Әр жолға бір адам, мысалы:&#10;Қасым 16000&#10;Нұрәділ 2790 + 500 = 3290&#10;Маркетинг = 9900<?=($tpl ? '&#10;&#10;Не «Шаблоннан толтыру» басыңыз' : '')?>" required><?=htmlspecialchars($bulk['txt'] ?? '')?></textarea>
+			<textarea name="txt" class="cl_inp zp_txt" rows="7" placeholder="Әр жолға бір адам, мысалы:&#10;Қасым 16000&#10;Нұрәділ 2790 + 500 = 3290&#10;Маркетинг = 9900<?=($tpl ? '&#10;&#10;Не «Жұмысшылардан толтыру» басыңыз' : '')?>" required><?=htmlspecialchars($bulk['txt'] ?? '')?></textarea>
 			<div class="zp_bulk_f">
 				<span class="cl_small">WhatsApp-тағы тізімді сол күйінде қоя беріңіз. «Барлығы» жолы есепке алынбайды.</span>
-				<? if ($tpl): ?><button type="submit" name="tpl_fill" value="1" class="cl_btn cl_btn_light" formnovalidate><i class="fal fa-clipboard-list"></i> Шаблоннан толтыру (<?=count($tpl)?>)</button><? endif ?>
+				<? if ($tpl): ?><button type="submit" name="tpl_fill" value="1" class="cl_btn cl_btn_light" formnovalidate><i class="fal fa-users"></i> Жұмысшылардан толтыру</button><? endif ?>
 				<button type="submit" name="parse" value="1" class="cl_btn cl_btn_green"><i class="fal fa-search"></i> Тексеру</button>
 			</div>
 		<? else: $tot = 0; ?>
@@ -266,29 +270,15 @@
 				<tr class="zp_tot"><td>Барлығы</td><td><?=count($bulk['rows'])?> адам</td><td class="zp_num"><?=clients::sum($tot)?></td></tr>
 			</table>
 			<div class="zp_bulk_f">
-				<label class="zp_tplchk"><input type="checkbox" name="tpl_save" value="1"<?=(!$tpl ? ' checked' : '')?>> <?=($tpl ? 'Шаблонды осы тізіммен жаңарту' : 'Осы тізімді шаблон етіп сақтау')?></label>
-				<span class="cl_small">Рөлі таңдалмаған жол жазылмайды. Белгі қойсаңыз, шаблонға осы сомалар жазылады; бүгінгі +500 сияқты бір реттік өзгеріс болса, белгі қоймаңыз.</span>
+				<label class="zp_tplchk"><input type="checkbox" name="tpl_save" value="1"<?=(!$tpl ? ' checked' : '')?>> <?=($tpl ? 'Жұмысшылар тізімін осымен жаңарту' : 'Осы адамдарды «Жұмысшылар» тізіміне тіркеу')?></label>
+				<span class="cl_small">Рөлі таңдалмаған жол жазылмайды. Белгі қойсаңыз, жұмысшылардың рөлі мен ставкасы осы сомамен жаңарады (жаңа адам қосылады); бүгінгі +500 сияқты бір реттік өзгеріс болса, белгі қоймаңыз.</span>
 				<a class="cl_btn cl_btn_light" href="/zp/<?=$q_m?>" data-ajx=".zp_page">Болдырмау</a>
 				<button type="submit" name="bulk" value="1" class="cl_btn cl_btn_green"><i class="fal fa-check"></i> Барлығын сақтау</button>
 			</div>
 		<? endif ?>
 	</form>
 
-	<? if ($tpl): ?>
-	<details class="cl_box zp_tplbox">
-		<summary class="cl_box_h"><div><i class="fal fa-clipboard-list"></i> Шаблон · <?=count($tpl)?> адам · <?=clients::sum(array_sum(array_column($tpl, 'amount')))?></div></summary>
-		<form method="post" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
-			<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
-			<table class="zp_tb">
-				<? foreach ($tpl as $t): ?>
-					<tr><td><?=htmlspecialchars($t['name'])?></td><td class="zp_mut"><?=$all_roles[$t['row_key']] ?? ''?></td><td class="zp_num"><?=clients::sum($t['amount'])?></td>
-						<td class="zp_num"><button type="submit" name="tpl_del" value="<?=(int)$t['id']?>" class="pm_lnk pm_del" data-ask-danger data-ask="<?=htmlspecialchars($t['name'])?> шаблоннан алынсын ба?" title="Шаблоннан алу"><i class="fal fa-times"></i></button></td></tr>
-				<? endforeach ?>
-			</table>
-			<div class="cl_small zp_note">Шаблонды өзгерту: «Шаблоннан толтыру» басып, тізімді түзетіңіз де, «Шаблонды осы тізіммен жаңарту» белгілеп сақтаңыз.</div>
-		</form>
-	</details>
-	<? endif ?>
+
 
 	<div class="zp_cols">
 		<div class="cl_box">
