@@ -93,7 +93,8 @@
 		}
 		// Бір адамның бір кезеңдегі жазбасы (күндік — сол күн, апталық — апта, айлық — ай): бар болса ауыстырылады, 0 болса өшіріледі.
 		// Сондықтан «Сақтау» қайта басылса, екі есе болмайды.
-		public static function put($cmp, $has_b, $b, $name, $pos, $fmt, $from, $to, $amount, $uid) {
+		// $keep0 = true (ЗП кестесі): 0 = «жұмыс істемеді» белгісі ретінде сақталады (ОПиУ-ға түспейді), теріс сан = жазбаны өшіру.
+		public static function put($cmp, $has_b, $b, $name, $pos, $fmt, $from, $to, $amount, $uid, $keep0 = false) {
 			$cmp = intval($cmp); $b = intval($b); $uid = intval($uid); $amount = intval($amount); $now = date('Y-m-d H:i:s');
 			$k = self::pos_rk($pos); if ($k === '') return false;
 			$n = mysqli_real_escape_string(db::$connect, $name);
@@ -103,10 +104,10 @@
 				self::apply($cmp, $has_b, $old['branch_id'], $old['row_key'], $old['d_from'], $old['d_to'], $old['amount'], -1, $uid);
 				db::query("delete from company_staff_pay where id = '".(int)$old['id']."'");
 			}
-			if ($amount <= 0) return true;
+			if ($amount < 0 || ($amount == 0 && !$keep0)) return true;
 			db::query("insert into company_staff_pay (company_id, branch_id, row_key, pos, name, fmt, d_from, d_to, amount, upd_by, upd_dt, ins_dt)
 				values ('$cmp', '$b', '$k', '".preg_replace('/[^a-z_]/', '', $pos)."', '$n', '$fmt', '$from', '$to', '$amount', '$uid', '$now', '$now')");
-			self::apply($cmp, $has_b, $b, $k, $from, $to, $amount, 1, $uid);
+			if ($amount > 0) self::apply($cmp, $has_b, $b, $k, $from, $to, $amount, 1, $uid);
 			return true;
 		}
 
