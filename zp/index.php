@@ -369,8 +369,6 @@
 					<span class="zp_mut">Жыл бойынша айлардың қосындысы. Өзгерту үшін Апта не Ай таңдаңыз.</span>
 				<? elseif (!empty($sug_n[$today_bd])): ?>
 					<button type="submit" name="fill" value="<?=$today_bd?>" class="cl_btn cl_btn_green"><i class="fal fa-check-double"></i> Бүгінді толтыру · <?=$sug_n[$today_bd]?> адам · <?=clients::sum($sug_s[$today_bd])?></button>
-				<? elseif (in_array($today_bd, $days, true)): ?>
-					<span class="zp_gdone"><i class="fal fa-check"></i> Бүгін жазылды · <?=clients::sum($day_tot[$today_bd])?></span>
 				<? endif ?>
 				<div class="zp_leg"><span><i class="zp_lg zp_lg_s"></i> жазылды</span><span><i class="zp_lg zp_lg_p"></i> сұр — ставкамен дайын, әлі жазылмаған</span><span><b>0</b> — жұмыс істемеді</span></div>
 			</div>
