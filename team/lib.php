@@ -155,8 +155,8 @@
 		}
 		// Смена топтары (user 2026-12-20): Поварлар бөлек, Курьерлер бөлек, Админ мен Опер бөлек; маркетинг — автомат
 		public static function shift_groups() {
-			// рет (user 2026-12-20): Админ | Курьер | Повар
-			return ['adm' => ['Админ', 'fa-user-cog', ['director', 'admin', 'manager', 'cashier', 'dist']], 'courier' => ['Курьер', 'fa-car', ['courier']], 'cook' => ['Повар', 'fa-hat-chef', ['chef', 'cook']], 'tech' => ['Тех персонал', 'fa-broom', ['tech']]];
+			// рет (user 2026-12-20): Админ (+Тех персонал) | Курьер | Повар — 3 топ бір қатарда
+			return ['adm' => ['Админ', 'fa-user-cog', ['director', 'admin', 'manager', 'cashier', 'dist', 'tech']], 'courier' => ['Курьер', 'fa-car', ['courier']], 'cook' => ['Повар', 'fa-hat-chef', ['chef', 'cook']]];
 		}
 
 		// Берілген жалақы (жинақ үшін): company_staff_payout
