@@ -1,6 +1,7 @@
 <? include "../config/core.php";
 	include "../clients/lib.php";
 	include "../opiu/lib.php";
+	include "lib.php";
 
 	if (!$user_id) { header('location: /'); exit; }
 	if (@$user_right['positions_id'] == 3) { header('location: /kassa/'); exit; }
@@ -11,7 +12,7 @@
 	$cmp = (int)$company;
 	if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 	mysqli_report(MYSQLI_REPORT_OFF);
-	if ($cmp) rnp_table();
+	if ($cmp) { rnp_table(); zpay::table(); }
 
 	$roles = ['st_kitchen' => 'Повар', 'st_oper' => 'Оператор', 'st_admin' => 'Админ', 'st_agency' => 'Маркетолог'];
 	$roles_old = ['st_hall' => 'Зал (ескі)', 'st_other' => 'Басқада (ескі)'];
@@ -41,27 +42,35 @@
 			$now = date('Y-m-d H:i:s'); $uid = (int)$user_id;
 			$amt = (int)round((float)str_replace([' ', ','], ['', '.'], (string)@$_POST['amount']));
 			$id = (int)@$_POST['id'];
-			$own = $id ? mysqli_fetch_assoc(db::query("select id, `day` from company_pnl where id = '$id' and company_id = '$cmp' and `plan` = 0 and row_key in ($keys_sql)")) : null;
+			$own = $id ? mysqli_fetch_assoc(db::query("select * from company_staff_pay where id = '$id' and company_id = '$cmp'")) : null;
 			$back = '/zp/'.($q_m ? $q_m.'&' : '?');
 			if (isset($_POST['del']) && $own) {
-				db::query("delete from company_pnl where id = '$id'");
+				zpay::apply($cmp, $has_b, $own['branch_id'], $own['row_key'], $own['d_from'], $own['d_to'], $own['amount'], -1, $uid);
+				db::query("delete from company_staff_pay where id = '$id'");
 				header('location: '.$back.'saved=del'); exit;
 			} elseif (isset($_POST['set']) && $own) {
 				if ($amt <= 0) $msg = 'Соманы жазыңыз';
-				else { db::query("update company_pnl set amount = '$amt', upd_by = '$uid', upd_dt = '$now' where id = '$id'"); header('location: '.$back.'saved=1'); exit; }
+				else {
+					zpay::apply($cmp, $has_b, $own['branch_id'], $own['row_key'], $own['d_from'], $own['d_to'], $own['amount'], -1, $uid);
+					zpay::apply($cmp, $has_b, $own['branch_id'], $own['row_key'], $own['d_from'], $own['d_to'], $amt, 1, $uid);
+					db::query("update company_staff_pay set amount = '$amt', upd_by = '$uid', upd_dt = '$now' where id = '$id'");
+					header('location: '.$back.'saved=1'); exit;
+				}
 			} elseif (isset($_POST['add'])) {
 				$d = (string)@$_POST['day']; $k = (string)@$_POST['k'];
+				$fmt = isset(zpay::$fmts[(string)@$_POST['fmt']]) ? (string)$_POST['fmt'] : 'd';
 				$b = (int)@$_POST['branch_id']; if (!isset($branches[$b])) $b = 0;
 				if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d)) $msg = 'Күнді таңдаңыз';
-				elseif ($d > $today_bd) $msg = 'Болашақ күнге жазуға болмайды';
+				elseif ($d > $today_bd) $msg = 'Болашақ күнді таңдауға болмайды';
 				elseif (!isset($roles[$k])) $msg = 'Қызметкерді таңдаңыз';
 				elseif ($amt <= 0) $msg = 'Соманы жазыңыз';
 				else {
-					// сол күні сол қызметкерге жазылған болса — қосылады (ОПиУ-да бір ұяшық)
-					db::query("insert into company_pnl (company_id, ".($has_b ? "branch_id, " : "")."`day`, `plan`, row_key, amount, upd_by, upd_dt)
-						values ('$cmp', ".($has_b ? "'$b', " : "")."'$d', 0, '$k', '$amt', '$uid', '$now')
-						on duplicate key update amount = amount + VALUES(amount), upd_by = VALUES(upd_by), upd_dt = VALUES(upd_dt)");
-					$dm = substr($d, 0, 7);
+					// Апталық — таңдалған күннің аптасы (Дс–Жс), Айлық — айы; сома сол күндерге бөлініп ОПиУ-ға түседі
+					[$from, $to] = zpay::range($fmt, $d);
+					db::query("insert into company_staff_pay (company_id, branch_id, row_key, fmt, d_from, d_to, amount, upd_by, upd_dt, ins_dt)
+						values ('$cmp', '".($has_b ? $b : 0)."', '$k', '$fmt', '$from', '$to', '$amt', '$uid', '$now', '$now')");
+					zpay::apply($cmp, $has_b, $has_b ? $b : 0, $k, $from, $to, $amt, 1, $uid);
+					$dm = substr($from, 0, 7);
 					header('location: /zp/'.($dm == substr($today_bd, 0, 7) ? '?' : '?m='.$dm.'&').'saved=new'); exit;
 				}
 			}
@@ -72,15 +81,17 @@
 	elseif ($saved == 'del') $msg = 'Жазба өшірілді';
 	elseif ($saved) $msg = 'Сақталды';
 
-	// ---------- Айдың жазбалары ----------
+	// ---------- Айдың сомалары (company_pnl: осы бет + ОПиУ-да тікелей жазылғандар) және жазбалар (осы айға тиетін) ----------
 	$list = []; $by_role = []; $staff_sum = 0;
 	foreach ($all_roles as $k => $n) $by_role[$k] = 0;
 	if ($cmp) {
-		$q = db::query("select p.id, p.`day`, p.row_key, p.amount, p.upd_dt, ".($has_b ? "p.branch_id" : "0 as branch_id").", u.name as u_name
-			from company_pnl p left join user u on u.id = p.upd_by
-			where p.company_id = '$cmp' and p.`plan` = 0 and p.row_key in ($keys_sql) and p.`day` >= '$m_start' and p.`day` < '$m_end'
-			order by p.`day` desc, p.id desc");
-		while ($q && $r = mysqli_fetch_assoc($q)) { $list[] = $r; $by_role[$r['row_key']] += (int)$r['amount']; $staff_sum += (int)$r['amount']; }
+		$q = db::query("select row_key, SUM(amount) a from company_pnl
+			where company_id = '$cmp' and `plan` = 0 and row_key in ($keys_sql) and `day` >= '$m_start' and `day` < '$m_end' group by row_key");
+		while ($q && $r = mysqli_fetch_assoc($q)) { $by_role[$r['row_key']] += (int)$r['a']; $staff_sum += (int)$r['a']; }
+		$q = db::query("select p.*, u.name as u_name from company_staff_pay p left join user u on u.id = p.upd_by
+			where p.company_id = '$cmp' and p.d_from < '$m_end' and p.d_to >= '$m_start'
+			order by p.d_to desc, p.id desc");
+		while ($q && $r = mysqli_fetch_assoc($q)) $list[] = $r;
 	}
 
 	// ---------- Курьер (факт): ОПиУ-дағы есеппен бірдей ----------
@@ -149,7 +160,8 @@
 		<div class="cl_box_h"><div><i class="fal fa-wallet"></i> Жалақы жазу</div></div>
 		<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
 		<div class="pm_row zp_row<?=($branches ? ' zp_row_b' : '')?>">
-			<label><span>Күні</span><input type="date" name="day" class="cl_inp" value="<?=$today_bd?>" max="<?=$today_bd?>" required></label>
+			<div class="zp_fmt"><span>Төлем түрі</span><div class="zp_seg"><? foreach (zpay::$fmts as $f => $fn): ?><label><input type="radio" name="fmt" value="<?=$f?>"<?=($f == 'd' ? ' checked' : '')?>><i><?=$fn?></i></label><? endforeach ?></div></div>
+			<label><span class="zp_dl" data-d="Күні" data-w="Аптаның кез келген күні" data-m="Айдың кез келген күні">Күні</span><input type="date" name="day" class="cl_inp" value="<?=$today_bd?>" max="<?=$today_bd?>" required></label>
 			<label><span>Қызметкер</span><select name="k" class="cl_inp" required><? foreach ($roles as $k => $n): ?><option value="<?=$k?>"><?=$n?></option><? endforeach ?></select></label>
 			<label><span>Сома</span><div class="lc_inp_w"><input type="number" name="amount" class="cl_inp" min="1" step="1" placeholder="15000" required><span>₸</span></div></label>
 			<? if ($branches): ?>
@@ -157,7 +169,7 @@
 			<? endif ?>
 			<button type="submit" name="add" value="1" class="cl_btn cl_btn_green"><i class="fal fa-plus"></i> Қосу</button>
 		</div>
-		<div class="cl_small">Сол күні сол қызметкерге бұрын жазылған болса, сома үстіне қосылады. ОПиУ ▸ «Қызметкерлердің жалақысы» жолдарында бірден көрінеді. Курьер жалақысы мұнда жазылмайды, ол фактімен өзі есептеледі.</div>
+		<div class="cl_small"><b>Күндік</b> — бір күнге. <b>Апталық</b> — таңдалған күннің аптасына (Дс–Жс), сома 7 күнге тең бөлінеді. <b>Айлық</b> — сол айға, сома айдың күндеріне бөлінеді. ОПиУ ▸ «Қызметкерлердің жалақысы» жолдарында сол күндерде көрінеді. Курьер жалақысы мұнда жазылмайды, ол фактімен өзі есептеледі.</div>
 	</form>
 
 	<div class="zp_cols">
@@ -187,16 +199,16 @@
 
 	<div class="cl_box zp_list">
 		<div class="cl_box_h"><div>Жазбалар · <?=$title?></div></div>
-		<? if (!$list): ?><div class="cl_empty">Бұл айда жалақы жазылмаған</div><? endif ?>
+		<? if (!$list): ?><div class="cl_empty">Бұл айда осы беттен жалақы жазылмаған</div><? endif ?>
 		<? foreach ($list as $r): ?>
 			<form class="zp_item" method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
 				<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
 				<input type="hidden" name="id" value="<?=(int)$r['id']?>">
-				<div class="zp_d"><?=$dview($r['day'])?></div>
-				<div class="zp_r"><?=$all_roles[$r['row_key']]?><? if ($branches): ?><span><?=(int)$r['branch_id'] && isset($branches[(int)$r['branch_id']]) ? htmlspecialchars($branches[(int)$r['branch_id']]) : 'Ортақ'?></span><? endif ?></div>
+				<div class="zp_d"><?=zpay::period($r)?><span class="zp_ft zp_ft_<?=$r['fmt']?>"><?=zpay::$fmts[$r['fmt']] ?? ''?></span></div>
+				<div class="zp_r"><?=$all_roles[$r['row_key']] ?? $r['row_key']?><? if ($branches): ?><span><?=(int)$r['branch_id'] && isset($branches[(int)$r['branch_id']]) ? htmlspecialchars($branches[(int)$r['branch_id']]) : 'Ортақ'?></span><? endif ?></div>
 				<div class="lc_inp_w zp_a"><input type="number" name="amount" class="cl_inp" min="1" step="1" value="<?=(int)$r['amount']?>" required><span>₸</span></div>
 				<button type="submit" name="set" value="1" class="cl_btn cl_btn_light" title="Сақтау"><i class="fal fa-check"></i><span class="zp_bt"> Сақтау</span></button>
-				<button type="submit" name="del" value="1" class="pm_lnk pm_del" formnovalidate data-ask-danger data-ask="<?=$dview($r['day'])?> · <?=$all_roles[$r['row_key']]?> жазбасын өшіреміз бе?"><i class="fal fa-trash-alt"></i></button>
+				<button type="submit" name="del" value="1" class="pm_lnk pm_del" formnovalidate data-ask-danger data-ask="<?=zpay::period($r)?> · <?=$all_roles[$r['row_key']] ?? ''?> жазбасын өшіреміз бе?"><i class="fal fa-trash-alt"></i></button>
 				<div class="zp_by"><?=htmlspecialchars((string)$r['u_name'])?><? if ($r['upd_dt']): ?> · <?=date('d.m H:i', strtotime($r['upd_dt']))?><? endif ?></div>
 			</form>
 		<? endforeach ?>
@@ -204,5 +216,10 @@
 
 	<? endif ?>
 </div>
+
+<script>
+	// Төлем түрі ауысқанда күн өрісінің атауы өзгереді
+	$(document).on('change', '.zp_seg input', function () { var l = $(this).closest('form').find('.zp_dl'); l.text(l.data(this.value)) })
+</script>
 
 <? include "../block/footer.php"; ?>
