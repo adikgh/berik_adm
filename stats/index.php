@@ -170,6 +170,15 @@
 	$per_day = $days_pass > 0 ? intval($total / $days_pass) : 0;
 
 
+	// ---------- Айналым, шығын, таза пайда (user 2026-12-20): ОПиУ-мен бір формула (opiu/lib.php rnp_net) ----------
+	include_once "../opiu/lib.php";
+	$pnl = $is_future ? null : rnp_net($company, $f_branch, $branches, $p_start_d, $p_end_d, $p_start, $p_to);
+	$c_r_end = date('Y-m-d', strtotime($c_to) - 6 * 3600 - 1 + 86400); // салыстыру кезеңінің соңғы (жартылай) күнін қоса
+	$pnl_prv = $is_future ? null : rnp_net($company, $f_branch, $branches, $prev_d, min($c_r_end, $p_start_d), $c_start, $c_to);
+	$opiu_link = '/opiu/?mode='.($mode == 'd' ? 'f' : $mode).'&d='.$p_start_d.$q_branch;
+	$st_delta_p = function ($cur, $prev) { return $prev > 0 ? st_delta($cur, $prev) : ''; };
+
+
 	// ---------- График: ай → күндер, жыл → айлар ----------
 	$series = [];
 	if ($mode == 'd') {
@@ -390,6 +399,27 @@
 			</div>
 		</div>
 
+		<? if ($pnl): ?>
+		<!-- айналым мен таза пайда (ОПиУ-мен бірдей есеп) -->
+		<div class="st_kpis st_kpis3">
+			<a class="st_kpi" href="<?=$opiu_link?>">
+				<div class="st_kpi_h"><i class="fal fa-sync-alt"></i>Айналым</div>
+				<div class="st_kpi_v"><?=st_money($pnl['sales'])?> <?=$st_delta_p($pnl['sales'], $pnl_prv['sales'])?></div>
+				<div class="st_kpi_s"><?=$prev_name?>: <?=st_money($pnl_prv['sales'])?></div>
+			</a>
+			<a class="st_kpi" href="<?=$opiu_link?>">
+				<div class="st_kpi_h"><i class="fal fa-coins"></i>Шығын</div>
+				<div class="st_kpi_v"><?=st_money($pnl['cost'])?></div>
+				<div class="st_kpi_s">себес <?=st_money(@$pnl['cost_p'])?><?=$pnl['filled'] ? '' : ' · басқа шығын ОПиУ-да жазылмаған'?></div>
+			</a>
+			<a class="st_kpi st_kpi_net <?=$pnl['net'] < 0 ? 'st_kpi_neg' : ''?>" href="<?=$opiu_link?>">
+				<div class="st_kpi_h"><i class="fal fa-chart-line"></i>Таза пайда</div>
+				<div class="st_kpi_v"><?=($pnl['net'] < 0 ? '−' : '').st_money(abs($pnl['net']))?> <?=$st_delta_p($pnl['net'], $pnl_prv['net'])?></div>
+				<div class="st_kpi_s">маржа <?=$pnl['net_p']?>% · <?=$prev_name?>: <?=($pnl_prv['net'] < 0 ? '−' : '').st_money(abs($pnl_prv['net']))?></div>
+			</a>
+		</div>
+		<? endif ?>
+
 		<? if (@$future['cnt']): ?>
 			<div class="st_note"><i class="fal fa-clock"></i>Алдағы предзаказдар: <b><?=st_num($future['cnt'])?></b> заказ, <b><?=st_money($future['total'])?></b>. Олар уақыты келгенде есепке қосылады.</div>
 		<? endif ?>
@@ -532,6 +562,12 @@
 		.st_kpis .st_kpi:hover { box-shadow: 0 2px 10px rgba(0,0,0,.08); }
 		.st_kpis .st_kpi_act { box-shadow: 0 0 0 2px #0c8f59 inset; }
 		.st_g_m { font-weight: 400; opacity: .6; }
+		.st_kpis3 { grid-template-columns: repeat(3, 1fr); }
+		.st_kpis3 .st_kpi:hover { box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+		.st_kpi_net .st_kpi_v { color: var(--st-green); }
+		.st_kpi_neg .st_kpi_v { color: #dc2626; }
+		@media (max-width: 1000px) { .st_kpis3 { grid-template-columns: 1fr 1fr; } .st_kpis3 .st_kpi_net { grid-column: 1 / -1; } }
+		@media (max-width: 480px) { .st_kpis3 { grid-template-columns: 1fr; } }
 		.st_chart_otk .st_col_f { background: #e5484d; }
 	</style>
 	<script>

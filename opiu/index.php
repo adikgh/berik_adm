@@ -74,7 +74,12 @@
 
 	// ---------- Қолмен енгізілгендер ----------
 	// Барлығы: ортақ + барлық точканыкі; точкада: өзінікі + ортақтың үлесі
-	foreach (rnp_pnl_vals($company, $fb, $shares, $b_pnl, $r_start, $r_end) as $d => $x) if (isset($val[$d])) foreach ($x as $k => $v) $val[$d][$k] = $v;
+	// «Себес продукт» — сатылған тағамдардың себесінен автомат (lib.php rnp_cost_auto)
+	foreach (rnp_cost_auto($company, $fb, $b_ord, $p_start, $p_to) as $d => $v) if (isset($val[$d])) $val[$d]['cost'] = $v;
+	foreach (rnp_pnl_vals($company, $fb, $shares, $b_pnl, $r_start, $r_end) as $d => $x) if (isset($val[$d])) foreach ($x as $k => $v) {
+		if ($k == 'cost' && !$v) continue; // бұрын қолмен жазылған себес (0 емес) — сол күні соны көрсетеді
+		$val[$d][$k] = $v;
+	}
 	if (false) { // айлық жоспар енгізу алынды: тек күндік толтыру
 		$q = db::query("select row_key, amount from company_pnl where company_id = '$company' and `plan` = 1 and `day` = '$r_start'");
 		while ($q && $r = mysqli_fetch_assoc($q)) $plan[$r['row_key']] = intval($r['amount']);
