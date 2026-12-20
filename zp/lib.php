@@ -46,6 +46,8 @@
 			if (!sch::col('company_staff_pay_tpl', 'phone')) @db::query("ALTER TABLE `company_staff_pay_tpl` ADD COLUMN `phone` varchar(20) DEFAULT NULL AFTER `name`");
 			if (!sch::col('company_staff_pay_tpl', 'pos')) @db::query("ALTER TABLE `company_staff_pay_tpl` ADD COLUMN `pos` varchar(20) DEFAULT NULL COMMENT 'лауазым: director, admin, marketer, manager, cashier, dist, chef, cook, courier, supplier' AFTER `phone`");
 			if (!sch::col('company_staff_pay_tpl', 'zp')) @db::query("ALTER TABLE `company_staff_pay_tpl` ADD COLUMN `zp` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1 = ЗП беріледі (учет): жалақы бетінде шығады' AFTER `amount`");
+			// 2026-12-20: «Команда» мен «Жұмысшылар» бір бет — жүйеге кіретін адаммен байланыс (company_staff.user_id)
+			if (!sch::col('company_staff_pay_tpl', 'user_id')) @db::query("ALTER TABLE `company_staff_pay_tpl` ADD COLUMN `user_id` int(11) DEFAULT NULL COMMENT 'жүйеге кіретін болса: user.id (company_staff)' AFTER `company_id`");
 			if (!sch::col('company_staff_pay_tpl', 'arh')) @db::query("ALTER TABLE `company_staff_pay_tpl` ADD COLUMN `arh` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = жұмыстан кеткен' AFTER `sort`");
 		}
 
@@ -64,6 +66,9 @@
 				'supplier' => ['Поставщик', ''],
 			];
 		}
+		// Лауазым ↔ жүйедегі рөл (company_staff_positions.id): Директор 2, Басқарушы 3, Маркетолог 7, Менеджер 4, Кассир 5, Раздача 8, Аспазшы 9, Курьер 6, Поставщик 10
+		public static function pos_db($pos) { return ['director' => 2, 'admin' => 3, 'marketer' => 7, 'manager' => 4, 'cashier' => 5, 'dist' => 8, 'chef' => 9, 'cook' => 9, 'courier' => 6, 'supplier' => 10][$pos] ?? 6; }
+		public static function db_pos($id) { return [2 => 'director', 3 => 'admin', 7 => 'marketer', 4 => 'manager', 5 => 'cashier', 8 => 'dist', 9 => 'cook', 6 => 'courier', 10 => 'supplier'][(int)$id] ?? 'courier'; }
 		public static function pos_rk($pos) { $p = self::w_pos(); return isset($p[$pos]) ? $p[$pos][1] : ''; }
 		public static function pos_name($pos) { $p = self::w_pos(); return isset($p[$pos]) ? $p[$pos][0] : ''; }
 		// Ескі жазбаларда лауазым жоқ: ОПиУ жолынан
@@ -109,6 +114,26 @@
 				values ('$cmp', '$b', '$k', '".preg_replace('/[^a-z_]/', '', $pos)."', '$n', '$fmt', '$from', '$to', '$amount', '$uid', '$now', '$now')");
 			if ($amount > 0) self::apply($cmp, $has_b, $b, $k, $from, $to, $amount, 1, $uid);
 			return true;
+		}
+
+		// Күндік смена (2026-12-20, user: «күндік смен жазатын жер»): кім жұмыста болды — аты бойынша, курьерлер де.
+		// Жалақы алатын күндік жұмысшыда смена = сол күнгі жалақы (ставкасы), сменада жоқ = 0 «жұмыс істемеді».
+		public static function shift_table() {
+			db::query("CREATE TABLE IF NOT EXISTS `company_staff_shift` (
+				`id` int(11) NOT NULL AUTO_INCREMENT,
+				`company_id` int(11) NOT NULL,
+				`day` date NOT NULL,
+				`name` varchar(80) NOT NULL,
+				`pos` varchar(20) DEFAULT NULL COMMENT 'zpay::w_pos кілті',
+				`upd_by` int(11) DEFAULT NULL,
+				`ins_dt` datetime DEFAULT NULL,
+				PRIMARY KEY (`id`),
+				UNIQUE KEY `company_day_name` (`company_id`, `day`, `name`)
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Күндік смена: кім жұмыста болды'");
+		}
+		// Смена топтары (user 2026-12-20): Поварлар бөлек, Курьерлер бөлек, Админ мен Опер бөлек; маркетинг — автомат
+		public static function shift_groups() {
+			return ['cook' => ['Поварлар', 'fa-hat-chef', ['chef', 'cook']], 'courier' => ['Курьерлер', 'fa-car', ['courier']], 'adm' => ['Админ мен Оператор', 'fa-user-cog', ['director', 'admin', 'manager', 'cashier', 'dist']]];
 		}
 
 		// Берілген жалақы (жинақ үшін): company_staff_payout

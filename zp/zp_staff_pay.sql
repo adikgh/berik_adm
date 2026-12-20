@@ -53,3 +53,17 @@ CREATE TABLE IF NOT EXISTS `company_staff_payout` (
   PRIMARY KEY (`id`),
   KEY `company_name` (`company_id`, `name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Жұмысшыларға берілген жалақы (жинақ: есептелді − берілді = қалдық)';
+
+-- 2026-12-20: Жұмысшылар бір тізім (Команда + ЗП) және күндік смена
+ALTER TABLE `company_staff_pay_tpl` ADD COLUMN IF NOT EXISTS `user_id` int(11) DEFAULT NULL COMMENT 'жүйеге кіретін болса: user.id (company_staff)' AFTER `company_id`;
+CREATE TABLE IF NOT EXISTS `company_staff_shift` (
+	`id` int(11) NOT NULL AUTO_INCREMENT,
+	`company_id` int(11) NOT NULL,
+	`day` date NOT NULL,
+	`name` varchar(80) NOT NULL,
+	`pos` varchar(20) DEFAULT NULL COMMENT 'zpay::w_pos кілті',
+	`upd_by` int(11) DEFAULT NULL,
+	`ins_dt` datetime DEFAULT NULL,
+	PRIMARY KEY (`id`),
+	UNIQUE KEY `company_day_name` (`company_id`, `day`, `name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Күндік смена: кім жұмыста болды';
