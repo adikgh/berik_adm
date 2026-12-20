@@ -49,9 +49,11 @@
 	$next_d = $m_end <= $today_bd ? $m_end : '';
 	$m_last = min(date('Y-m-d', strtotime("$m_end -1 day")), $today_bd);
 	$month = substr($m_start, 0, 7); // курьер есебі сілтемесі т.б. үшін
-	$pq = function ($d, $m = null) use ($gm) { return 'gm='.($m ?: $gm).'&gd='.$d; };
+	// Бет табтары (user 2026-12-20): Смена (/zp/) | ЗП (/zp/?t=zp) | Жұмысшылар (/team/)
+	$view = @$_GET['t'] == 'zp' ? 'zp' : 'shift';
+	$pq = function ($d, $m = null) use ($gm) { return 't=zp&gm='.($m ?: $gm).'&gd='.$d; };
 	$is_now = $m_start <= $today_bd && $today_bd < $m_end;
-	$q_m = ($gm == 'w' && $is_now) ? '' : '?'.$pq($gd);
+	$q_m = '?'.$pq($gd);
 	$acc_lbl = ['w' => 'Аптада', 'm' => 'Айда', 'y' => 'Жылда'][$gm];
 	$days = []; for ($t = strtotime($m_start); date('Y-m-d', $t) <= $m_last; $t = strtotime('+1 day', $t)) $days[] = date('Y-m-d', $t);
 	$wd = ['', 'Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'];
@@ -103,7 +105,7 @@
 		if (!hash_equals($_SESSION['csrf'], (string)@$_POST['csrf'])) $msg = 'Бетті жаңартып, қайта көріңіз';
 		else {
 			$now = date('Y-m-d H:i:s'); $uid = (int)$user_id;
-			$back = '/zp/'.($q_m ? $q_m.'&' : '?').'saved=';
+			$bq = $_GET; unset($bq['saved']); $back = '/zp/?'.($bq ? http_build_query($bq).'&' : '').'saved='; // сол таб пен кезеңге қайтады
 			$pd = (string)@$_POST['pday']; if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $pd) || !strtotime($pd) || $pd > $today_bd) $pd = $today_bd;
 			if (isset($_POST['fill'])) {
 				// Бір күнді ұсыныстармен толтыру (бос ұяшықтар ғана; қолмен жазылғанына тимейді)
@@ -180,7 +182,7 @@
 	// ---------- Күндік смена: ?sd=YYYY-MM-DD (бүгін) ----------
 	$sd = (preg_match('/^20\d{2}-\d{2}-\d{2}$/', (string)@$_GET['sd']) && strtotime($_GET['sd']) && $_GET['sd'] <= $today_bd) ? $_GET['sd'] : $today_bd;
 	$sd_prev = date('Y-m-d', strtotime("$sd -1 day")); $sd_next = $sd < $today_bd ? date('Y-m-d', strtotime("$sd +1 day")) : '';
-	$sq_m = $q_m ? '&'.$pq($gd) : '';
+	$sq_m = '';
 	$shift = []; // [топ => [[n, p, on, a], ...]]
 	if ($cmp) {
 		$sgr = zpay::shift_groups(); $g_of = []; foreach ($sgr as $gk => $gv) { $shift[$gk] = []; foreach ($gv[2] as $pk) $g_of[$pk] = $gk; }
@@ -258,7 +260,7 @@
 
 	<? if (!$cmp): ?>
 		<div class="cl_box"><div class="cl_empty">Алдымен жоғарыдан компанияны таңдаңыз</div></div>
-	<? else: $zp_tab = 'zp'; include "tabs.php"; ?>
+	<? else: $zp_tab = $view; $zp_btns = true; include "tabs.php"; ?>
 
 	<? if ($msg): ?><div class="lc_msg pm_msg"><?=htmlspecialchars($msg)?></div><? endif ?>
 
@@ -289,6 +291,7 @@
 	</form>
 	<? endif ?>
 
+	<? if ($view == 'shift'): ?>
 	<!-- Күндік смена -->
 	<div class="cl_box zp_shbox">
 		<div class="cl_box_h zp_sum_h">
@@ -315,6 +318,9 @@
 		</div>
 	</div>
 
+	<? endif ?>
+
+	<? if ($view == 'zp'): ?>
 	<!-- ЗП кестесі -->
 	<div class="cl_box zp_gbox">
 		<div class="cl_box_h zp_sum_h">
@@ -340,8 +346,6 @@
 				<? elseif (in_array($today_bd, $days, true)): ?>
 					<span class="zp_gdone"><i class="fal fa-check"></i> Бүгін жазылды · <?=clients::sum($day_tot[$today_bd])?></span>
 				<? endif ?>
-				<button type="button" class="cl_btn cl_btn_light zp_md_open" data-md="zp_md_pay"><i class="fal fa-hand-holding-usd"></i> Жалақы берілді</button>
-				<button type="button" class="cl_btn cl_btn_light zp_md_open" data-md="zp_md_wa"><i class="fal fa-paste"></i> WhatsApp тізімі</button>
 				<div class="zp_leg"><span><i class="zp_lg zp_lg_s"></i> жазылды</span><span><i class="zp_lg zp_lg_p"></i> сұр — ставкамен дайын, әлі жазылмаған</span><span><b>0</b> — жұмыс істемеді</span></div>
 			</div>
 			<div class="zp_gw">
@@ -403,6 +407,8 @@
 	<? endif ?>
 
 
+	<? endif ?>
+
 	<!-- Поп-аптар: Жалақы берілді, WhatsApp тізімі -->
 	<div class="zp_md" id="zp_md_pay" hidden>
 		<div class="zp_md_bg zp_md_x"></div>
@@ -442,7 +448,7 @@
 	(function () {
 		var csrf = <?=json_encode((string)@$_SESSION['csrf'])?>
 		var fmt = function (n) { return (Number(n) || 0).toLocaleString('ru-RU').replace(/[\s,\u00a0]/g, ' ') }
-		var say = function (t) { var $m = $('.zp_page .pm_msg'); if (!$m.length) $m = $('<div class="lc_msg pm_msg"></div>').insertAfter('.zp_page .zp_tabs'); $m.text(t) }
+		var say = function (t) { var $m = $('.zp_page .pm_msg'); if (!$m.length) $m = $('<div class="lc_msg pm_msg"></div>').insertAfter('.zp_page .zp_top'); $m.text(t) }
 		var bump = function ($el, dv) { var x = (Number($el.attr('data-x')) || 0) + dv; $el.attr('data-x', x).text(fmt(x)); return x }
 		// кестені бүгінгі күнге (оң жаққа) айналдыру
 		var toEnd = function () { $('.zp_gw').each(function () { this.scrollLeft = this.scrollWidth }) }
