@@ -173,6 +173,7 @@
 		$r[] = ['k' => 'st_oper', 'n' => 'Оператор', 't' => 'in', 'fmt' => 'm', 'st' => 'l1'];
 		$r[] = ['k' => 'st_admin', 'n' => 'Админ', 't' => 'in', 'fmt' => 'm', 'st' => 'l1'];
 		$r[] = ['k' => 'st_agency', 'n' => 'Маркетолог', 't' => 'in', 'fmt' => 'm', 'st' => 'l1'];
+		$r[] = ['k' => 'st_tech', 'n' => 'Тех персонал', 't' => 'in', 'fmt' => 'm', 'st' => 'l1']; // user 2026-12-20
 		$r[] = ['k' => 'st_hall', 'n' => 'Зал (ескі)', 't' => 'in', 'fmt' => 'm', 'st' => 'l1', 'old' => 1];
 		$r[] = ['k' => 'st_other', 'n' => 'Басқада (ескі)', 't' => 'in', 'fmt' => 'm', 'st' => 'l1', 'old' => 1];
 		$r[] = ['k' => '', 't' => 'gap'];
@@ -193,7 +194,7 @@
 	}
 
 	// Қызметкерлер жалақысының барлық кілттері (ОПиУ мен Себес «Айлық» фактісі ортақ қолданады)
-	function rnp_staff_keys() { return ['st_kitchen', 'st_oper', 'st_admin', 'st_agency', 'st_hall', 'st_other']; }
+	function rnp_staff_keys() { return ['st_kitchen', 'st_oper', 'st_admin', 'st_agency', 'st_tech', 'st_hall', 'st_other']; }
 
 	// 'old' белгісі бар жолдар: кезеңнің ешбір бағанында мәні жоқ болса — алынады
 	function rnp_rows_trim($rows, $val) {

@@ -62,17 +62,18 @@
 				'dist'     => ['Раздача (бас курьер)', 'st_oper'],
 				'chef'     => ['Шеф-повар', 'st_kitchen'],
 				'cook'     => ['Повар', 'st_kitchen'],
+				'tech'     => ['Тех персонал', 'st_tech'],
 				'courier'  => ['Курьер (факт)', ''],
 				'supplier' => ['Поставщик', ''],
 			];
 		}
 		// Лауазым ↔ жүйедегі рөл (company_staff_positions.id): Директор 2, Басқарушы 3, Маркетолог 7, Менеджер 4, Кассир 5, Раздача 8, Аспазшы 9, Курьер 6, Поставщик 10
-		public static function pos_db($pos) { return ['director' => 2, 'admin' => 3, 'marketer' => 7, 'manager' => 4, 'cashier' => 5, 'dist' => 8, 'chef' => 9, 'cook' => 9, 'courier' => 6, 'supplier' => 10][$pos] ?? 6; }
+		public static function pos_db($pos) { return ['director' => 2, 'admin' => 3, 'marketer' => 7, 'manager' => 4, 'cashier' => 5, 'dist' => 8, 'chef' => 9, 'cook' => 9, 'tech' => 5, 'courier' => 6, 'supplier' => 10][$pos] ?? 6; }
 		public static function db_pos($id) { return [2 => 'director', 3 => 'admin', 7 => 'marketer', 4 => 'manager', 5 => 'cashier', 8 => 'dist', 9 => 'cook', 6 => 'courier', 10 => 'supplier'][(int)$id] ?? 'courier'; }
 		public static function pos_rk($pos) { $p = self::w_pos(); return isset($p[$pos]) ? $p[$pos][1] : ''; }
 		public static function pos_name($pos) { $p = self::w_pos(); return isset($p[$pos]) ? $p[$pos][0] : ''; }
 		// Ескі жазбаларда лауазым жоқ: ОПиУ жолынан
-		public static function rk_pos($rk) { return ['st_kitchen' => 'cook', 'st_oper' => 'cashier', 'st_admin' => 'admin', 'st_agency' => 'marketer', 'courier' => 'courier'][$rk] ?? ''; }
+		public static function rk_pos($rk) { return ['st_kitchen' => 'cook', 'st_oper' => 'cashier', 'st_admin' => 'admin', 'st_agency' => 'marketer', 'st_tech' => 'tech', 'courier' => 'courier'][$rk] ?? ''; }
 
 		// Тізімнен жұмысшыларды жаңарту: аты бар болса — лауазымы мен ставкасы жаңарады, жоқ болса — қосылады. $rows = [[name, pos, amount, fmt], ...]
 		public static function tpl_upsert($cmp, $rows) {
@@ -98,7 +99,7 @@
 			$t = $uid ? mysqli_fetch_assoc(db::query("select pos from company_staff_pay_tpl where company_id = '$cmp' and user_id = '$uid' and IFNULL(arh, 0) = 0 limit 1")) : null;
 			$w = $t && $t['pos'] ? $t['pos'] : self::db_pos($sys);
 			if ($w == 'director') return true;
-			if ($w == 'admin' || $sys == 3) return ['manager', 'cashier', 'dist', 'chef', 'cook', 'courier'];
+			if ($w == 'admin' || $sys == 3) return ['manager', 'cashier', 'dist', 'chef', 'cook', 'tech', 'courier'];
 			if ($w == 'chef') return ['chef', 'cook'];
 			if ($w == 'dist' || $sys == 8) return ['courier'];
 			return [];
@@ -155,7 +156,7 @@
 		// Смена топтары (user 2026-12-20): Поварлар бөлек, Курьерлер бөлек, Админ мен Опер бөлек; маркетинг — автомат
 		public static function shift_groups() {
 			// рет (user 2026-12-20): Админ | Курьер | Повар
-			return ['adm' => ['Админ', 'fa-user-cog', ['director', 'admin', 'manager', 'cashier', 'dist']], 'courier' => ['Курьер', 'fa-car', ['courier']], 'cook' => ['Повар', 'fa-hat-chef', ['chef', 'cook']]];
+			return ['adm' => ['Админ', 'fa-user-cog', ['director', 'admin', 'manager', 'cashier', 'dist']], 'courier' => ['Курьер', 'fa-car', ['courier']], 'cook' => ['Повар', 'fa-hat-chef', ['chef', 'cook']], 'tech' => ['Тех персонал', 'fa-broom', ['tech']]];
 		}
 
 		// Берілген жалақы (жинақ үшін): company_staff_payout
@@ -204,6 +205,7 @@
 		public static function guess_role($n) {
 			$n = mb_strtolower((string)$n);
 			if (preg_match('/марке|таргет|smm|реклам|агентт/u', $n)) return 'marketer';
+			if (preg_match('/уборщ|тазала|техн|тех перс|посуд|мойщ/u', $n)) return 'tech';
 			if (preg_match('/шеф/u', $n)) return 'chef';
 			if (preg_match('/повар|повор|кухн|аспаз|сушист|пицц/u', $n)) return 'cook';
 			if (preg_match('/директ/u', $n)) return 'director';
