@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS `company_staff_pay` (
   `company_id` int(11) NOT NULL,
   `branch_id` int(11) NOT NULL DEFAULT 0 COMMENT '0 = бүкіл компания (ортақ)',
   `row_key` varchar(40) NOT NULL COMMENT 'ОПиУ жолы: st_kitchen Повар, st_oper Оператор, st_admin Админ, st_agency Маркетолог',
+  `name` varchar(80) DEFAULT NULL COMMENT 'қызметкердің аты (бос = тек рөл)',
   `fmt` char(1) NOT NULL DEFAULT 'd' COMMENT 'd күндік, w апталық, m айлық',
   `d_from` date NOT NULL,
   `d_to` date NOT NULL,
@@ -15,3 +16,6 @@ CREATE TABLE IF NOT EXISTS `company_staff_pay` (
   PRIMARY KEY (`id`),
   KEY `company_period` (`company_id`, `d_from`, `d_to`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Қызметкерлер жалақысы: күндік/апталық/айлық жазбалар';
+
+-- Кесте бұрын (name бағанынсыз) құрылған болса:
+ALTER TABLE `company_staff_pay` ADD COLUMN IF NOT EXISTS `name` varchar(80) DEFAULT NULL COMMENT 'қызметкердің аты (бос = тек рөл)' AFTER `row_key`;

@@ -12,6 +12,7 @@
 				`company_id` int(11) NOT NULL,
 				`branch_id` int(11) NOT NULL DEFAULT 0 COMMENT '0 = бүкіл компания (ортақ)',
 				`row_key` varchar(40) NOT NULL COMMENT 'ОПиУ жолы: st_kitchen Повар, st_oper Оператор, st_admin Админ, st_agency Маркетолог',
+				`name` varchar(80) DEFAULT NULL COMMENT 'қызметкердің аты (бос = тек рөл)',
 				`fmt` char(1) NOT NULL DEFAULT 'd' COMMENT 'd күндік, w апталық, m айлық',
 				`d_from` date NOT NULL,
 				`d_to` date NOT NULL,
@@ -22,6 +23,62 @@
 				PRIMARY KEY (`id`),
 				KEY `company_period` (`company_id`, `d_from`, `d_to`)
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Қызметкерлер жалақысы: күндік/апталық/айлық жазбалар'");
+			// 2026-12-20: аты-жөні бағаны (алғашқы нұсқада жоқ еді)
+			if (!sch::col('company_staff_pay', 'name')) @db::query("ALTER TABLE `company_staff_pay` ADD COLUMN `name` varchar(80) DEFAULT NULL COMMENT 'қызметкердің аты (бос = тек рөл)' AFTER `row_key`");
+		}
+
+		// Атты тазалау: артық бос орын, тыныс белгілері шетінен
+		public static function clean_name($n) {
+			$n = preg_replace('/^[\s*•·\-–—:;,.]+|[\s*•·\-–—:;,.]+$/u', '', preg_replace('/\s+/u', ' ', strip_tags((string)$n))); // trim() көп байтты таңбаны бұзады
+			return mb_substr($n, 0, 80);
+		}
+
+		// Рөлді аттан не лауазымнан болжау (маркетинг → Маркетолог, т.б.)
+		public static function guess_role($n) {
+			$n = mb_strtolower((string)$n);
+			if (preg_match('/марке|таргет|smm|реклам/u', $n)) return 'st_agency';
+			if (preg_match('/повар|кухн|аспаз|сушист|пицц/u', $n)) return 'st_kitchen';
+			if (preg_match('/админ|директ|управ|менедж/u', $n)) return 'st_admin';
+			if (preg_match('/опер|кассир|касса/u', $n)) return 'st_oper';
+			return '';
+		}
+
+		// Компанияның таныс адамдары: [аты => рөл] — осы беттегі соңғы жазбалардан, сосын Командадағы қызметкерлерден (лауазым атауы бойынша)
+		public static function people($cmp) {
+			$cmp = intval($cmp); $p = [];
+			if (sch::col('company_staff_pay', 'name')) {
+				$q = db::query("select name, row_key from company_staff_pay where company_id = '$cmp' and name is not null and name != '' order by id desc limit 500");
+				while ($q && $r = mysqli_fetch_assoc($q)) if (!isset($p[$r['name']])) $p[$r['name']] = $r['row_key'];
+			}
+			$q = db::query("select u.name, u.surname, sp.name as pos from company_staff s inner join user u on u.id = s.user_id
+				left join company_staff_positions sp on sp.id = s.positions_id
+				where s.company_id = '$cmp' and s.positions_id != 1 and IFNULL(s.archive, 0) = 0");
+			while ($q && $r = mysqli_fetch_assoc($q)) {
+				$n = self::clean_name($r['name']);
+				if ($n === '' || isset($p[$n])) continue;
+				$p[$n] = self::guess_role($r['pos']);
+			}
+			return $p;
+		}
+
+		// «Тізіммен жазу» жолдарын түсіну: «* Нұрәділ 2790 + 500 = 3290», «Маркетинг = 9900», «Қасым 16000».
+		// Қайтарады: [[name, amount], ...]; «Барлығы/Итого» жолы өткізіледі.
+		public static function parse($txt) {
+			$out = [];
+			foreach (preg_split('/\r\n|\r|\n/u', (string)$txt) as $line) {
+				$line = trim(preg_replace('/^[\s*•·\-–—\d]+[.)]\s+/u', '', trim($line)));
+				$line = preg_replace('/^[\s*•·\-–—]+/u', '', $line);
+				if ($line === '') continue;
+				if (!preg_match('/^(.*?[^\d\s=+:\-][^\d=+]*?)\s*[:=\-–—]?\s*([\d\s+.,=]+)\s*(₸|тг|тенге)?\.?\s*$/u', $line, $m)) continue;
+				$name = self::clean_name($m[1]);
+				if ($name === '' || preg_match('/^(барлығы|барлыгы|итого|всего|жалпы|total)$/iu', $name)) continue;
+				$expr = $m[2];
+				if (strpos($expr, '=') !== false) { $parts = explode('=', $expr); $expr = end($parts); }
+				$sum = 0;
+				foreach (explode('+', $expr) as $x) $sum += intval(preg_replace('/[^\d]/', '', $x));
+				if ($sum > 0) $out[] = [$name, $sum];
+			}
+			return $out;
 		}
 
 		// Түрі мен бір күн бойынша кезең: [from, to] (екеуі де қоса)

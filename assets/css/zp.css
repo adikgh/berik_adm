@@ -44,3 +44,14 @@
 .zp_ft_w{color:#2563eb}
 .zp_ft_m{color:#0EA768}
 @media (max-width:900px){.zp_item{grid-template-columns:84px 1fr auto 28px}}
+/* Тізіммен жазу (2026-12-20) */
+.zp_txt{width:100%;box-sizing:border-box;margin-top:12px;min-height:150px;padding:12px;font:inherit;line-height:1.5;resize:vertical}
+.zp_bulk_f{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.zp_bulk_f .cl_small{flex:1;min-width:200px;color:var(--mut);font-size:13px}
+.zp_pv_h{font-weight:700;margin:4px 0 8px}
+.zp_pv td{padding:6px 8px}
+.zp_pv .cl_inp{height:40px;width:100%;box-sizing:border-box}
+.zp_pv .zp_a{margin-left:auto;max-width:170px}
+.zp_pk_no{border-color:#f59e0b !important;background:#fffbeb}
+.zp_mut{color:var(--mut)}
+.zp_cols{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
