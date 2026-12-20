@@ -320,3 +320,14 @@
 @media (max-width:900px){.zp_g .zp_s3{left:110px}.zp_g .zp_s1{width:92px;min-width:92px;max-width:92px}}
 .zp_td_e{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 8px;text-align:center}
 .zp_shi.zp_shi_ro{cursor:default;opacity:.55}
+
+/* Смена сағаты (2026-12-20) */
+.zp_shr{display:flex;align-items:stretch;gap:6px}
+.zp_shr .zp_shi{flex:1;min-width:0}
+.zp_shh{display:flex;align-items:center;gap:4px;flex:0 0 auto;padding:0 8px;border:1px solid #e6e8e4;border-radius:10px;background:#f6f7f5;font-size:12px;color:var(--mut);cursor:text}
+.zp_shh_i,.zp_shlen_i{width:34px;height:30px;border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#1c1f1d;text-align:right;outline:none;padding:0}
+.zp_shh_i::placeholder{color:#b5bcb5;font-weight:600}
+.zp_shh:focus-within{border-color:#0EA768;background:#fff}
+.zp_shlen{display:flex;align-items:center;gap:6px;margin-left:auto;padding:0 10px;height:38px;border:1px solid #e6e8e4;border-radius:10px;font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
+.zp_shlen:focus-within{border-color:#0EA768}
+.zp_shlen_i:disabled{color:var(--mut)}

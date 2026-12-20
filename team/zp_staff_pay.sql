@@ -67,3 +67,12 @@ CREATE TABLE IF NOT EXISTS `company_staff_shift` (
 	PRIMARY KEY (`id`),
 	UNIQUE KEY `company_day_name` (`company_id`, `day`, `name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Күндік смена: кім жұмыста болды';
+
+-- 2026-12-20: смена сағаты (сома = ставка × сағат / смена ұзақтығы)
+ALTER TABLE `company_staff_shift` ADD COLUMN IF NOT EXISTS `hours` decimal(4,1) DEFAULT NULL COMMENT 'жұмыс істеген сағат (NULL = толық смена)' AFTER `pos`;
+CREATE TABLE IF NOT EXISTS `company_staff_cfg` (
+  `company_id` int(11) NOT NULL,
+  `shift_h` decimal(4,1) NOT NULL DEFAULT 14.0 COMMENT 'бір смена неше сағат (ставка осыған)',
+  `upd_dt` datetime DEFAULT NULL,
+  PRIMARY KEY (`company_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Компанияның смена баптауы';

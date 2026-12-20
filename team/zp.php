@@ -219,11 +219,14 @@
 	$sd = (preg_match('/^20\d{2}-\d{2}-\d{2}$/', (string)@$_GET['sd']) && strtotime($_GET['sd']) && $_GET['sd'] <= $today_bd) ? $_GET['sd'] : $today_bd;
 	$sd_prev = date('Y-m-d', strtotime("$sd -1 day")); $sd_next = $sd < $today_bd ? date('Y-m-d', strtotime("$sd +1 day")) : '';
 	$sq_m = '';
-	$shift = []; // [топ => [[n, p, on, a], ...]]
+	$shift = []; // [топ => [[n, p, on, a, r, h], ...]]
+	$sh_len_t = '14';
 	if ($cmp) {
 		$sgr = zpay::shift_groups(); $g_of = []; foreach ($sgr as $gk => $gv) { $shift[$gk] = []; foreach ($gv[2] as $pk) $g_of[$pk] = $gk; }
-		$on = []; $q = db::query("select name from company_staff_shift where company_id = '$cmp' and day = '$sd'");
-		while ($q && $r = mysqli_fetch_row($q)) $on[mb_strtolower($r[0])] = 1;
+		$on = []; $hrs = []; $q = db::query("select name, hours from company_staff_shift where company_id = '$cmp' and day = '$sd'");
+		while ($q && $r = mysqli_fetch_row($q)) { $on[mb_strtolower($r[0])] = 1; if ($r[1] !== null) $hrs[mb_strtolower($r[0])] = (float)$r[1]; }
+		$sh_len = zpay::shift_h($cmp);
+		$sh_len_t = rtrim(rtrim(number_format($sh_len, 1, '.', ''), '0'), '.');
 		$amt = []; $q = db::query("select name, amount from company_staff_pay where company_id = '$cmp' and fmt = 'd' and d_from = '$sd' and name is not null");
 		while ($q && $r = mysqli_fetch_row($q)) $amt[mb_strtolower($r[0])] = (int)$r[1];
 		$seen = []; $lnk = [];
@@ -233,14 +236,14 @@
 			$pay = zpay::pos_rk($w['pos']) !== '';
 			if ($pay && isset($w['zp']) && !(int)$w['zp']) continue;
 			$k = mb_strtolower($w['name']); $seen[$k] = 1;
-			$shift[$g_of[$w['pos']]][] = ['n' => $w['name'], 'p' => $w['pos'], 'on' => isset($on[$k]) || ($amt[$k] ?? 0) > 0, 'a' => $amt[$k] ?? null, 'r' => (int)$w['amount']];
+			$shift[$g_of[$w['pos']]][] = ['n' => $w['name'], 'p' => $w['pos'], 'on' => isset($on[$k]) || ($amt[$k] ?? 0) > 0, 'a' => $amt[$k] ?? null, 'r' => (int)$w['amount'], 'h' => $hrs[$k] ?? null];
 		}
 		// жүйедегі курьерлер (жалақы тізімінде жоқ болса да)
 		$q = db::query("select u.id, u.name, u.surname from company_staff s inner join user u on u.id = s.user_id where s.company_id = '$cmp' and s.positions_id = 6 and IFNULL(s.archive, 0) = 0 order by u.name");
 		while ($q && $r = mysqli_fetch_assoc($q)) {
 			$nm = zpay::clean_name($r['name'].' '.$r['surname']); $k = mb_strtolower($nm);
 			if ($nm === '' || isset($lnk[(int)$r['id']]) || isset($seen[$k])) continue;
-			$seen[$k] = 1; $shift['courier'][] = ['n' => $nm, 'p' => 'courier', 'on' => isset($on[$k]), 'a' => null, 'r' => 0];
+			$seen[$k] = 1; $shift['courier'][] = ['n' => $nm, 'p' => 'courier', 'on' => isset($on[$k]), 'a' => null, 'r' => 0, 'h' => $hrs[$k] ?? null];
 		}
 	}
 
@@ -357,7 +360,8 @@
 	</div>
 	<div class="cl_box zp_shbox">
 		<div class="cl_box_h zp_sum_h">
-			<div>Смена<span class="zp_hsub">Кім жұмыста болды — басып белгілеңіз. Жалақысы ставкасымен өзі жазылады, белгісіз адамға 0. Маркетологқа күн сайын өзі жазылады.</span></div>
+			<div>Смена<span class="zp_hsub">Кім жұмыста болды — басып белгілеңіз. Жалақысы ставкасымен өзі жазылады, белгісіз адамға 0. Аз істесе, қасына сағатын жазыңыз: сома = ставка × сағат / <?=$sh_len_t?>. Маркетологқа күн сайын өзі жазылады.</span></div>
+			<label class="zp_shlen" title="Бір смена неше сағат (ставка осыған)">Смена<input type="text" inputmode="decimal" class="zp_shlen_i" value="<?=$sh_len_t?>" data-v="<?=$sh_len_t?>"<?=($boss ? '' : ' disabled')?>>сағ</label>
 		</div>
 		<div class="zp_shg">
 			<? foreach (zpay::shift_groups() as $gk => $gv): $slist = $shift[$gk] ?? []; $n_on = 0; foreach ($slist as $x) if ($x['on']) $n_on++; ?>
@@ -366,10 +370,14 @@
 						<? $g_ok = array_values(array_filter($gv[2], $can_p)); if ($g_ok): ?><button type="button" class="zp_shadd" data-g="<?=$gk?>" data-pos="<?=$g_ok ? $g_ok[count($g_ok) - 1] : ''?>" title="<?=$gv[0]?> қосу"><i class="fal fa-plus"></i></button><? endif ?></div>
 					<? if (!$slist): ?><div class="zp_mut zp_shc_e">Ешкім жоқ · «+» басып қосыңыз</div><? endif ?>
 					<? foreach ($slist as $x): ?>
+						<? $hv = $x['h'] !== null ? rtrim(rtrim(number_format($x['h'], 1, '.', ''), '0'), '.') : ''; ?>
+						<div class="zp_shr<?=($x['on'] ? ' zp_shr_on' : '')?>">
 						<button type="button" class="zp_shi<?=($x['on'] ? ' zp_shi_on' : '')?><?=($can_p($x['p']) ? '' : ' zp_shi_ro')?>"<?=($can_p($x['p']) ? '' : ' disabled title="Белгілеуге рұқсат жоқ"')?> data-n="<?=htmlspecialchars($x['n'])?>" data-p="<?=$x['p']?>" data-d="<?=$sd?>">
 							<i class="fal fa-<?=($x['on'] ? 'check-square' : 'square')?>"></i><span><?=htmlspecialchars($x['n'])?></span>
 							<em><?=($x['p'] == 'courier' ? 'факт' : ($x['a'] !== null ? ($x['a'] ? $sp($x['a']) : '0') : ($x['r'] ? $sp($x['r']) : '')))?></em>
 						</button>
+						<? if ($x['on']): ?><label class="zp_shh" title="Неше сағат жұмыс істеді (бос = толық смена <?=$sh_len_t?> сағ)"><input type="text" inputmode="decimal" class="zp_shh_i" value="<?=$hv?>" placeholder="<?=$sh_len_t?>"<?=($can_p($x['p']) ? '' : ' disabled')?> data-n="<?=htmlspecialchars($x['n'])?>" data-p="<?=$x['p']?>" data-d="<?=$sd?>" data-v="<?=$hv?>"><span>сағ</span></label><? endif ?>
+						</div>
 					<? endforeach ?>
 				</div>
 			<? endforeach ?>
@@ -591,6 +599,18 @@
 				if (typeof ajx == 'function') ajx('.zp_page')
 			}).fail(function (x) { $b.toggleClass('zp_shi_on', !on).find('i').attr('class', 'fal fa-' + (!on ? 'check-square' : 'square')); say(ferr(x)) })
 		})
+		// Сағат: Enter не фокус кетсе сақталады, сома қайта есептеледі
+		var hSave = function (inp, a, extra) {
+			var v = $.trim(inp.value).replace(',', '.'); if (v === String(inp.getAttribute('data-v'))) return
+			var d = $.extend({ csrf: csrf, a: a, h: v }, extra || {})
+			$.post('/team/zp_get.php', d, null, 'json').done(function (r) {
+				if (!r || !r.ok) { inp.value = inp.getAttribute('data-v'); say(r && r.err ? r.err : 'Сақталмады'); return }
+				if (typeof ajx == 'function') ajx('.zp_page')
+			}).fail(function (x) { inp.value = inp.getAttribute('data-v'); say(ferr(x)) })
+		}
+		$(document).on('change', '.zp_shh_i', function () { var $i = $(this); hSave(this, 'hours', { n: $i.attr('data-n'), p: $i.attr('data-p'), d: $i.attr('data-d') }) })
+		$(document).on('change', '.zp_shlen_i', function () { hSave(this, 'shift_h') })
+		$(document).on('keydown', '.zp_shh_i, .zp_shlen_i', function (e) { if (e.key == 'Enter') { e.preventDefault(); this.blur() } })
 		// Поп-аптар: батырма data-md бойынша ашады; «Берілді» ұяшығы адамды таңдап, қалдығын сома етіп ашады
 		var mdOpen = function (id) { $('.zp_md').prop('hidden', true); $('#' + id).prop('hidden', false); $('#html').addClass('ovr_h') }
 		var mdClose = function () { $('.zp_md').prop('hidden', true); $('#html').removeClass('ovr_h') }
