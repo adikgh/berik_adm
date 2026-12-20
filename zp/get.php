@@ -1,11 +1,12 @@
-<? include "../config/core.php";
+<? ob_start(); // жергілікті PHP ескертулері JSON-ды бұзбасын
+	include "../config/core.php";
 	include "../opiu/lib.php";
 	include "lib.php";
 
 	// ЗП кестесінің бір ұяшығын сақтау (2026-12-20): POST n = аты, p = лауазымы, d = күн, v = сома.
 	// v бос — жазба өшеді (сұр ұсыныс қайта шығады), 0 — «жұмыс істемеді», сан — сол күнгі жалақы (ОПиУ-ға түседі).
 	header('Content-Type: application/json; charset=utf-8');
-	function zp_out($a) { echo json_encode($a, JSON_UNESCAPED_UNICODE); exit(); }
+	function zp_out($a) { while (ob_get_level()) ob_end_clean(); echo json_encode($a, JSON_UNESCAPED_UNICODE); exit(); }
 
 	if (!$user_id || @$user_right['positions_id'] == 3) zp_out(['ok' => 0, 'err' => 'Рұқсат жоқ']);
 	$cmp = (int)$company;

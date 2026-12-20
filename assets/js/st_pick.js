@@ -14,6 +14,7 @@ function stPick() {
 
 	// сілтеме: ОПиУ/РНП — ?mode=..&d=..; Статистика — ?mode=w&w=.., ?mode=m&m=YYYY-MM, ?mode=y&y=YYYY, ?mode=d&d=..
 	function url(d) {
+		if (el.dataset.url) return el.dataset.url.replace('{d}', d); // басқа беттер: өз сілтеме үлгісі
 		var p = 'd=' + d;
 		if (kind === 'stats') p = mode === 'w' ? 'w=' + d : mode === 'm' ? 'm=' + d.substr(0, 7) : mode === 'y' ? 'y=' + d.substr(0, 4) : 'd=' + d;
 		return '?mode=' + mode + '&' + p + extra;
