@@ -90,6 +90,19 @@
 			}
 		}
 		// «Жұмысшылар · N» саны — /team/ тізіміндегідей: жалақы тізімі (архивсіз) + оған байланбаған жүйе адамдары
+		// Сменаны кім белгілейді (user 2026-12-20): Бастық (Создатель, Директор) — бәрін (true); Админ — оперлер, поварлар, курьерлер;
+		// Шеф — поварлар; Раздача — курьерлер; қалғаны — ешкім ([]). Рөлі: Жұмысшылар тізіміндегі лауазымы, жоқ болса жүйедегі рөлі
+		public static function shift_can($cmp, $uid, $sys) {
+			$sys = (int)$sys; $cmp = intval($cmp); $uid = intval($uid);
+			if ($sys == 1 || $sys == 2) return true;
+			$t = $uid ? mysqli_fetch_assoc(db::query("select pos from company_staff_pay_tpl where company_id = '$cmp' and user_id = '$uid' and IFNULL(arh, 0) = 0 limit 1")) : null;
+			$w = $t && $t['pos'] ? $t['pos'] : self::db_pos($sys);
+			if ($w == 'director') return true;
+			if ($w == 'admin' || $sys == 3) return ['manager', 'cashier', 'dist', 'chef', 'cook', 'courier'];
+			if ($w == 'chef') return ['chef', 'cook'];
+			if ($w == 'dist' || $sys == 8) return ['courier'];
+			return [];
+		}
 		public static function team_cnt($cmp) {
 			$cmp = intval($cmp); $n = 0; $lnk = [];
 			foreach (self::tpl_get($cmp) as $t) { $n++; if (!empty($t['user_id'])) $lnk[(int)$t['user_id']] = 1; }

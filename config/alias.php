@@ -12,6 +12,7 @@ $alias_cfgs = [
 			'/orders/dist/index.php', '/orders/dist/item.php', '/orders/dist/get.php', '/orders/dist/acc.php', '/orders/dist/couriers.php',
 			'/kassa/index.php', '/kassa/get.php', '/kassa/cday_get.php', '/kassa/ksnap_get.php', '/kassa/couriers.php',
 			'/pay/index.php', '/api/index.php',
+			'/team/zp.php', '/team/zp_get.php', // Смена: Раздача курьерлерді белгілейді (user 2026-12-20)
 		],
 		// бұрынғы Раздача сілтемелері (курьер сайтындағы)
 		'legacy' => ['/orders/index.php' => '/orders/dist/', '/orders/item.php' => '/orders/dist/item.php', '/users/index.php' => '/orders/dist/couriers.php'],
@@ -23,6 +24,7 @@ $alias_cfgs = [
 			'/products/stop/index.php', '/products/stop/get.php',
 			'/waybill/index.php', '/waybill/item.php', '/waybill/get.php', '/waybill/ai.php', '/waybill/print.php', '/waybill/revision.php',
 			'/pay/index.php',
+			'/team/zp.php', '/team/zp_get.php', // Смена: Шеф поварларды белгілейді (user 2026-12-20)
 		],
 		// бұрынғы Кухня сайтының сілтемелері
 		'legacy' => ['/orders/index.php' => '/orders/kitchen/', '/stop/index.php' => '/products/stop/', '/revision/index.php' => '/waybill/revision.php', '/waybill/form.php' => '/waybill/item.php'],

@@ -10,6 +10,8 @@
 	$cmp = (int)$company;
 	mysqli_report(MYSQLI_REPORT_OFF);
 	if ($cmp) { zpay::table(); zpay::tpl_table(); }
+	// Жұмысшылар тізімі мен ставкалар — тек Бастыққа; Админ / Шеф / Раздача тек Сменаны көреді (user 2026-12-20)
+	if ($cmp && zpay::shift_can($cmp, $user_id, @$user_right['positions_id']) !== true) { header('location: /team/zp.php'); exit(); }
 	$wpos = zpay::w_pos();
 	$pos_ord = array_flip(array_keys($wpos));
 	$pos_icon = ['director' => 'fa-user-tie', 'admin' => 'fa-user-cog', 'marketer' => 'fa-bullhorn', 'manager' => 'fa-user-chart', 'cashier' => 'fa-cash-register',
