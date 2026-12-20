@@ -1,0 +1,32 @@
+/* Админ: Қызметкерлер ЗП беті /zp/ (2026-12-20) */
+.zp_nav{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.zp_nav_t{font-size:18px;font-weight:700;min-width:150px;text-align:center}
+.zp_nav_off{opacity:.3;pointer-events:none}
+.zp_row{grid-template-columns:170px minmax(160px,1fr) 180px auto}
+@media (min-width:901px){.zp_row.zp_row_b{grid-template-columns:160px minmax(140px,1fr) 170px 190px auto}}
+.zp_cols{display:grid;grid-template-columns:1fr 1.4fr;gap:16px;align-items:start}
+.zp_tb{width:100%;border-collapse:collapse;font-size:14px}
+.zp_tb td{padding:9px 20px;border-top:1px solid #f1f3f0}
+.zp_tb tr:first-child td{border-top:0}
+.zp_th td{font-size:12px;font-weight:600;color:var(--mut)}
+.zp_num{text-align:right;white-space:nowrap}
+.zp_tot td{font-weight:700}
+.zp_note{padding:6px 20px 14px;font-size:13px;color:var(--mut)}
+.zp_list .cl_box_h{margin-bottom:4px}
+.zp_item{display:grid;grid-template-columns:56px minmax(120px,1fr) 170px auto 32px minmax(120px,auto);gap:10px;align-items:center;padding:10px 20px;border-top:1px solid #f1f3f0}
+.zp_item:first-of-type{border-top:0}
+.zp_d{font-weight:700}
+.zp_r{font-weight:600}
+.zp_r span{display:block;font-size:12px;font-weight:500;color:var(--mut)}
+.zp_a{max-width:none}
+.zp_a .cl_inp{height:40px;width:100%;box-sizing:border-box}
+.zp_item .cl_btn{height:40px}
+.zp_by{font-size:12px;color:var(--mut);text-align:right}
+@media (max-width:900px){
+	.zp_row{grid-template-columns:1fr 1fr}
+	.zp_cols{grid-template-columns:1fr}
+	.zp_item{grid-template-columns:48px 1fr auto 28px;padding:10px 14px}
+	.zp_item .zp_a{grid-column:2/3}
+	.zp_by{grid-column:1/-1;text-align:left}
+	.zp_bt{display:none}
+}
