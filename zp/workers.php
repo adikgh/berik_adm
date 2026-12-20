@@ -12,8 +12,8 @@
 	$cmp = (int)$company;
 	if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 	mysqli_report(MYSQLI_REPORT_OFF);
-	if ($cmp) zpay::tpl_table();
-	$wroles = zpay::w_roles();
+	if ($cmp) { zpay::table(); zpay::tpl_table(); }
+	$wpos = zpay::w_pos();
 
 	$msg = '';
 	if ($cmp && $_SERVER['REQUEST_METHOD'] == 'POST') {
@@ -24,7 +24,7 @@
 			$own = $id ? mysqli_fetch_assoc(db::query("select * from company_staff_pay_tpl where id = '$id' and company_id = '$cmp'")) : null;
 			$nm = zpay::clean_name(@$_POST['name']);
 			$ph = mb_substr(preg_replace('/[^\d+]/', '', (string)@$_POST['phone']), 0, 20);
-			$k = (string)@$_POST['k']; $f = (string)@$_POST['fmt'];
+			$ps = (string)@$_POST['k']; $f = (string)@$_POST['fmt']; $zp = !empty($_POST['zp']) ? 1 : 0;
 			$a = (int)round((float)str_replace([' ', ','], ['', '.'], (string)@$_POST['amount']));
 			$e = function ($v) { return mysqli_real_escape_string(db::$connect, $v); };
 			$dup = function ($nm, $id) use ($cmp, $e) { return mysqli_num_rows(db::query("select id from company_staff_pay_tpl where company_id = '$cmp' and name = '".$e($nm)."' and id != '".(int)$id."'")) > 0; };
@@ -33,16 +33,23 @@
 				header('location: /zp/workers.php?saved='.($own['arh'] ? 'back' : 'arh')); exit;
 			} elseif (isset($_POST['save'])) {
 				if ($nm === '') $msg = 'Атын жазыңыз';
-				elseif (!isset($wroles[$k])) $msg = 'Рөлін таңдаңыз';
+				elseif (!isset($wpos[$ps])) $msg = 'Лауазымын таңдаңыз';
 				elseif ($dup($nm, $id)) $msg = '«'.$nm.'» тізімде бар';
 				else {
 					if (!isset(zpay::$fmts[$f])) $f = 'd';
-					if ($k == 'courier') $a = 0;
+					$k = zpay::pos_rk($ps) ?: $ps; // ОПиУ жолы (курьер/поставщик — жоқ)
+					if (zpay::pos_rk($ps) === '') $zp = 0;
 					$phs = $ph === '' ? 'NULL' : "'".$e($ph)."'";
-					if ($own) db::query("update company_staff_pay_tpl set name = '".$e($nm)."', phone = $phs, row_key = '$k', fmt = '$f', amount = '$a', upd_dt = '$now' where id = '$id'");
-					elseif (!$id) {
+					if ($own) {
+						db::query("update company_staff_pay_tpl set name = '".$e($nm)."', pos = '$ps', row_key = '$k', fmt = '$f', amount = '$a', zp = '$zp', upd_dt = '$now' where id = '$id'");
+						// аты өзгерсе — жалақы мен берілгендер тарихы да жаңа атқа көшеді (жинақ аты бойынша)
+						if ($own['name'] !== $nm) {
+							db::query("update company_staff_pay set name = '".$e($nm)."' where company_id = '$cmp' and name = '".$e($own['name'])."'");
+							if (sch::tb('company_staff_payout')) db::query("update company_staff_payout set name = '".$e($nm)."' where company_id = '$cmp' and name = '".$e($own['name'])."'");
+						}
+					} elseif (!$id) {
 						$srt = (int)@mysqli_fetch_row(db::query("select IFNULL(MAX(sort), -1) + 1 from company_staff_pay_tpl where company_id = '$cmp'"))[0];
-						db::query("insert into company_staff_pay_tpl (company_id, name, phone, row_key, fmt, amount, sort, upd_dt) values ('$cmp', '".$e($nm)."', $phs, '$k', '$f', '$a', '$srt', '$now')");
+						db::query("insert into company_staff_pay_tpl (company_id, name, phone, pos, row_key, fmt, amount, zp, sort, upd_dt) values ('$cmp', '".$e($nm)."', $phs, '$ps', '$k', '$f', '$a', '$zp', '$srt', '$now')");
 					}
 					header('location: /zp/workers.php?saved='.($id ? 1 : 'new')); exit;
 				}
@@ -60,8 +67,8 @@
 	foreach ($all as $w) {
 		if (!empty($w['arh'])) { $arh[] = $w; continue; }
 		$act[] = $w;
-		$by_k[$w['row_key']] = ($by_k[$w['row_key']] ?? 0) + 1;
-		if ($w['row_key'] != 'courier' && (@$w['fmt'] ?: 'd') == 'd') $day_sum += (int)$w['amount'];
+		$by_k[$w['pos']] = ($by_k[$w['pos']] ?? 0) + 1;
+		if (zpay::pos_rk($w['pos']) !== '' && (!isset($w['zp']) || (int)$w['zp']) && (@$w['fmt'] ?: 'd') == 'd') $day_sum += (int)$w['amount'];
 	}
 	// Осы айда әр жұмысшыға жазылған жалақы (аты бойынша)
 	$m_start = date('Y-m-01', time() - 6 * 3600); $m_end = date('Y-m-d', strtotime("$m_start +1 month"));
@@ -74,18 +81,18 @@
 		}
 	}
 
-	$row = function ($w) use ($wroles) {
-		$id = (int)@$w['id']; $k = @$w['row_key'] ?: 'st_kitchen'; $f = @$w['fmt'] ?: 'd';
+	$row = function ($w) use ($wpos) {
+		$id = (int)@$w['id']; $k = @$w['pos'] ?: 'cook'; $f = @$w['fmt'] ?: 'd'; $zp = $id ? (!isset($w['zp']) || (int)$w['zp']) : true;
 		$h = '<input type="hidden" name="csrf" value="'.$_SESSION['csrf'].'"><input type="hidden" name="id" value="'.$id.'">';
 		$h .= '<label><span>Аты</span><input type="text" name="name" class="cl_inp" maxlength="80" value="'.htmlspecialchars((string)@$w['name']).'" placeholder="Қасым" required></label>';
-		$h .= '<label><span>Рөлі</span><select name="k" class="cl_inp zp_wk">';
-		foreach ($wroles as $rk => $rn) $h .= '<option value="'.$rk.'"'.($rk == $k ? ' selected' : '').'>'.$rn.'</option>';
+		$h .= '<label><span>Лауазымы</span><select name="k" class="cl_inp zp_wk">';
+		foreach ($wpos as $rk => $rv) $h .= '<option value="'.$rk.'"'.($rk == $k ? ' selected' : '').'>'.$rv[0].'</option>';
 		$h .= '</select></label>';
 		$h .= '<label><span>Төлем түрі</span><select name="fmt" class="cl_inp">';
 		foreach (zpay::$fmts as $fk => $fn) $h .= '<option value="'.$fk.'"'.($fk == $f ? ' selected' : '').'>'.$fn.'</option>';
 		$h .= '</select></label>';
 		$h .= '<label class="zp_wamt"><span>Ставка</span><div class="lc_inp_w"><input type="number" name="amount" class="cl_inp" min="0" step="1" value="'.($id ? (int)$w['amount'] : '').'" placeholder="13000"><span>₸</span></div></label>';
-		$h .= '<label><span>Телефон (міндетті емес)</span><input type="tel" name="phone" class="cl_inp" maxlength="20" value="'.htmlspecialchars((string)@$w['phone']).'"></label>';
+		$h .= '<label class="zp_wzp"><span>ЗП беріледі (учет)</span><span class="zp_sw"><input type="checkbox" name="zp" value="1"'.($zp ? ' checked' : '').'><i></i></span></label>';
 		return $h;
 	};
 
@@ -108,15 +115,15 @@
 	<? if ($msg): ?><div class="lc_msg pm_msg"><?=htmlspecialchars($msg)?></div><? endif ?>
 
 	<div class="cl_cards cl_cards_3">
-		<div class="cl_card"><div class="cl_card_h">Жұмысшылар</div><div class="cl_card_v"><?=count($act)?></div><div class="cl_card_s"><? $pp = []; foreach ($wroles as $rk => $rn) if (!empty($by_k[$rk])) $pp[] = mb_strtolower(explode(' ', $rn)[0]).' '.$by_k[$rk]; ?><?=$pp ? implode(' · ', $pp) : 'әлі ешкім жоқ'?></div></div>
-		<div class="cl_card"><div class="cl_card_h">Бір күнгі жалақы</div><div class="cl_card_v cl_v_sm"><?=clients::sum($day_sum)?></div><div class="cl_card_s">күндік ставкалар қосындысы, курьерсіз</div></div>
+		<div class="cl_card"><div class="cl_card_h">Жұмысшылар</div><div class="cl_card_v"><?=count($act)?></div><div class="cl_card_s"><? $pp = []; foreach ($wpos as $rk => $rv) if (!empty($by_k[$rk])) $pp[] = mb_strtolower(explode(' ', $rv[0])[0]).' '.$by_k[$rk]; ?><?=$pp ? implode(' · ', $pp) : 'әлі ешкім жоқ'?></div></div>
+		<div class="cl_card"><div class="cl_card_h">Бір күнгі жалақы</div><div class="cl_card_v cl_v_sm"><?=clients::sum($day_sum)?></div><div class="cl_card_s">«ЗП беріледі» белгісі барлардың күндік ставкасы</div></div>
 		<div class="cl_card"><div class="cl_card_h">Осы айда төленді</div><div class="cl_card_v cl_v_sm"><?=clients::sum(array_sum($paid))?></div><div class="cl_card_s">жалақы бетінде аты жазылғандар</div></div>
 	</div>
 
 	<form class="cl_box pm_new" method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
 		<div class="cl_box_h"><div><i class="fal fa-user-plus"></i> Жұмысшы қосу</div></div>
 		<div class="pm_row zp_wrow"><?=$row([])?><button type="submit" name="save" value="1" class="cl_btn cl_btn_green"><i class="fal fa-plus"></i> Қосу</button></div>
-		<div class="cl_small">Тек аты жеткілікті. Ставка — әдетте бір күнге (апталық/айлық болса — сол кезеңге) төленетін сома. Курьердің ставкасы жоқ: оның жалақысы тапсырыстардан фактімен есептеледі.</div>
+		<div class="cl_small">Тек аты жеткілікті, телефон керек емес. «ЗП беріледі» белгісі барлар Жалақы бетінде ставкасымен дайын шығады. Ставка — бір күнге (апталық/айлық болса — сол кезеңге) сома. Курьер мен поставщикке жалақы жазылмайды: курьерге фактімен есептеледі.</div>
 	</form>
 
 	<div class="cl_box zp_wlist">
@@ -140,7 +147,7 @@
 		<summary class="cl_box_h"><div><i class="fal fa-archive"></i> Архив · <?=count($arh)?></div></summary>
 		<table class="zp_tb">
 			<? foreach ($arh as $w): ?>
-				<tr><td><?=htmlspecialchars($w['name'])?></td><td class="zp_mut"><?=$wroles[$w['row_key']] ?? ''?></td>
+				<tr><td><?=htmlspecialchars($w['name'])?></td><td class="zp_mut"><?=zpay::pos_name($w['pos'])?></td>
 					<td class="zp_num"><form method="post" data-ajx=".zp_page" data-ajx-msg=".pm_msg"><input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>"><input type="hidden" name="id" value="<?=(int)$w['id']?>"><button type="submit" name="arh" value="1" class="pm_lnk"><i class="fal fa-undo"></i> Қайтару</button></form></td></tr>
 			<? endforeach ?>
 		</table>

@@ -37,3 +37,19 @@ CREATE TABLE IF NOT EXISTS `company_staff_pay_tpl` (
 ALTER TABLE `company_staff_pay_tpl` ADD COLUMN IF NOT EXISTS `fmt` char(1) NOT NULL DEFAULT 'd' COMMENT 'd күндік, w апталық, m айлық' AFTER `row_key`;
 ALTER TABLE `company_staff_pay_tpl` ADD COLUMN IF NOT EXISTS `phone` varchar(20) DEFAULT NULL AFTER `name`;
 ALTER TABLE `company_staff_pay_tpl` ADD COLUMN IF NOT EXISTS `arh` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = жұмыстан кеткен' AFTER `sort`;
+
+-- Лауазымдар, «ЗП беріледі», жинақ (2026-12-20; бет ашылғанда өзі де қосылады)
+ALTER TABLE `company_staff_pay_tpl` ADD COLUMN IF NOT EXISTS `pos` varchar(20) DEFAULT NULL COMMENT 'лауазым: director, admin, marketer, manager, cashier, dist, chef, cook, courier, supplier' AFTER `phone`;
+ALTER TABLE `company_staff_pay_tpl` ADD COLUMN IF NOT EXISTS `zp` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1 = ЗП беріледі (учет): жалақы бетінде шығады' AFTER `amount`;
+ALTER TABLE `company_staff_pay` ADD COLUMN IF NOT EXISTS `pos` varchar(20) DEFAULT NULL COMMENT 'жұмысшы лауазымы (zpay::w_pos)' AFTER `row_key`;
+CREATE TABLE IF NOT EXISTS `company_staff_payout` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `company_id` int(11) NOT NULL,
+  `name` varchar(80) NOT NULL COMMENT 'жұмысшының аты (company_staff_pay_tpl.name)',
+  `day` date NOT NULL,
+  `amount` bigint(20) NOT NULL DEFAULT 0,
+  `upd_by` int(11) DEFAULT NULL,
+  `ins_dt` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `company_name` (`company_id`, `name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Жұмысшыларға берілген жалақы (жинақ: есептелді − берілді = қалдық)';
