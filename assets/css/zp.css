@@ -281,3 +281,40 @@
 .zp_g td.zp_gc{padding:0}
 .zp_g .zp_c{width:100% !important;min-width:72px;height:44px !important;min-height:0 !important;margin:0 !important;border:0 !important;border-radius:0 !important;padding:0 10px !important;box-shadow:none !important;line-height:44px;outline:none}
 .zp_g .zp_c:focus{outline:none;background:#fff !important;box-shadow:inset 0 0 0 2px var(--st-green,#0EA768) !important}
+
+/* «Бүгінді жазу» батырмасы мен терезесі */
+.zp_tdb{margin-left:auto;display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 18px 0 14px;border:0;border-radius:14px;background:var(--bp-green,#0EA768);color:#fff;cursor:pointer;font:inherit;box-shadow:var(--st-shadow)}
+.zp_tdb i{font-size:20px}
+.zp_tdb span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;font-weight:700;font-size:15px}
+.zp_tdb em{font-style:normal;font-weight:500;font-size:12px;opacity:.85}
+.zp_tdb:hover{filter:brightness(.95)}
+.zp_tdb_ok{background:#e3f5ec;color:var(--bp-green-ink,#08794b)}
+.zp_md_td{max-width:480px}
+.zp_td_l{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 260px);overflow:auto;margin:0 -4px;padding:0 4px}
+.zp_md_c label.zp_td_r{flex-direction:row;align-items:center;gap:10px;padding:8px 8px 8px 14px;border:1px solid #eef0ec;border-radius:12px;background:#fff;cursor:text}
+.zp_td_r:focus-within{border-color:var(--bp-green,#0EA768);box-shadow:0 0 0 3px #e3f5ec}
+.zp_td_got{background:#f3fbf7 !important}
+.zp_td_off{opacity:.55}
+.zp_md_c label > span.zp_td_n{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px;color:#1c1f1d}
+.zp_md_c label > span.zp_td_a{display:flex;align-items:center;gap:6px;font-size:13px}
+.zp_td_n b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zp_td_n small{font-size:11px;color:var(--mut)}
+.zp_td_a{display:flex;align-items:center;gap:6px}
+.zp_td_a i{font-style:normal;color:var(--mut);font-size:13px}
+.zp_md_c .zp_td_i{width:110px !important;height:40px !important;min-height:0 !important;margin:0 !important;padding:0 10px !important;border:1px solid #e6e8e4 !important;border-radius:10px !important;background:#f6f7f5;text-align:right;font:inherit;font-weight:700;font-size:15px;outline:none}
+.zp_md_c .zp_td_i:focus{background:#fff;border-color:var(--bp-green,#0EA768) !important}
+.zp_td_0{width:34px;height:34px;border:1px solid #e6e8e4;border-radius:10px;background:#fff;color:var(--mut);font:inherit;font-weight:700;cursor:pointer}
+.zp_td_0:hover,.zp_td_off .zp_td_0{background:#fee2e2;border-color:#fecaca;color:#b91c1c}
+.zp_td_f{display:flex;align-items:center;gap:12px}
+.zp_td_f > span{flex:1;display:flex;flex-direction:column;font-size:12px;color:var(--mut)}
+.zp_td_f > span b{font-size:20px;color:#1c1f1d}
+.zp_td_f .cl_btn{padding:0 22px}
+@media (max-width:700px){.zp_tdb{margin-left:0;width:100%}}
+/* кесте үш бөлек блок сияқты (user 2026-12-20): Жұмысшы+Стандарт | Жалпы·Берілді·Қалдық | күндер — арасы бос жолақ */
+.zp_g{--zp-gap:#f4f5f3}
+.zp_g .zp_s1{width:108px;min-width:108px;max-width:108px;border-left:16px solid var(--zp-gap) !important}
+.zp_g .zp_s2{left:370px}.zp_g .zp_s3{left:462px;box-shadow:none}
+.zp_g .zp_s3 + th, .zp_g .zp_s3 + td{border-left:16px solid var(--zp-gap) !important}
+.zp_g tbody .zp_s1, .zp_g tbody .zp_s2, .zp_g tbody .zp_s3{background:#fbfcfa}
+.zp_g thead th.zp_s1, .zp_g thead th.zp_s2, .zp_g thead th.zp_s3{background:#f1f6f2}
+@media (max-width:900px){.zp_g .zp_s3{left:110px}.zp_g .zp_s1{width:92px;min-width:92px;max-width:92px}}
