@@ -48,6 +48,7 @@
 								<a class="mp_topi <?=($km == 'stop' ? 'mp_topi_act' : '')?>" href="/products/stop/"><i class="fal fa-ban"></i><span><?=t::w('Stop list', 'Стоп-лист')?></span></a>
 								<a class="mp_topi <?=($km == 'waybill' ? 'mp_topi_act' : '')?>" href="/waybill/"><i class="fal fa-file-invoice"></i><span><?=t::w('Waybills', 'Накладной')?></span></a>
 								<a class="mp_topi <?=($km == 'revision' ? 'mp_topi_act' : '')?>" href="/waybill/revision.php"><i class="fal fa-clipboard-list-check"></i><span><?=t::w('Revision', 'Ревизия')?></span></a>
+								<a class="mp_topi <?=(@$menu_name == 'zp' ? 'mp_topi_act' : '')?>" href="/team/zp.php"><i class="fal fa-calendar-check"></i><span><?=t::w('Shift', 'Смена')?></span></a>
 							<? elseif (!empty($dist)): // Раздача хосты (config/alias.php): тапсырыс түрлері + Касса. Телефонда алғашқы 3-еуі төменде, қалғаны «Тағы» ішінде ?>
 								<? $dm_cd = fun::company($company);
 									$dm_types = [
@@ -62,9 +63,11 @@
 								<? endwhile ?>
 								<a class="mp_topi <?=($menu_name=='kassa'?'mp_topi_act':'')?>" href="/kassa/?time=<?=$time_sort?>"><i class="fal fa-cash-register"></i><span><?=t::w('Cashbox', 'Касса')?></span></a>
 								<a class="mp_topi <?=(@$dist_menu == 'none' ? 'mp_topi_act' : '')?>" href="/orders/dist/?sort=none"><i class="fal fa-ban"></i><span><?=t::w('Refusals', 'Бас тарту')?></span></a>
+								<a class="mp_topi <?=(@$menu_name == 'zp' ? 'mp_topi_act' : '')?>" href="/team/zp.php"><i class="fal fa-calendar-check"></i><span><?=t::w('Shift', 'Смена')?></span></a>
 								<a class="mp_topi <?=(@$dist_menu == 'acc' ? 'mp_topi_act' : '')?>" href="/orders/dist/acc.php"><i class="fal fa-user"></i><span><?=t::w('Account', 'Аккаунт')?></span></a>
 							<? elseif ($user_right['positions_id'] == 3): ?>
 								<a class="mp_topi <?=($menu_name=='kassa'?'mp_topi_act':'')?>" href="/kassa/?time=<?=$time_sort?>"><i class="fal fa-cash-register"></i><span><?=t::w('Cashbox', 'Касса')?></span></a>
+								<a class="mp_topi <?=(@$menu_name == 'zp' ? 'mp_topi_act' : '')?>" href="/team/zp.php"><i class="fal fa-calendar-check"></i><span><?=t::w('Shift', 'Смена')?></span></a>
 							<? else: ?>
 								<? // Аналитика беттері арасында ауысқанда таңдалған күн мен кезең (Күн/Апта/Ай/Жыл) сақталады
 									$an_d = null; $an_p = 'day';

@@ -5,6 +5,9 @@
 	$can_zp = @$user_right['positions_id'] != 3;
 	if (!$user_id || !$company || (!$can_edit && !(isset($_GET['wsave']) || isset($_GET['warh'])) ) || !$can_zp) { echo 'error'; exit(); }
 
+	include_once __DIR__."/lib.php";
+	if (zpay::shift_can($company, $user_id, @$user_right['positions_id']) !== true) { echo 'error'; exit(); } // тек Бастық (user 2026-12-20)
+
 	function tm_esc($v) { return mysqli_real_escape_string(db::$connect, trim(strip_tags($v))); }
 
 	// адамның компаниялардағы орны. here — осы компаниядағы лауазымы, other — басқа компанияда жұмыс істейді,

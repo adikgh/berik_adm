@@ -4,7 +4,6 @@
 	include_once "lib.php";
 
 	if (!$user_id) { header('location: /'); exit; }
-	if (@$user_right['positions_id'] == 3) { header('location: /kassa/'); exit; }
 
 	// ЗП жазу (2026-12-20, user: курьерлер кестесіндей, ретімен): бір кесте — жолдарда «ЗП беріледі» жұмысшылар (лауазым ретімен),
 	// бағандарда айдың күндері, оң жақта айда есептелді / берілді / қалдық. Ұяшықты басып өзгертеді (get.php, бірден сақталады).
@@ -50,7 +49,12 @@
 	$m_last = min(date('Y-m-d', strtotime("$m_end -1 day")), $today_bd);
 	$month = substr($m_start, 0, 7); // курьер есебі сілтемесі т.б. үшін
 	// Бет табтары (user 2026-12-20): Смена (/team/zp.php) | ЗП (/team/zp.php?t=zp) | Жұмысшылар (/team/)
-	$view = @$_GET['t'] == 'zp' ? 'zp' : 'shift';
+	// доступ (user 2026-12-20): Бастық — бәрі; Админ / Шеф / Раздача — тек Смена, өз топтарын белгілейді
+	$can = $cmp ? zpay::shift_can($cmp, $user_id, @$user_right['positions_id']) : true;
+	$boss = $can === true;
+	if (!$boss && !$can) { header('location: /'); exit; }
+	$can_p = function ($p) use ($can) { return $can === true || in_array($p, $can, true); };
+	$view = ($boss && @$_GET['t'] == 'zp') ? 'zp' : 'shift';
 	$pq = function ($d, $m = null) use ($gm) { return 't=zp&gm='.($m ?: $gm).'&gd='.$d; };
 	$is_now = $m_start <= $today_bd && $today_bd < $m_end;
 	$q_m = '?'.$pq($gd);
@@ -109,6 +113,7 @@
 			$now = date('Y-m-d H:i:s'); $uid = (int)$user_id;
 			$bq = $_GET; unset($bq['saved']); $back = '/team/zp.php?'.($bq ? http_build_query($bq).'&' : '').'saved='; // сол таб пен кезеңге қайтады
 			$pd = (string)@$_POST['pday']; if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $pd) || !strtotime($pd) || $pd > $today_bd) $pd = $today_bd;
+			if (!$boss && !isset($_POST['wadd'])) { header('location: '.$back.'deny'); exit; }
 			if (isset($_POST['today'])) {
 				// «Бүгінді жазу» терезесі (user 2026-12-20): әр адамның бүгінгі сомасы бір батырмамен. Бос — тимейді, 0 — жұмыс істемеді
 				$n_ok = 0;
@@ -154,7 +159,7 @@
 				$nm = zpay::clean_name(@$_POST['name']); $ps = (string)@$_POST['k']; $a = max(0, $num(@$_POST['amount']));
 				$e = function ($v) { return mysqli_real_escape_string(db::$connect, $v); };
 				if ($nm === '') $msg = 'Атын жазыңыз';
-				elseif (!isset($wpos[$ps])) $msg = 'Лауазымын таңдаңыз';
+				elseif (!isset($wpos[$ps]) || !$can_p($ps)) $msg = 'Лауазымын таңдаңыз';
 				elseif (mysqli_num_rows(db::query("select id from company_staff_pay_tpl where company_id = '$cmp' and name = '".$e($nm)."'"))) $msg = '«'.$nm.'» тізімде бар';
 				else {
 					$rk = zpay::pos_rk($ps); $zp = $rk !== '' ? 1 : 0;
@@ -192,6 +197,7 @@
 	elseif (strpos($saved, 'today') === 0) $msg = 'Бүгін '.(int)substr($saved, 5).' адамға жазылды, ОПиУ-ға түсті.';
 	elseif ($saved == 'paid') $msg = 'Берілгені жазылды';
 	elseif ($saved == 'wadd') $msg = 'Жұмысшы қосылды';
+	elseif ($saved == 'deny') $msg = 'Бұған рұқсатыңыз жоқ';
 	elseif ($saved == 'del') $msg = 'Өшірілді';
 
 	// ---------- Маркетинг — автомат (user 2026-12-20): күндік ставкасы бар маркетологқа күн сайын өзі жазылады ----------
@@ -308,7 +314,7 @@
 
 	<? if (!$cmp): ?>
 		<div class="cl_box"><div class="cl_empty">Алдымен жоғарыдан компанияны таңдаңыз</div></div>
-	<? else: $zp_tab = $view; $zp_btns = true; include "tabs.php"; ?>
+	<? else: $zp_tab = $view; $zp_btns = $boss; $zp_full = $boss; include "tabs.php"; ?>
 
 	<? if ($msg): ?><div class="lc_msg pm_msg"><?=htmlspecialchars($msg)?></div><? endif ?>
 
@@ -357,10 +363,10 @@
 			<? foreach (zpay::shift_groups() as $gk => $gv): $slist = $shift[$gk] ?? []; $n_on = 0; foreach ($slist as $x) if ($x['on']) $n_on++; ?>
 				<div class="zp_shc">
 					<div class="zp_shc_h"><i class="fal <?=$gv[1]?>"></i> <?=$gv[0]?><b><?=$n_on?> / <?=count($slist)?></b>
-						<button type="button" class="zp_shadd" data-g="<?=$gk?>" data-pos="<?=$gv[2][count($gv[2]) - 1]?>" title="<?=$gv[0]?> қосу"><i class="fal fa-plus"></i></button></div>
+						<? $g_ok = array_values(array_filter($gv[2], $can_p)); if ($g_ok): ?><button type="button" class="zp_shadd" data-g="<?=$gk?>" data-pos="<?=$g_ok ? $g_ok[count($g_ok) - 1] : ''?>" title="<?=$gv[0]?> қосу"><i class="fal fa-plus"></i></button><? endif ?></div>
 					<? if (!$slist): ?><div class="zp_mut zp_shc_e">Ешкім жоқ · «+» басып қосыңыз</div><? endif ?>
 					<? foreach ($slist as $x): ?>
-						<button type="button" class="zp_shi<?=($x['on'] ? ' zp_shi_on' : '')?>" data-n="<?=htmlspecialchars($x['n'])?>" data-p="<?=$x['p']?>" data-d="<?=$sd?>">
+						<button type="button" class="zp_shi<?=($x['on'] ? ' zp_shi_on' : '')?><?=($can_p($x['p']) ? '' : ' zp_shi_ro')?>"<?=($can_p($x['p']) ? '' : ' disabled title="Белгілеуге рұқсат жоқ"')?> data-n="<?=htmlspecialchars($x['n'])?>" data-p="<?=$x['p']?>" data-d="<?=$sd?>">
 							<i class="fal fa-<?=($x['on'] ? 'check-square' : 'square')?>"></i><span><?=htmlspecialchars($x['n'])?></span>
 							<em><?=($x['p'] == 'courier' ? 'факт' : ($x['a'] !== null ? ($x['a'] ? $sp($x['a']) : '0') : ($x['r'] ? $sp($x['r']) : '')))?></em>
 						</button>
@@ -468,7 +474,7 @@
 			<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>"><input type="hidden" name="pday" value="<?=$sd ?? $today_bd?>">
 			<label><span>Аты</span><input type="text" name="name" class="cl_inp" maxlength="80" placeholder="Мысалы: Опер-3" required></label>
 			<label><span>Лауазымы</span><select name="k" class="cl_inp" id="zp_add_k">
-				<? foreach (zpay::shift_groups() as $gk => $gv): ?><optgroup label="<?=$gv[0]?>" data-g="<?=$gk?>"><? foreach ($gv[2] as $pk): ?><option value="<?=$pk?>" data-pay="<?=(zpay::pos_rk($pk) !== '' ? 1 : 0)?>"><?=zpay::pos_name($pk)?></option><? endforeach ?></optgroup><? endforeach ?>
+				<? foreach (zpay::shift_groups() as $gk => $gv): ?><optgroup label="<?=$gv[0]?>" data-g="<?=$gk?>"><? foreach ($gv[2] as $pk): if (!$can_p($pk)) continue; ?><option value="<?=$pk?>" data-pay="<?=(zpay::pos_rk($pk) !== '' ? 1 : 0)?>"><?=zpay::pos_name($pk)?></option><? endforeach ?></optgroup><? endforeach ?>
 			</select></label>
 			<label class="zp_add_r"><span>Күндік ставка</span><div class="lc_inp_w"><input type="number" name="amount" class="cl_inp" min="0" step="1" placeholder="13000"><span>₸</span></div></label>
 			<label class="zp_tplchk"><input type="checkbox" name="on" value="1" checked> <?=$dview($sd ?? $today_bd)?> сменасында болды</label>

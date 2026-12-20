@@ -8,7 +8,7 @@
 	header('Content-Type: application/json; charset=utf-8');
 	function zp_out($a) { while (ob_get_level()) ob_end_clean(); echo json_encode($a, JSON_UNESCAPED_UNICODE); exit(); }
 
-	if (!$user_id || @$user_right['positions_id'] == 3) zp_out(['ok' => 0, 'err' => 'Рұқсат жоқ']);
+	if (!$user_id) zp_out(['ok' => 0, 'err' => 'Рұқсат жоқ']);
 	$cmp = (int)$company;
 	if (!$cmp) zp_out(['ok' => 0, 'err' => 'Компания таңдалмаған']);
 	if ($_SERVER['REQUEST_METHOD'] != 'POST' || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], (string)@$_POST['csrf'])) zp_out(['ok' => 0, 'err' => 'Бетті жаңартып, қайта көріңіз']);
@@ -23,6 +23,8 @@
 	if (@$_POST['a'] == 'shift') {
 		zpay::tpl_table(); zpay::shift_table();
 		if ($nm === '' || !isset(zpay::w_pos()[$ps])) zp_out(['ok' => 0, 'err' => 'Жұмысшы қате']);
+		$can = zpay::shift_can($cmp, $user_id, @$user_right['positions_id']);
+		if ($can !== true && !in_array($ps, (array)$can, true)) zp_out(['ok' => 0, 'err' => 'Бұл адамның сменасын белгілеуге рұқсатыңыз жоқ']);
 		if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d) || $d > $today_bd) zp_out(['ok' => 0, 'err' => 'Күн қате']);
 		$on = !empty($_POST['on']); $n = mysqli_real_escape_string(db::$connect, $nm);
 		if ($on) db::query("insert ignore into company_staff_shift (company_id, day, name, pos, upd_by, ins_dt) values ('$cmp', '$d', '$n', '$ps', '".(int)$user_id."', '".date('Y-m-d H:i:s')."')");
@@ -40,6 +42,7 @@
 		zp_out(['ok' => 1]);
 	}
 
+	if (zpay::shift_can($cmp, $user_id, @$user_right['positions_id']) !== true) zp_out(['ok' => 0, 'err' => 'Рұқсат жоқ']); // ЗП ұяшығы — тек Бастық
 	if ($nm === '' || zpay::pos_rk($ps) === '') zp_out(['ok' => 0, 'err' => 'Жұмысшы қате']);
 	if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d)) zp_out(['ok' => 0, 'err' => 'Күн қате']);
 	if ($d > $today_bd) zp_out(['ok' => 0, 'err' => 'Болашақ күнге жазуға болмайды']);

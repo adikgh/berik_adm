@@ -319,3 +319,4 @@
 .zp_g thead th.zp_s1, .zp_g thead th.zp_s2, .zp_g thead th.zp_s3{background:#f1f6f2}
 @media (max-width:900px){.zp_g .zp_s3{left:110px}.zp_g .zp_s1{width:92px;min-width:92px;max-width:92px}}
 .zp_td_e{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 8px;text-align:center}
+.zp_shi.zp_shi_ro{cursor:default;opacity:.55}
