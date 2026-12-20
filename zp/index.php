@@ -27,17 +27,32 @@
 	$today_bd = date('Y-m-d', time() - 6 * 3600); // жұмыс күні 06:00-ден
 	$has_b = $cmp && rnp_col_ok('company_pnl', 'branch_id');
 
-	// Ай: ?m=YYYY-MM, болашақ ай жоқ
-	$month = preg_match('/^20\d{2}-(0[1-9]|1[0-2])$/', (string)@$_GET['m']) ? $_GET['m'] : substr($today_bd, 0, 7);
-	if ($month > substr($today_bd, 0, 7)) $month = substr($today_bd, 0, 7);
-	$m_start = "$month-01";
-	$m_end = date('Y-m-d', strtotime("$m_start +1 month"));
-	$m_last = min(date('Y-m-d', strtotime("$m_end -1 day")), $today_bd);
+	// Кезең (user 2026-12-20): Апта (стандарт) | Ай | Жыл — ?gm=w|m|y&gd=YYYY-MM-DD, бір кезең ‹ ›, болашақ жоқ.
+	// Апта мен Айда бағандар — күндер (ұяшық өзгереді), Жылда — айлар (тек қосынды). $m_start/$m_end — кезеңнің басы мен соңы (соңы кірмейді).
+	$gm = in_array(@$_GET['gm'], ['w', 'm', 'y'], true) ? $_GET['gm'] : (preg_match('/^20\d{2}-\d{2}$/', (string)@$_GET['m']) ? 'm' : 'w');
+	$gd = (preg_match('/^20\d{2}-\d{2}-\d{2}$/', (string)@$_GET['gd']) && strtotime($_GET['gd'])) ? $_GET['gd'] : (preg_match('/^20\d{2}-\d{2}$/', (string)@$_GET['m']) ? $_GET['m'].'-01' : $today_bd);
+	if ($gd > $today_bd) $gd = $today_bd;
 	$m_names = ['', 'Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];
-	$title = $m_names[(int)substr($month, 5)].' '.substr($month, 0, 4);
-	$prev_m = date('Y-m', strtotime("$m_start -1 month"));
-	$next_m = $month < substr($today_bd, 0, 7) ? substr($m_end, 0, 7) : '';
-	$q_m = $month == substr($today_bd, 0, 7) ? '' : '?m='.$month;
+	if ($gm == 'w') {
+		[$m_start, $we] = zpay::range('w', $gd); $m_end = date('Y-m-d', strtotime("$we +1 day"));
+		$title = zpay::period(['fmt' => 'w', 'd_from' => $m_start, 'd_to' => $we]);
+		$prev_d = date('Y-m-d', strtotime("$m_start -7 day")); $step = '+7 day';
+	} elseif ($gm == 'y') {
+		$m_start = substr($gd, 0, 4).'-01-01'; $m_end = (substr($gd, 0, 4) + 1).'-01-01';
+		$title = substr($gd, 0, 4).' жыл';
+		$prev_d = (substr($gd, 0, 4) - 1).'-12-31'; $step = '+1 year';
+	} else {
+		$m_start = substr($gd, 0, 7).'-01'; $m_end = date('Y-m-d', strtotime("$m_start +1 month"));
+		$title = $m_names[(int)substr($gd, 5, 2)].' '.substr($gd, 0, 4);
+		$prev_d = date('Y-m-d', strtotime("$m_start -1 day")); $step = '+1 month';
+	}
+	$next_d = $m_end <= $today_bd ? $m_end : '';
+	$m_last = min(date('Y-m-d', strtotime("$m_end -1 day")), $today_bd);
+	$month = substr($m_start, 0, 7); // курьер есебі сілтемесі т.б. үшін
+	$pq = function ($d, $m = null) use ($gm) { return 'gm='.($m ?: $gm).'&gd='.$d; };
+	$is_now = $m_start <= $today_bd && $today_bd < $m_end;
+	$q_m = ($gm == 'w' && $is_now) ? '' : '?'.$pq($gd);
+	$acc_lbl = ['w' => 'Аптада', 'm' => 'Айда', 'y' => 'Жылда'][$gm];
 	$days = []; for ($t = strtotime($m_start); date('Y-m-d', $t) <= $m_last; $t = strtotime('+1 day', $t)) $days[] = date('Y-m-d', $t);
 	$wd = ['', 'Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'];
 	$num = function ($v) { return (int)round((float)str_replace([' ', ','], ['', '.'], (string)$v)); };
@@ -119,7 +134,7 @@
 					if (isset($pos_pay[$ps]) && $a > 0) { zpay::put($cmp, $has_b, 0, $nm, $ps, 'd', $pd, $pd, $a, $uid, true); $n_ok++; }
 				}
 				if (!empty($_POST['tpl_save'])) zpay::tpl_upsert($cmp, $reg);
-				$bm = substr($pd, 0, 7); $bq = $bm == substr($today_bd, 0, 7) ? '?' : '?m='.$bm.'&';
+				$bq = '?'.$pq($pd).'&';
 				header('location: /zp/'.$bq.'saved=sheet'.$n_ok.(!empty($_POST['tpl_save']) ? 't' : '')); exit;
 			} elseif (isset($_POST['payout'])) {
 				$nm = zpay::clean_name(@$_POST['name']); $a = $num(@$_POST['amount']);
@@ -165,7 +180,7 @@
 	// ---------- Күндік смена: ?sd=YYYY-MM-DD (бүгін) ----------
 	$sd = (preg_match('/^20\d{2}-\d{2}-\d{2}$/', (string)@$_GET['sd']) && strtotime($_GET['sd']) && $_GET['sd'] <= $today_bd) ? $_GET['sd'] : $today_bd;
 	$sd_prev = date('Y-m-d', strtotime("$sd -1 day")); $sd_next = $sd < $today_bd ? date('Y-m-d', strtotime("$sd +1 day")) : '';
-	$sq_m = $q_m ? '&m='.$month : '';
+	$sq_m = $q_m ? '&'.$pq($gd) : '';
 	$shift = []; // [топ => [[n, p, on, a], ...]]
 	if ($cmp) {
 		$sgr = zpay::shift_groups(); $g_of = []; foreach ($sgr as $gk => $gv) { $shift[$gk] = []; foreach ($gv[2] as $pk) $g_of[$pk] = $gk; }
@@ -206,6 +221,13 @@
 		foreach ($g['s'] as $d => $v) { $sug_n[$d]++; $sug_s[$d] += $v; }
 		if (in_array($g['fmt'], ['w', 'm'], true) && $g['p'] !== '') $wm[$k] = $g;
 	}
+	// Жыл: бағандар — айлар (тек қосынды)
+	$ycols = []; $ytot = [];
+	if ($gm == 'y') {
+		for ($t = strtotime($m_start); date('Y-m', $t) <= substr($m_last, 0, 7); $t = strtotime('+1 month', $t)) $ycols[date('Y-m', $t)] = mb_substr($m_names[(int)date('n', $t)], 0, 3);
+		foreach ($grid as $k => $g) { $grid[$k]['ym'] = [];
+			foreach ([$g['c'], $g['part']] as $src) foreach ($src as $d => $v) { $ym = substr($d, 0, 7); $grid[$k]['ym'][$ym] = ($grid[$k]['ym'][$ym] ?? 0) + $v; $ytot[$ym] = ($ytot[$ym] ?? 0) + $v; } }
+	}
 	$n_people = 0; foreach ($grid as $g) if (empty($g['old'])) $n_people++;
 	// Апталық/айлық төлем: осы кезеңдегі жазбасы
 	foreach ($wm as $k => $g) {
@@ -216,50 +238,10 @@
 	}
 	$people = ($cmp && $bulk) ? zpay::people($cmp) : [];
 
-	// ---------- Толығырақ: ОПиУ жолдары, жазбалар, берілгендер ----------
-	$staff_sum = 0; $by_role = []; foreach ($all_roles as $k => $n) $by_role[$k] = 0;
-	$list = []; $payouts = [];
-	if ($cmp) {
-		$q = db::query("select row_key, SUM(amount) a from company_pnl
-			where company_id = '$cmp' and `plan` = 0 and row_key in ($keys_sql) and `day` >= '$m_start' and `day` < '$m_end' group by row_key");
-		while ($q && $r = mysqli_fetch_assoc($q)) { $by_role[$r['row_key']] += (int)$r['a']; $staff_sum += (int)$r['a']; }
-		$q = db::query("select * from company_staff_pay where company_id = '$cmp' and amount != 0 and d_from < '$m_end' and d_to >= '$m_start' order by d_to desc, id desc limit 300");
-		while ($q && $r = mysqli_fetch_assoc($q)) $list[] = $r;
-		$q = db::query("select * from company_staff_payout where company_id = '$cmp' and day >= '$m_start' and day < '$m_end' order by day desc, id desc");
-		while ($q && $r = mysqli_fetch_assoc($q)) $payouts[] = $r;
-	}
-
-	// ---------- Курьер (факт): ОПиУ-дағы есеппен бірдей ----------
-	$couriers = []; $cour_sum = 0;
-	if ($cmp) {
-		$saved_d = [];
-		if (mysqli_num_rows(sch::q("SHOW TABLES LIKE 'courier_day_report'"))) {
-			$q = db::query("select `day`, courier_id, salary from courier_day_report where company_id = '$cmp' and `day` >= '$m_start' and `day` < '$m_end'");
-			while ($q && $r = mysqli_fetch_assoc($q)) {
-				$u = (int)$r['courier_id']; $saved_d[$r['day'].'|'.$u] = 1;
-				if (!isset($couriers[$u])) $couriers[$u] = ['n' => 0, 'sum' => 0, 'days' => []];
-				$couriers[$u]['sum'] += (int)$r['salary']; $couriers[$u]['days'][$r['day']] = 1;
-			}
-		}
-		$dprice = (int)@mysqli_fetch_assoc(db::query("select delivery_price from company where id = '$cmp'"))['delivery_price'];
-		$bd = "DATE(DATE_SUB(ins_dt, INTERVAL 6 HOUR))";
-		$p_to = min(date('Y-m-d H:i:s'), "$m_end 06:00:00");
-		$q = db::query("select $bd as dd, `сourier_id` as u, COUNT(*) as n, SUM(pay_delivery) as pd from retail_orders
-			where company_id = '$cmp' and number is not null and `сourier_id` > 0 and order_status in (1, 8, 2, 11, 3, 4)
-				and ins_dt >= '$m_start 06:00:00' and ins_dt < '$p_to' group by dd, u");
-		while ($q && $r = mysqli_fetch_assoc($q)) {
-			$u = (int)$r['u'];
-			if (!isset($couriers[$u])) $couriers[$u] = ['n' => 0, 'sum' => 0, 'days' => []];
-			$couriers[$u]['n'] += (int)$r['n']; $couriers[$u]['days'][$r['dd']] = 1;
-			if (!isset($saved_d[$r['dd'].'|'.$u])) $couriers[$u]['sum'] += (int)$r['pd'] + (int)$r['n'] * $dprice;
-		}
-		if ($couriers) {
-			$q = db::query("select id, name from user where id in (".implode(',', array_keys($couriers)).")");
-			while ($q && $r = mysqli_fetch_assoc($q)) $couriers[(int)$r['id']]['name'] = $r['name'];
-		}
-		foreach ($couriers as $u => $c) $cour_sum += $c['sum'];
-		uasort($couriers, function ($a, $b) { return $b['sum'] - $a['sum']; });
-	}
+	// ---------- Кезеңде берілгендер (Жалақы берілді поп-апында, өшіруге болады) ----------
+	$payouts = [];
+	$q = $cmp ? db::query("select * from company_staff_payout where company_id = '$cmp' and day >= '$m_start' and day < '$m_end' order by day desc, id desc") : false;
+	while ($q && $r = mysqli_fetch_assoc($q)) $payouts[] = $r;
 
 	$dview = function ($d) { return date('d.m', strtotime($d)); };
 	$zp_cnt = $cmp ? count(zpay::tpl_get($cmp)) : 0;
@@ -338,74 +320,70 @@
 		<div class="cl_box_h zp_sum_h">
 			<div>ЗП кестесі</div>
 			<div class="zp_nav" data-ajx-nav=".zp_page">
-				<a class="st_nav_b" href="?m=<?=$prev_m?>" aria-label="Алдыңғы ай"><i class="far fa-chevron-left"></i></a>
+				<div class="rnp_seg zp_gseg"><? foreach (['w' => 'Апта', 'm' => 'Ай', 'y' => 'Жыл'] as $mk => $mn): ?><a class="rnp_seg_i<?=($gm == $mk ? ' rnp_seg_act' : '')?>" href="?<?=$pq($today_bd, $mk)?>"><?=$mn?></a><? endforeach ?></div>
+				<a class="st_nav_b" href="?<?=$pq($prev_d)?>" aria-label="Алдыңғы"><i class="far fa-chevron-left"></i></a>
 				<div class="zp_nav_t"><?=$title?></div>
-				<? if ($next_m): ?><a class="st_nav_b" href="?m=<?=$next_m?>" aria-label="Келесі ай"><i class="far fa-chevron-right"></i></a><? else: ?><span class="st_nav_b zp_nav_off"><i class="far fa-chevron-right"></i></span><? endif ?>
+				<? if ($next_d): ?><a class="st_nav_b" href="?<?=$pq($next_d)?>" aria-label="Келесі"><i class="far fa-chevron-right"></i></a><? else: ?><span class="st_nav_b zp_nav_off"><i class="far fa-chevron-right"></i></span><? endif ?>
 			</div>
 		</div>
 
 		<? if (!$grid): ?>
-			<div class="cl_empty zp_empty">Кестеде әзірге ешкім жоқ. <a href="/team/?add=1">Жұмысшы қосыңыз</a> («ЗП беріледі» қосулы болсын) не төмендегі «WhatsApp тізімін қою» арқылы бірден тіркеңіз.</div>
+			<div class="cl_empty zp_empty">Кестеде әзірге ешкім жоқ. <a href="/team/?add=1">Жұмысшы қосыңыз</a> («ЗП беріледі» қосулы болсын) не <a href="#" class="zp_md_open" data-md="zp_md_wa">WhatsApp тізімін қойып</a> бірден тіркеңіз.</div>
 		<? else: ?>
 		<form class="zp_gform" method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
 			<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
 			<div class="zp_gtop">
-				<? if (!empty($sug_n[$today_bd])): ?>
+				<? if ($gm == 'y'): ?>
+					<span class="zp_mut">Жыл бойынша айлардың қосындысы. Өзгерту үшін Апта не Ай таңдаңыз.</span>
+				<? elseif (!empty($sug_n[$today_bd])): ?>
 					<button type="submit" name="fill" value="<?=$today_bd?>" class="cl_btn cl_btn_green"><i class="fal fa-check-double"></i> Бүгінді толтыру · <?=$sug_n[$today_bd]?> адам · <?=clients::sum($sug_s[$today_bd])?></button>
 				<? elseif (in_array($today_bd, $days, true)): ?>
 					<span class="zp_gdone"><i class="fal fa-check"></i> Бүгін жазылды · <?=clients::sum($day_tot[$today_bd])?></span>
 				<? endif ?>
+				<button type="button" class="cl_btn cl_btn_light zp_md_open" data-md="zp_md_pay"><i class="fal fa-hand-holding-usd"></i> Жалақы берілді</button>
+				<button type="button" class="cl_btn cl_btn_light zp_md_open" data-md="zp_md_wa"><i class="fal fa-paste"></i> WhatsApp тізімі</button>
 				<div class="zp_leg"><span><i class="zp_lg zp_lg_s"></i> жазылды</span><span><i class="zp_lg zp_lg_p"></i> сұр — ставкамен дайын, әлі жазылмаған</span><span><b>0</b> — жұмыс істемеді</span></div>
 			</div>
 			<div class="zp_gw">
 				<table class="zp_g">
 					<thead><tr>
 						<th class="zp_gn">Жұмысшы</th>
+						<th class="zp_gt zp_s0">Стандарт ЗП</th><th class="zp_gt zp_s1" title="<?=$acc_lbl?> есептелгені">Жалпы</th><th class="zp_gt zp_s2">Берілді</th><th class="zp_gt zp_s3" title="Бүгінге дейінгі барлық есептелгеннен берілгенді алғанда">Қалдық</th>
+						<? if ($gm == 'y'): foreach ($ycols as $ym => $yn): ?><th class="zp_gd<?=($ym == substr($today_bd, 0, 7) ? ' zp_today' : '')?>"><b><?=$yn?></b><span><?=substr($ym, 0, 4)?></span></th><? endforeach; else: ?>
 						<? foreach ($days as $d): $dn = (int)date('j', strtotime($d)); ?>
 							<th class="zp_gd<?=($d == $today_bd ? ' zp_today' : '').(date('N', strtotime($d)) >= 6 ? ' zp_we' : '')?>"><b><?=$dn?></b><span><?=$wd[date('N', strtotime($d))]?></span>
 								<? if ($sug_n[$d]): ?><button type="submit" name="fill" value="<?=$d?>" class="zp_gfill" title="<?=$dn?>-күнді ставкамен толтыру: <?=$sug_n[$d]?> адам"><i class="fal fa-check"></i></button><? endif ?></th>
-						<? endforeach ?>
-						<th class="zp_gt">Айда</th><th class="zp_gt">Берілді</th><th class="zp_gt">Қалдық</th>
+						<? endforeach; endif ?>
 					</tr></thead>
 					<tbody>
 					<? foreach ($grid as $k => $g): $ed = $g['fmt'] == 'd' && $g['p'] !== ''; ?>
 						<tr data-n="<?=htmlspecialchars($g['n'])?>" data-p="<?=$g['p']?>"<?=(!empty($g['old']) ? ' class="zp_gold"' : '')?>>
 							<td class="zp_gn"><? if (isset($ids[$k])): ?><a href="/team/?w=<?=$ids[$k]?>"><?=htmlspecialchars($g['n'])?></a><? else: ?><b><?=htmlspecialchars($g['n'])?></b><? endif ?>
-								<span><?=($g['p'] ? zpay::pos_name($g['p']) : 'тізімде жоқ')?><?=($g['fmt'] != 'd' && $g['fmt'] != 'x' ? ' · '.mb_strtolower(zpay::$fmts[$g['fmt']]) : '')?><?=($g['rate'] ? ' · '.$sp($g['rate']) : '')?></span></td>
+								<span><?=($g['p'] ? zpay::pos_name($g['p']) : 'тізімде жоқ')?><?=($g['fmt'] != 'd' && $g['fmt'] != 'x' ? ' · '.mb_strtolower(zpay::$fmts[$g['fmt']]) : '')?></span></td>
+							<td class="zp_gt zp_s0 zp_mut"><?=($g['rate'] ? $sp($g['rate']).($g['fmt'] == 'w' ? '<span class="zp_sub">аптасына</span>' : ($g['fmt'] == 'm' ? '<span class="zp_sub">айына</span>' : '')) : '—')?></td>
+							<td class="zp_gt zp_s1 zp_acc" data-x="<?=$g['acc']?>"><?=$sp($g['acc'])?></td>
+							<td class="zp_gt zp_s2"><button type="button" class="zp_payb" data-bal="<?=max(0, (int)$g['bal'])?>" title="Жалақы берілді деп жазу"><?=$sp($g['paid'])?><i class="fal fa-plus-circle"></i></button></td>
+							<td class="zp_gt zp_s3 zp_bal<?=($g['bal'] > 0 ? ' zp_owe' : ($g['bal'] < 0 ? ' zp_over' : ''))?>" data-x="<?=$g['bal']?>"><?=$sp($g['bal'])?></td>
+							<? if ($gm == 'y'): foreach ($ycols as $ym => $yn): ?><td class="zp_gc zp_gy<?=($ym == substr($today_bd, 0, 7) ? ' zp_today' : '')?>"><?=(!empty($g['ym'][$ym]) ? $sp($g['ym'][$ym]) : '')?></td><? endforeach; else: ?>
 							<? foreach ($days as $d): ?>
 								<td class="zp_gc<?=($d == $today_bd ? ' zp_today' : '')?>"><? if ($ed): $v = $g['c'][$d] ?? null; ?><input class="zp_c<?=($v === 0 ? ' zp_c0' : '')?>" inputmode="numeric" data-d="<?=$d?>" data-v="<?=($v === null ? '' : $v)?>" value="<?=($v === null ? '' : $sp($v))?>"<?=(isset($g['s'][$d]) ? ' placeholder="'.$sp($g['s'][$d]).'"' : '')?> aria-label="<?=htmlspecialchars($g['n'])?>, <?=$dview($d)?>"><? elseif (!empty($g['part'][$d])): ?><span class="zp_cp"><?=$sp($g['part'][$d])?></span><? endif ?></td>
-							<? endforeach ?>
-							<td class="zp_gt zp_acc" data-x="<?=$g['acc']?>"><?=$sp($g['acc'])?></td>
-							<td class="zp_gt"><?=$sp($g['paid'])?></td>
-							<td class="zp_gt zp_bal<?=($g['bal'] > 0 ? ' zp_owe' : ($g['bal'] < 0 ? ' zp_over' : ''))?>" data-x="<?=$g['bal']?>"><?=$sp($g['bal'])?></td>
+							<? endforeach; endif ?>
 						</tr>
 					<? endforeach ?>
 					</tbody>
 					<tfoot><tr>
 						<td class="zp_gn">Барлығы</td>
-						<? foreach ($days as $d): ?><td class="zp_gc zp_dt<?=($d == $today_bd ? ' zp_today' : '')?>" data-d="<?=$d?>" data-x="<?=$day_tot[$d]?>"><?=($day_tot[$d] ? $sp($day_tot[$d]) : '')?></td><? endforeach ?>
-						<td class="zp_gt zp_tacc" data-x="<?=$tot['acc']?>"><?=$sp($tot['acc'])?></td><td class="zp_gt"><?=$sp($tot['paid'])?></td><td class="zp_gt zp_tbal" data-x="<?=$tot['bal']?>"><?=$sp($tot['bal'])?></td>
+						<td class="zp_gt zp_s0"></td><td class="zp_gt zp_s1 zp_tacc" data-x="<?=$tot['acc']?>"><?=$sp($tot['acc'])?></td><td class="zp_gt zp_s2"><?=$sp($tot['paid'])?></td><td class="zp_gt zp_s3 zp_tbal" data-x="<?=$tot['bal']?>"><?=$sp($tot['bal'])?></td>
+						<? if ($gm == 'y'): foreach ($ycols as $ym => $yn): ?><td class="zp_gc zp_gy"><?=(!empty($ytot[$ym]) ? $sp($ytot[$ym]) : '')?></td><? endforeach; else: ?>
+						<? foreach ($days as $d): ?><td class="zp_gc zp_dt<?=($d == $today_bd ? ' zp_today' : '')?>" data-d="<?=$d?>" data-x="<?=$day_tot[$d]?>"><?=($day_tot[$d] ? $sp($day_tot[$d]) : '')?></td><? endforeach; endif ?>
 					</tr></tfoot>
 				</table>
 			</div>
 		</form>
-		<div class="cl_small zp_note">Ұяшықты басып сома жазыңыз, Enter не басқа жерді басқанда өзі сақталады және ОПиУ-ға түседі. Бос ұяшық — сұр ұсыныс қайта шығады. Күн астындағы <i class="fal fa-check"></i> сол күнді ставкамен толтырады. «Айда» — осы айда есептелгені, «Қалдық» — бүгінге дейінгі барлық есептелгеннен берілгенді алғанда, қанша қарызбыз.</div>
+		<div class="cl_small zp_note">Жалақы бергенде «Жалақы берілді» батырмасын не «Берілді» бағанындағы <i class="fal fa-plus-circle"></i> басыңыз. Ұяшықты басып сома жазыңыз, Enter не басқа жерді басқанда өзі сақталады және ОПиУ-ға түседі. Бос ұяшық — сұр ұсыныс қайта шығады. Күн астындағы <i class="fal fa-check"></i> сол күнді ставкамен толтырады. «Жалпы» — таңдалған кезеңде (<?=mb_strtolower($acc_lbl)?>) есептелгені, «Қалдық» — бүгінге дейінгі барлық есептелгеннен берілгенді алғанда, қанша қарызбыз.</div>
 		<? endif ?>
 	</div>
 
-	<? if ($grid): ?>
-	<!-- Жалақы беру -->
-	<form class="cl_box zp_paybox" method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
-		<div class="cl_box_h"><div><i class="fal fa-hand-holding-usd"></i> Жалақы берілді</div></div>
-		<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
-		<div class="zp_payrow">
-			<label><span>Кімге</span><select name="name" class="cl_inp" id="zp_pay_n" required><option value="">— таңдаңыз —</option><? foreach ($grid as $g): ?><option value="<?=htmlspecialchars($g['n'])?>" data-bal="<?=max(0, (int)$g['bal'])?>"><?=htmlspecialchars($g['n'])?><?=($g['bal'] > 0 ? ' · қалдық '.$sp($g['bal']) : '')?></option><? endforeach ?></select></label>
-			<label><span>Сома</span><div class="lc_inp_w"><input type="number" name="amount" id="zp_pay_a" class="cl_inp" min="1" step="1" placeholder="0" required><span>₸</span></div></label>
-			<label><span>Күні</span><input type="date" name="pday" class="cl_inp" value="<?=$today_bd?>" max="<?=$today_bd?>"></label>
-			<button type="submit" name="payout" value="1" class="cl_btn cl_btn_green"><i class="fal fa-check"></i> Берілді</button>
-		</div>
-	</form>
-	<? endif ?>
 
 	<? if ($wm): ?>
 	<!-- Апталық / айлық төлемділер -->
@@ -424,65 +402,38 @@
 	</form>
 	<? endif ?>
 
-	<details class="cl_box zp_paste"<?=(!$grid ? ' open' : '')?>>
-		<summary class="cl_box_h"><div><i class="fal fa-paste"></i> WhatsApp тізімін қою</div></summary>
-		<form method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
+
+	<!-- Поп-аптар: Жалақы берілді, WhatsApp тізімі -->
+	<div class="zp_md" id="zp_md_pay" hidden>
+		<div class="zp_md_bg zp_md_x"></div>
+		<form class="zp_md_c" method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
+			<div class="zp_md_h"><b><i class="fal fa-hand-holding-usd"></i> Жалақы берілді</b><span class="zp_md_x" role="button" aria-label="Жабу"><i class="fal fa-times"></i></span></div>
 			<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
-			<label class="zp_sh_d zp_pad"><span>Қай күнгі</span><input type="date" name="pday" class="cl_inp" value="<?=$today_bd?>" max="<?=$today_bd?>"></label>
-			<textarea name="txt" class="cl_inp zp_txt" rows="6" placeholder="Әр жолға бір адам, мысалы:&#10;Қасым 16000&#10;Нұрәділ 2790 + 500 = 3290&#10;Маркетинг = 9900" required></textarea>
-			<div class="zp_bulk_f zp_pad"><span class="cl_small">«Барлығы» жолы есепке алынбайды. Келесі қадамда әр адамның лауазымын таңдайсыз, сосын кестеге жазылады.</span><button type="submit" name="parse" value="1" class="cl_btn cl_btn_light"><i class="fal fa-search"></i> Тексеру</button></div>
-		</form>
-	</details>
-
-	<!-- Курьер (факт) -->
-	<div class="cl_box">
-		<div class="cl_box_h"><div><i class="fal fa-moped"></i> Курьерлер (факт) · <?=$title?></div></div>
-		<? if (!$couriers): ?><div class="cl_empty zp_empty">Бұл айда жеткізу жоқ</div><? else: ?>
-		<table class="zp_tb">
-			<tr class="zp_th"><td>Курьер</td><td class="zp_num">Күн</td><td class="zp_num">Тапсырыс</td><td class="zp_num">Жалақы</td></tr>
-			<? foreach ($couriers as $u => $c): ?>
-				<tr><td><?=htmlspecialchars(@$c['name'] ?: '#'.$u)?></td><td class="zp_num"><?=count($c['days'])?></td><td class="zp_num"><?=$c['n']?></td><td class="zp_num"><?=clients::sum($c['sum'])?></td></tr>
-			<? endforeach ?>
-			<tr class="zp_tot"><td>Барлығы</td><td></td><td></td><td class="zp_num"><?=clients::sum($cour_sum)?></td></tr>
-		</table>
-		<div class="cl_small zp_note">Курьер жалақысы мұнда жазылмайды: сақталған күндік есептен, болмаса тапсырыстардан өзі есептеледі.</div>
-		<? endif ?>
-	</div>
-
-	<!-- Толығырақ -->
-	<details class="cl_box zp_tplbox">
-		<summary class="cl_box_h"><div><i class="fal fa-list"></i> Толығырақ · ОПиУ-ға түскені <?=clients::sum($staff_sum)?> + курьер <?=clients::sum($cour_sum)?></div></summary>
-		<table class="zp_tb">
-			<? foreach ($all_roles as $k => $n): if (isset($roles_old[$k]) && !$by_role[$k]) continue; ?>
-				<tr><td>ОПиУ ▸ <?=$n?></td><td class="zp_num"><?=clients::sum($by_role[$k])?></td></tr>
-			<? endforeach ?>
-		</table>
-		<div class="zp_list">
+			<label><span>Кімге</span><select name="name" class="cl_inp" id="zp_pay_n" required><option value="">— таңдаңыз —</option><? foreach ($grid as $g): ?><option value="<?=htmlspecialchars($g['n'])?>" data-bal="<?=max(0, (int)$g['bal'])?>"><?=htmlspecialchars($g['n'])?><?=($g['bal'] > 0 ? ' · қалдық '.$sp($g['bal']) : '')?></option><? endforeach ?></select></label>
+			<label><span>Сома</span><div class="lc_inp_w"><input type="number" name="amount" id="zp_pay_a" class="cl_inp" min="1" step="1" placeholder="0" required><span>₸</span></div></label>
+			<label><span>Күні</span><input type="date" name="pday" class="cl_inp" value="<?=$today_bd?>" max="<?=$today_bd?>"></label>
+			<button type="submit" name="payout" value="1" class="cl_btn cl_btn_green"><i class="fal fa-check"></i> Берілді</button>
 			<? if ($payouts): ?>
-				<div class="zp_sec">Берілгендер</div>
+				<div class="zp_sec">Берілгендер · <?=$title?></div>
 				<? foreach ($payouts as $r): ?>
-					<form class="zp_item zp_item_s" method="post" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
-						<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
-						<div class="zp_d"><?=$dview($r['day'])?></div>
-						<div class="zp_r"><?=htmlspecialchars($r['name'])?></div>
-						<div class="zp_num"><b><?=clients::sum($r['amount'])?></b></div>
-						<button type="submit" name="payout_del" value="<?=(int)$r['id']?>" class="pm_lnk pm_del" data-ask-danger data-ask="<?=htmlspecialchars($r['name'])?> · <?=$dview($r['day'])?> берілгенін өшіреміз бе?"><i class="fal fa-trash-alt"></i></button>
-					</form>
+					<div class="zp_pay_i"><span class="zp_mut"><?=$dview($r['day'])?></span><b><?=htmlspecialchars($r['name'])?></b><span><?=clients::sum($r['amount'])?></span>
+						<button type="submit" name="payout_del" value="<?=(int)$r['id']?>" formnovalidate class="pm_lnk pm_del" data-ask-danger data-ask="<?=htmlspecialchars($r['name'])?> · <?=$dview($r['day'])?> берілгенін өшіреміз бе?" title="Өшіру"><i class="fal fa-trash-alt"></i></button></div>
 				<? endforeach ?>
 			<? endif ?>
-			<div class="zp_sec">Жазбалар</div>
-			<? if (!$list): ?><div class="cl_empty zp_empty">Жазба жоқ</div><? endif ?>
-			<? foreach ($list as $r): ?>
-				<form class="zp_item zp_item_s" method="post" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
-					<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
-					<div class="zp_d"><?=zpay::period($r)?><span class="zp_ft zp_ft_<?=$r['fmt']?>"><?=zpay::$fmts[$r['fmt']] ?? ''?></span></div>
-					<div class="zp_r"><?=htmlspecialchars(@$r['name'] ?: ($all_roles[$r['row_key']] ?? ''))?><span><?=zpay::pos_name((string)@$r['pos']) ?: ($all_roles[$r['row_key']] ?? '')?></span></div>
-					<div class="zp_num"><b><?=clients::sum($r['amount'])?></b></div>
-					<button type="submit" name="del" value="<?=(int)$r['id']?>" class="pm_lnk pm_del" data-ask-danger data-ask="<?=zpay::period($r)?> · <?=htmlspecialchars(@$r['name'] ?: '')?> жазбасын өшіреміз бе?"><i class="fal fa-trash-alt"></i></button>
-				</form>
-			<? endforeach ?>
-		</div>
-	</details>
+		</form>
+	</div>
+	<div class="zp_md" id="zp_md_wa" hidden>
+		<div class="zp_md_bg zp_md_x"></div>
+		<form class="zp_md_c zp_md_w" method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
+			<div class="zp_md_h"><b><i class="fal fa-paste"></i> WhatsApp тізімі</b><span class="zp_md_x" role="button" aria-label="Жабу"><i class="fal fa-times"></i></span></div>
+			<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
+			<label><span>Қай күнгі</span><input type="date" name="pday" class="cl_inp" value="<?=$today_bd?>" max="<?=$today_bd?>"></label>
+			<label><span>Тізім</span><textarea name="txt" class="cl_inp zp_txt" rows="7" placeholder="Әр жолға бір адам, мысалы:&#10;Қасым 16000&#10;Нұрәділ 2790 + 500 = 3290&#10;Маркетинг = 9900" required></textarea></label>
+			<div class="cl_small zp_mut">«Барлығы» жолы есепке алынбайды. Келесі қадамда әр адамның лауазымын таңдайсыз, сосын кестеге жазылады.</div>
+			<button type="submit" name="parse" value="1" class="cl_btn cl_btn_green"><i class="fal fa-search"></i> Тексеру</button>
+		</form>
+	</div>
+
 
 	<? endif ?>
 </div>
@@ -532,8 +483,20 @@
 				if (typeof ajx == 'function') ajx('.zp_page')
 			}).fail(function () { $b.toggleClass('zp_shi_on', !on); say('Байланыс жоқ, қайта көріңіз') })
 		})
-		// Жалақы беру: адамды таңдаса — қалдығы сома болып тұрады
-		$(document).on('change', '#zp_pay_n', function () { var b = $(this).find(':selected').attr('data-bal'); if (Number(b) > 0) $('#zp_pay_a').val(b) })
+		// Поп-аптар: батырма data-md бойынша ашады; «Берілді» ұяшығы адамды таңдап, қалдығын сома етіп ашады
+		var mdOpen = function (id) { $('.zp_md').prop('hidden', true); $('#' + id).prop('hidden', false); $('#html').addClass('ovr_h') }
+		var mdClose = function () { $('.zp_md').prop('hidden', true); $('#html').removeClass('ovr_h') }
+		$(document).on('click', '.zp_md_open', function (e) { e.preventDefault(); mdOpen($(this).attr('data-md')) })
+		$(document).on('click', '.zp_md_x', mdClose)
+		$(document).on('keydown', function (e) { if (e.key == 'Escape') mdClose() })
+		$(document).on('ajx:done', mdClose)
+		$(document).on('click', '.zp_payb', function () {
+			var n = $(this).closest('tr').attr('data-n'), bal = Number($(this).attr('data-bal')) || 0
+			$('#zp_pay_n option').filter(function () { return this.value == n }).prop('selected', true)
+			$('#zp_pay_a').val(bal > 0 ? bal : '')
+			mdOpen('zp_md_pay'); setTimeout(function () { $('#zp_pay_a').focus().select() }, 0)
+		})
+		$(document).on('change', '#zp_pay_n', function () { var b = $(this).find(':selected').attr('data-bal'); $('#zp_pay_a').val(Number(b) > 0 ? b : '') })
 		$(document).on('input', '.zp_sum_i', function () {
 			var t = $(this).closest('table'), s = 0
 			t.find('.zp_sum_i').each(function () { s += Number(this.value) || 0 })
