@@ -251,6 +251,7 @@
 .zp_md_bg{position:absolute;inset:0;background:rgba(20,24,22,.45)}
 .zp_md_c{position:relative;width:100%;max-width:400px;max-height:calc(100vh - 108px);overflow:auto;background:#fff;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
 .zp_md_w{max-width:560px}
+.zp_md_c > *{flex-shrink:0}
 .zp_md_h{display:flex;align-items:center;gap:10px;font-size:16px}
 .zp_md_h b{flex:1;display:flex;align-items:center;gap:8px}.zp_md_h b i{color:#0EA768}
 .zp_md_x{cursor:pointer;color:var(--mut);padding:4px 6px;font-size:18px}
