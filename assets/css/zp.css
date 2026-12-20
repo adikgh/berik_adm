@@ -55,3 +55,11 @@
 .zp_pk_no{border-color:#f59e0b !important;background:#fffbeb}
 .zp_mut{color:var(--mut)}
 .zp_cols{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+/* Шаблон (2026-12-20) */
+.zp_tplchk{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer}
+.zp_tplchk input{width:18px;height:18px}
+.zp_tplbox summary{cursor:pointer;list-style:none}
+.zp_tplbox summary::-webkit-details-marker{display:none}
+.zp_tplbox summary::after{content:'▾';margin-left:auto;opacity:.5}
+.zp_tplbox[open] summary::after{content:'▴'}
+.zp_tplbox .cl_box_h{display:flex;align-items:center}

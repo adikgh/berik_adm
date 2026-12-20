@@ -19,3 +19,16 @@ CREATE TABLE IF NOT EXISTS `company_staff_pay` (
 
 -- Кесте бұрын (name бағанынсыз) құрылған болса:
 ALTER TABLE `company_staff_pay` ADD COLUMN IF NOT EXISTS `name` varchar(80) DEFAULT NULL COMMENT 'қызметкердің аты (бос = тек рөл)' AFTER `row_key`;
+
+-- Шаблон (2026-12-20): тұрақты тізім — аты, рөлі, күндік сомасы (бет ашылғанда өзі де құрылады)
+CREATE TABLE IF NOT EXISTS `company_staff_pay_tpl` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `company_id` int(11) NOT NULL,
+  `name` varchar(80) NOT NULL,
+  `row_key` varchar(40) NOT NULL,
+  `amount` bigint(20) NOT NULL DEFAULT 0,
+  `sort` int(11) NOT NULL DEFAULT 0,
+  `upd_dt` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `company_sort` (`company_id`, `sort`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Қызметкерлер ЗП шаблоны: аты, рөлі, күндік сомасы';

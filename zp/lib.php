@@ -27,6 +27,38 @@
 			if (!sch::col('company_staff_pay', 'name')) @db::query("ALTER TABLE `company_staff_pay` ADD COLUMN `name` varchar(80) DEFAULT NULL COMMENT 'қызметкердің аты (бос = тек рөл)' AFTER `row_key`");
 		}
 
+		// Шаблон (2026-12-20): компанияның тұрақты тізімі — аты, рөлі, күндік сомасы. «Шаблоннан толтыру» тізімді дайын ашады.
+		public static function tpl_table() {
+			db::query("CREATE TABLE IF NOT EXISTS `company_staff_pay_tpl` (
+				`id` int(11) NOT NULL AUTO_INCREMENT,
+				`company_id` int(11) NOT NULL,
+				`name` varchar(80) NOT NULL,
+				`row_key` varchar(40) NOT NULL,
+				`amount` bigint(20) NOT NULL DEFAULT 0,
+				`sort` int(11) NOT NULL DEFAULT 0,
+				`upd_dt` datetime DEFAULT NULL,
+				PRIMARY KEY (`id`),
+				KEY `company_sort` (`company_id`, `sort`)
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Қызметкерлер ЗП шаблоны: аты, рөлі, күндік сомасы'");
+		}
+		public static function tpl_get($cmp) {
+			$out = []; $cmp = intval($cmp);
+			$q = db::query("select * from company_staff_pay_tpl where company_id = '$cmp' order by sort asc, id asc");
+			while ($q && $r = mysqli_fetch_assoc($q)) $out[] = $r;
+			return $out;
+		}
+		// Шаблонды толық ауыстыру: $rows = [[name, row_key, amount], ...]
+		public static function tpl_save($cmp, $rows) {
+			$cmp = intval($cmp); $now = date('Y-m-d H:i:s');
+			db::query("delete from company_staff_pay_tpl where company_id = '$cmp'");
+			foreach (array_values($rows) as $i => $r) {
+				$n = mysqli_real_escape_string(db::$connect, self::clean_name($r[0]));
+				$k = preg_replace('/[^a-z_]/', '', $r[1]); $a = intval($r[2]);
+				if ($n === '' || $k === '') continue;
+				db::query("insert into company_staff_pay_tpl (company_id, name, row_key, amount, sort, upd_dt) values ('$cmp', '$n', '$k', '$a', '$i', '$now')");
+			}
+		}
+
 		// Атты тазалау: артық бос орын, тыныс белгілері шетінен
 		public static function clean_name($n) {
 			$n = preg_replace('/^[\s*•·\-–—:;,.]+|[\s*•·\-–—:;,.]+$/u', '', preg_replace('/\s+/u', ' ', strip_tags((string)$n))); // trim() көп байтты таңбаны бұзады
