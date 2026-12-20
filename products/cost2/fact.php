@@ -68,9 +68,10 @@ class c2fact {
 			where o.company_id = '$cmp' and o.number is not null and o.`сourier_id` > 0 and o.order_status in (1, 8, 2, 11, 3, 4) and o.ins_dt >= '$p_start' and o.ins_dt < '$p_to' group by dd, u");
 		while ($q && $r = mysqli_fetch_assoc($q)) if (!isset($saved[$r['dd'].'|'.$r['u']])) $cour += (int)$r['pd'] + (int)$r['n'] * $dprice;
 		$g = function ($ks) use ($pnl) { $v = 0; foreach ($ks as $k) $v += $pnl[$k] ?? 0; return $v; };
-		// Айлық — қызметкерлер (зал, кухня, басқа); К.у. — коммуналдық + байланыс; Реклама — маркетинг баптары + агенттік
-		$sum = ['salary' => $g(['st_hall', 'st_kitchen', 'st_other']), 'rent' => $g(['f_rent']), 'utility' => $g(['f_util', 'f_net']), 'delivery' => $cour,
-			'ads' => $g(['m_t_hall', 'm_t_dlv', 'm_tiktok', 'm_agg', 'm_print', 'm_other', 'st_agency'])];
+		// Айлық — ОПиУ-дағы қызметкерлер: повар, оператор, админ, маркетолог (+ ескі зал, басқа); курьер мұнда емес, ол «Доставка»-да фактімен
+		// К.у. — коммуналдық + байланыс; Реклама — тек маркетинг баптары
+		$sum = ['salary' => $g(['st_kitchen', 'st_oper', 'st_admin', 'st_agency', 'st_hall', 'st_other']), 'rent' => $g(['f_rent']), 'utility' => $g(['f_util', 'f_net']), 'delivery' => $cour,
+			'ads' => $g(['m_t_hall', 'm_t_dlv', 'm_tiktok', 'm_agg', 'm_print', 'm_other'])];
 		$vals = []; $empty = [];
 		if ($orders > 0) $vals['orders_day'] = round($orders / $days, 1); else $empty[] = 'orders_day';
 		foreach ($sum as $k => $v) { if ($orders > 0 && $v > 0) $vals[$k] = (int)round($v / $orders); else $empty[] = $k; }

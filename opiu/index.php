@@ -80,6 +80,8 @@
 		while ($q && $r = mysqli_fetch_assoc($q)) $plan[$r['row_key']] = intval($r['amount']);
 	}
 
+	$rows = rnp_rows_trim($rows, $val); // ескі жалақы жолдары (Зал, Басқада) — тек жазбасы болса
+
 	// «Запис қосу» терезесі үшін бүгінгі қолмен жазылған мәндер
 	$today_vals = [];
 	$pb_w = rnp_col_ok('company_pnl', 'branch_id') ? " and branch_id = '$fb'" : "";
