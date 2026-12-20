@@ -271,3 +271,13 @@
 .zp_shc_h b{margin-left:auto}
 .zp_shadd{width:30px;height:30px;border-radius:8px;border:1px solid #0EA768;background:#fff;color:#0EA768;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:14px;padding:0}
 .zp_shadd:hover{background:#0EA768;color:#fff}
+
+/* кезең жолағы ОПиУ-дағыдай (stats.css st_bar/st_nav айнымалылары) */
+.zp_page{--st-card:#fff;--st-shadow:var(--bp-shadow,0 6px 20px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04));--st-green:var(--bp-green,#0EA768)}
+.zp_bar{margin:0 0 14px}
+.zp_bar .st_nav{position:relative}
+.zp_bar a{color:inherit;text-decoration:none}
+/* ұяшық ОПиУ кестесіндегідей: бүкіл ұяшықты алады, жалпы input стилі (дөңгелек, жиек) әсер етпейді */
+.zp_g td.zp_gc{padding:0}
+.zp_g .zp_c{width:100% !important;min-width:72px;height:44px !important;min-height:0 !important;margin:0 !important;border:0 !important;border-radius:0 !important;padding:0 10px !important;box-shadow:none !important;line-height:44px;outline:none}
+.zp_g .zp_c:focus{outline:none;background:#fff !important;box-shadow:inset 0 0 0 2px var(--st-green,#0EA768) !important}

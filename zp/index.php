@@ -66,7 +66,7 @@
 		$grid = [];
 		foreach (zpay::tpl_get($cmp) as $w) {
 			if (!isset($pos_pay[$w['pos']]) || (isset($w['zp']) && !(int)$w['zp'])) continue;
-			$grid[mb_strtolower($w['name'])] = ['n' => $w['name'], 'p' => $w['pos'], 'fmt' => @$w['fmt'] ?: 'd', 'rate' => (int)$w['amount'], 'srt' => (int)$w['sort'], 'c' => [], 'part' => [], 's' => []];
+			$grid[mb_strtolower($w['name'])] = ['n' => $w['name'], 'p' => $w['pos'], 'fmt' => @$w['fmt'] ?: 'd', 'rate' => (int)$w['amount'], 'srt' => (int)$w['sort'], 'id' => (int)$w['id'], 'c' => [], 'part' => [], 's' => []];
 		}
 		$q = db::query("select * from company_staff_pay where company_id = '$cmp' and name is not null and name != '' and d_from < '$m_end' and d_to >= '$m_start' order by d_from asc, id asc");
 		while ($q && $r = mysqli_fetch_assoc($q)) {
@@ -95,7 +95,9 @@
 				if ($s > 0 && ($d == $today_bd || isset($filled[$d]))) $grid[$k]['s'][$d] = $s;
 			}
 		}
-		uasort($grid, function ($a, $b) use ($pos_ord) { return [$pos_ord[$a['p']] ?? 99, $a['srt']] <=> [$pos_ord[$b['p']] ?? 99, $b['srt']]; });
+		// рет Сменадағыдай (user 2026-12-20): Админ тобы, Курьер, Повар, әр топ ішінде Жұмысшылар тізіміндегі рет; қалғаны (маркетолог т.б.) соңында
+		$g_ord = []; $gi = 0; foreach (zpay::shift_groups() as $gv) { foreach ($gv[2] as $pk) $g_ord[$pk] = $gi; $gi++; }
+		uasort($grid, function ($a, $b) use ($pos_ord, $g_ord) { return [$g_ord[$a['p']] ?? 10, $a['srt'], $a['id'] ?? 999999] <=> [$g_ord[$b['p']] ?? 10, $b['srt'], $b['id'] ?? 999999]; });
 		return $grid;
 	};
 
@@ -311,14 +313,17 @@
 
 	<? if ($view == 'shift'): ?>
 	<!-- Күндік смена -->
+	<!-- кезең: ОПиУ бетіндегідей (st_bar: rnp_seg + st_nav) -->
+	<div class="st_bar zp_bar" data-ajx-nav=".zp_page">
+			<div class="st_nav">
+				<a class="st_nav_b" href="?sd=<?=$sd_prev.$sq_m?>" aria-label="Алдыңғы күн"><i class="far fa-chevron-left"></i></a>
+				<div class="st_nav_t" data-pick="1" data-mode="d" data-d="<?=$sd?>" data-today="<?=$today_bd?>" data-url="?sd={d}"><?=$dview($sd)?><?=($sd == $today_bd ? ' · бүгін' : '')?></div>
+				<? if ($sd_next): ?><a class="st_nav_b" href="?sd=<?=$sd_next.$sq_m?>" aria-label="Келесі күн"><i class="far fa-chevron-right"></i></a><? else: ?><span class="st_nav_b zp_nav_off"><i class="far fa-chevron-right"></i></span><? endif ?>
+			</div>
+	</div>
 	<div class="cl_box zp_shbox">
 		<div class="cl_box_h zp_sum_h">
 			<div>Смена<span class="zp_hsub">Кім жұмыста болды — басып белгілеңіз. Жалақысы ставкасымен өзі жазылады, белгісіз адамға 0. Маркетологқа күн сайын өзі жазылады.</span></div>
-			<div class="zp_nav" data-ajx-nav=".zp_page">
-				<a class="st_nav_b" href="?sd=<?=$sd_prev.$sq_m?>" aria-label="Алдыңғы күн"><i class="far fa-chevron-left"></i></a>
-				<div class="zp_nav_t st_nav_t" data-pick="1" data-mode="d" data-d="<?=$sd?>" data-today="<?=$today_bd?>" data-url="?sd={d}"><?=$dview($sd)?><?=($sd == $today_bd ? ' · бүгін' : '')?></div>
-				<? if ($sd_next): ?><a class="st_nav_b" href="?sd=<?=$sd_next.$sq_m?>" aria-label="Келесі күн"><i class="far fa-chevron-right"></i></a><? else: ?><span class="st_nav_b zp_nav_off"><i class="far fa-chevron-right"></i></span><? endif ?>
-			</div>
 		</div>
 		<div class="zp_shg">
 			<? foreach (zpay::shift_groups() as $gk => $gv): $slist = $shift[$gk] ?? []; $n_on = 0; foreach ($slist as $x) if ($x['on']) $n_on++; ?>
@@ -341,15 +346,17 @@
 
 	<? if ($view == 'zp'): ?>
 	<!-- ЗП кестесі -->
+	<div class="st_bar zp_bar" data-ajx-nav=".zp_page">
+				<div class="rnp_seg"><? foreach (['w' => 'Апта', 'm' => 'Ай', 'y' => 'Жыл'] as $mk => $mn): ?><a class="rnp_seg_i<?=($gm == $mk ? ' rnp_seg_act' : '')?>" href="?<?=$pq($today_bd, $mk)?>"><?=$mn?></a><? endforeach ?></div>
+			<div class="st_nav">
+				<a class="st_nav_b" href="?<?=$pq($prev_d)?>" aria-label="Алдыңғы"><i class="far fa-chevron-left"></i></a>
+				<div class="st_nav_t" data-pick="1" data-mode="<?=$gm?>" data-d="<?=$gd?>" data-today="<?=$today_bd?>" data-url="?t=zp&amp;gm=<?=$gm?>&amp;gd={d}"><?=$title?></div>
+				<? if ($next_d): ?><a class="st_nav_b" href="?<?=$pq($next_d)?>" aria-label="Келесі"><i class="far fa-chevron-right"></i></a><? else: ?><span class="st_nav_b zp_nav_off"><i class="far fa-chevron-right"></i></span><? endif ?>
+			</div>
+	</div>
 	<div class="cl_box zp_gbox">
 		<div class="cl_box_h zp_sum_h">
 			<div>ЗП кестесі</div>
-			<div class="zp_nav" data-ajx-nav=".zp_page">
-				<div class="rnp_seg zp_gseg"><? foreach (['w' => 'Апта', 'm' => 'Ай', 'y' => 'Жыл'] as $mk => $mn): ?><a class="rnp_seg_i<?=($gm == $mk ? ' rnp_seg_act' : '')?>" href="?<?=$pq($today_bd, $mk)?>"><?=$mn?></a><? endforeach ?></div>
-				<a class="st_nav_b" href="?<?=$pq($prev_d)?>" aria-label="Алдыңғы"><i class="far fa-chevron-left"></i></a>
-				<div class="zp_nav_t st_nav_t" data-pick="1" data-mode="<?=$gm?>" data-d="<?=$gd?>" data-today="<?=$today_bd?>" data-url="?t=zp&amp;gm=<?=$gm?>&amp;gd={d}"><?=$title?></div>
-				<? if ($next_d): ?><a class="st_nav_b" href="?<?=$pq($next_d)?>" aria-label="Келесі"><i class="far fa-chevron-right"></i></a><? else: ?><span class="st_nav_b zp_nav_off"><i class="far fa-chevron-right"></i></span><? endif ?>
-			</div>
 		</div>
 
 		<? if (!$grid): ?>
