@@ -1,0 +1,17 @@
+-- Қызметкерлер ЗП: күндік/апталық/айлық жалақы жазбалары (2026-12-20)
+-- Бет /zp/ ашылғанда өзі де құрылады (CREATE TABLE IF NOT EXISTS); бұл файл — қолмен жүктеу үшін.
+CREATE TABLE IF NOT EXISTS `company_staff_pay` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `company_id` int(11) NOT NULL,
+  `branch_id` int(11) NOT NULL DEFAULT 0 COMMENT '0 = бүкіл компания (ортақ)',
+  `row_key` varchar(40) NOT NULL COMMENT 'ОПиУ жолы: st_kitchen Повар, st_oper Оператор, st_admin Админ, st_agency Маркетолог',
+  `fmt` char(1) NOT NULL DEFAULT 'd' COMMENT 'd күндік, w апталық, m айлық',
+  `d_from` date NOT NULL,
+  `d_to` date NOT NULL,
+  `amount` bigint(20) NOT NULL DEFAULT 0,
+  `upd_by` int(11) DEFAULT NULL,
+  `upd_dt` datetime DEFAULT NULL,
+  `ins_dt` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `company_period` (`company_id`, `d_from`, `d_to`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Қызметкерлер жалақысы: күндік/апталық/айлық жазбалар';

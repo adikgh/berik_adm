@@ -30,3 +30,17 @@
 	.zp_by{grid-column:1/-1;text-align:left}
 	.zp_bt{display:none}
 }
+/* Төлем түрі: Күндік | Апталық | Айлық */
+.zp_fmt{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.zp_fmt > span{font-size:12px;font-weight:600;color:var(--mut)}
+.zp_seg{display:inline-flex;background:#f1f3f0;border-radius:10px;padding:3px}
+.zp_seg label{cursor:pointer}
+.zp_seg input{position:absolute;opacity:0;pointer-events:none}
+.zp_seg i{display:block;font-style:normal;font-size:14px;font-weight:600;padding:8px 16px;border-radius:8px;color:var(--mut)}
+.zp_seg input:checked + i{background:#fff;color:inherit;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.zp_seg input:focus-visible + i{outline:2px solid var(--b)}
+.zp_item{grid-template-columns:96px minmax(120px,1fr) 170px auto 32px minmax(120px,auto)}
+.zp_ft{display:block;font-size:11px;font-weight:600;color:var(--mut)}
+.zp_ft_w{color:#2563eb}
+.zp_ft_m{color:#0EA768}
+@media (max-width:900px){.zp_item{grid-template-columns:84px 1fr auto 28px}}
