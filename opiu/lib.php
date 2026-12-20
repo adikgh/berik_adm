@@ -135,7 +135,7 @@
 		$r[] = ['k' => 'var', 'n' => 'Айнымалы шығындар', 't' => 'sum', 'of' => ['gen', 'mkt'], 'fmt' => 'm', 'st' => 'hd_d'];
 		$r[] = ['k' => 'gen', 'n' => 'Жалпы шығындар', 't' => 'sum', 'of' => ['ret', 'cost', 'courier', 'var_other'], 'fmt' => 'm', 'st' => 'grp'];
 		$r[] = ['k' => 'ret', 'n' => 'Возврат', 't' => 'in', 'fmt' => 'm', 'st' => 'l1'];
-		$r[] = ['k' => 'cost', 'n' => 'Себес продукт', 't' => 'in', 'fmt' => 'm', 'st' => 'l1'];
+		$r[] = ['k' => 'cost', 'n' => 'Себес продукт', 't' => 'auto', 'fmt' => 'm', 'st' => 'l1']; // 2026-12-20: сатылған тағамдардың граммовка себесінен (rnp_cost_auto)
 		$r[] = ['k' => 'cost_p', 'n' => 'Себес үлесі, %', 't' => 'calc', 'f' => ['pct', 'cost', 'sales'], 'fmt' => 'p', 'st' => 'l1'];
 		$r[] = ['k' => 'courier', 'n' => 'Курьер жалақысы', 't' => 'auto', 'fmt' => 'm', 'st' => 'l1'];
 		$r[] = ['k' => 'var_other', 'n' => 'Басқада', 't' => 'in', 'fmt' => 'm', 'st' => 'l1'];
@@ -191,6 +191,81 @@
 		$r[] = ['k' => 'net_p', 'n' => 'Таза пайда маржасы, %', 't' => 'calc', 'f' => ['pct', 'net', 'sales'], 'fmt' => 'p', 'st' => 'b'];
 
 		return $r;
+	}
+
+	// «Себес продукт» автомат (user 2026-12-20): сатылған тағам саны × тағамның себесі (граммовка, шикізаттың қазіргі бағасы —
+	// Тағамдар / Себес беттерімен бір функция products/cost2/gram.php). Тек сәтті тапсырыстар (отказсыз). Кг тағам — салмағымен.
+	// Қайтарады: [баған => себес]. Бұрын қолмен жазылған «cost» (company_pnl) сол күнге қолмен жазылған мән болып қалады.
+	function rnp_cost_auto($company, $fb, $b_ord, $p_start, $p_to) {
+		$company = intval($company); $fb = intval($fb);
+		if (!$company) return [];
+		foreach (['product_raw', 'product_comp', 'product_comp_part', 'product_item'] as $tb) { $t = sch::q("SHOW TABLES LIKE '$tb'"); if (!$t || !mysqli_num_rows($t)) return []; }
+		require_once __DIR__.'/../products/cost2/gram.php';
+		$st = c2gram::status($company);
+		$out = [];
+		if (!$st) return $out;
+		$ok_st = "o.order_status in (1, 8, 2, 11, 3, 9, 4)";
+		$qty = fun::has_col('retail_orders_products', 'weight') ? "IF(op.weight > 0, op.weight, op.quantity)" : "op.quantity";
+		$q = db::query("select ".str_replace('ins_dt', 'o.ins_dt', $b_ord)." as d, op.product_id as p, SUM($qty) as n
+			from retail_orders_products op join retail_orders o on o.id = op.order_id
+			where o.company_id = '$company' and o.number is not null and $ok_st and o.ins_dt >= '$p_start' and o.ins_dt < '$p_to'".($fb ? " and o.branch_id = '$fb'" : "")."
+			group by d, p");
+		while ($q && $r = mysqli_fetch_assoc($q)) {
+			$c = isset($st[intval($r['p'])]) ? floatval($st[intval($r['p'])]['cost']) : 0;
+			if ($c > 0) $out[$r['d']] = (isset($out[$r['d']]) ? $out[$r['d']] : 0) + $c * floatval($r['n']);
+		}
+		foreach ($out as $d => $v) $out[$d] = intval(round($v));
+		return $out;
+	}
+
+	// Кезеңнің қорытындысы (Статистика беті үшін, 2026-12-20): ОПиУ кестесімен бірдей формула.
+	// Айналым = Жалпы сатылым (тапсырыстар + бізде қалған отказ ақшасы + қолмен жазылған агрегатор),
+	// Шығын = айнымалы (возврат, себес, курьер, басқа, маркетинг) + тұрақты (аренда … жалақы, басшылық),
+	// Таза пайда = Айналым − Шығын + Қайта салым. $r_start..$r_end — күндер [ , ), $p_start..$p_to — тапсырыс уақыты.
+	function rnp_net($company, $fb, $branches, $r_start, $r_end, $p_start, $p_to) {
+		$company = intval($company); $fb = intval($fb);
+		$bd = "DATE(DATE_SUB(ins_dt, INTERVAL 6 HOUR))";
+		$ok_st = "order_status in (1, 8, 2, 11, 3, 9, 4)";
+		$br_o = $fb ? " and branch_id = '$fb'" : "";
+		$types = implode(', ', array_keys(rnp_channels()));
+		$r = mysqli_fetch_assoc(db::query("select SUM(IF($ok_st, total, 0)) + SUM(IF(order_status in (6, 10), kept_sum, 0)) as sm
+			from retail_orders where company_id = '$company' and number is not null and order_type in ($types) and ins_dt >= '$p_start' and ins_dt < '$p_to'$br_o"));
+		$orders = intval(@$r['sm']);
+
+		// курьер жалақысы — ОПиУ index.php-дегідей: сақталған күндік есеп, болмаса тапсырыстардан
+		$courier = 0; $saved = [];
+		if (mysqli_num_rows(sch::q("SHOW TABLES LIKE 'courier_day_report'")) > 0) {
+			$q = db::query("select `day` as dd, courier_id as u, salary from courier_day_report where company_id = '$company' and `day` >= '$r_start' and `day` < '$r_end'");
+			while ($q && $x = mysqli_fetch_assoc($q)) { $saved[$x['dd'].'|'.$x['u']] = intval($x['salary']); if (!$fb) $courier += intval($x['salary']); }
+		}
+		$dprice = intval(@mysqli_fetch_assoc(db::query("select delivery_price from company where id = '$company'"))['delivery_price']);
+		$q = db::query("select $bd as dd, `сourier_id` as u, COUNT(*) as n, SUM(pay_delivery) as pd, SUM(IF(branch_id = '$fb', 1, 0)) as nb, SUM(IF(branch_id = '$fb', pay_delivery, 0)) as pdb
+			from retail_orders where company_id = '$company' and number is not null and `сourier_id` > 0 and order_status in (1, 8, 2, 11, 3, 4)
+				and ins_dt >= '$p_start' and ins_dt < '$p_to' group by dd, u");
+		while ($q && $x = mysqli_fetch_assoc($q)) {
+			$sk = $x['dd'].'|'.$x['u'];
+			if ($fb) $courier += isset($saved[$sk]) ? (intval($x['n']) ? round($saved[$sk] * intval($x['nb']) / intval($x['n'])) : 0) : intval($x['pdb']) + intval($x['nb']) * $dprice;
+			elseif (!isset($saved[$sk])) $courier += intval($x['pd']) + intval($x['n']) * $dprice;
+		}
+
+		// қолмен жазылғандар (company_pnl): точкада — өзінікі + ортақтың үлесі
+		$m = []; $filled = false; $man_cost = [];
+		if (mysqli_num_rows(sch::q("SHOW TABLES LIKE 'company_pnl'")) > 0) {
+			$cols = [];
+			for ($t = strtotime($r_start); $t < strtotime($r_end); $t += 86400) $cols[] = date('Y-m-d', $t);
+			$shares = rnp_shares($company, $fb, $branches, $cols, $bd, $p_start, $p_to);
+			foreach (rnp_pnl_vals($company, $fb, $shares, "`day`", $r_start, $r_end) as $d => $x) foreach ($x as $k => $v) { $m[$k] = intval(@$m[$k]) + $v; if ($v) $filled = true; if ($k == 'cost' && $v) $man_cost[$d] = 1; }
+		}
+		// себес: автомат, қолмен жазылған күндерде — қолмен жазылғаны
+		$auto = rnp_cost_auto($company, $fb, $bd, $p_start, $p_to);
+		foreach ($auto as $d => $v) if (empty($man_cost[$d])) $m['cost'] = intval(@$m['cost']) + $v;
+		$g = function ($keys) use ($m) { $s = 0; foreach ($keys as $k) $s += intval(@$m[$k]); return $s; };
+		$sales = $orders + $g(['s_agg']);
+		$var = $g(['ret', 'cost', 'var_other', 'm_t_hall', 'm_t_dlv', 'm_tiktok', 'm_agg', 'm_print', 'm_other']) + $courier;
+		$fix = $g(array_merge(['f_rent', 'f_util', 'f_net', 'f_bank', 'f_other', 'own_hall', 'own_dlv'], rnp_staff_keys()));
+		$net = $sales - $var - $fix + $g(['invest']);
+		return ['sales' => $sales, 'var' => $var, 'fix' => $fix, 'cost_p' => intval(@$m['cost']), 'cost' => $var + $fix, 'net' => $net, 'filled' => $filled,
+			'net_p' => $sales ? round($net / $sales * 100) : 0];
 	}
 
 	// Қызметкерлер жалақысының барлық кілттері (ОПиУ мен Себес «Айлық» фактісі ортақ қолданады)
