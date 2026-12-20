@@ -144,13 +144,15 @@
 									if (!class_exists('wb')) @include_once $_SERVER['DOCUMENT_ROOT'].'/waybill/lib.php';
 									$wbm = class_exists('wb') ? wb::menu_counts(@$company, @$branch) : ['dish' => 0, 'neg' => 0];
 									$wbm_b = function ($n, $t) { return $n ? '<b class="mp_cnt" title="'.$t.'" style="min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;line-height:1">'.$n.'</b>' : ''; }; ?>
-								<div class="mp_dd <?=(in_array(@$menu_name, ['products', 'qr', 'promo'])?'mp_dd_act':'')?>">
-									<a class="mp_dd_t" href="javascript:;" tabindex="0"><i class="fal fa-utensils"></i><span><?=t::w('Dishes', 'Тағамдар')?></span><?=$wbm_b($wbm['dish'], 'Граммовкасы жоқ сатылған тағам')?><i class="far fa-angle-down mp_dd_ar"></i></a>
+								<div class="mp_dd <?=(in_array(@$menu_name, ['products', 'qr', 'promo', 'waybill'])?'mp_dd_act':'')?>">
+									<a class="mp_dd_t" href="javascript:;" tabindex="0"><i class="fal fa-utensils"></i><span><?=t::w('Dishes', 'Тағамдар')?></span><?=$wbm_b($wbm['dish'] + $wbm['neg'], 'Граммовкасы жоқ сатылған тағам: '.$wbm['dish'].', минустағы шикізат: '.$wbm['neg'])?><i class="far fa-angle-down mp_dd_ar"></i></a>
 									<div class="mp_dd_c">
 										<a class="mp_dd_i <?=($menu_name=='products' && ($pm=='main' || $pm=='item')?'mp_dd_i_act':'')?>" href="/products/"><i class="fal fa-list-ul"></i><span><?=t::w('Menu: sets and items', 'Мәзір')?></span></a>
 										<a class="mp_dd_i <?=($menu_name=='products' && $pm=='catalog'?'mp_dd_i_act':'')?>" href="/products/catalog/"><i class="fal fa-folder"></i><span><?=t::w('Catalog', 'Каталог')?></span></a>
 										<a class="mp_dd_i <?=($menu_name=='products' && $pm=='comp'?'mp_dd_i_act':'')?>" href="/products/comp/"><i class="fal fa-layer-group"></i><span><?=t::w('Ingredients', 'Құрамы')?></span></a>
 										<a class="mp_dd_i <?=($menu_name=='products' && $pm=='raw'?'mp_dd_i_act':'')?>" href="/products/raw/"><i class="fal fa-box"></i><span><?=t::w('Raw and goods', 'Шикізат (тауар)')?></span></a>
+										<? // Закуп (накладнойлар) жоғарғы қатардан Тағамдар ішіне көшті (user 2026-12-20) ?>
+										<a class="mp_dd_i <?=($menu_name=='waybill'?'mp_dd_i_act':'')?>" href="/waybill/"><i class="fal fa-shopping-basket"></i><span><?=t::w('Purchases', 'Закуп')?></span><?=$wbm_b($wbm['neg'], 'Минустағы шикізат')?></a>
 										<? /* ескі Себес (/products/cost/) мәзірден алынды, архивте: /products/cost/?old=1 */ ?>
 										<a class="mp_dd_i <?=($menu_name=='products' && ($pm=='cost2' || $pm=='cost')?'mp_dd_i_act':'')?>" href="/products/cost2/"><i class="fal fa-calculator"></i><span><?=t::w('Cost sheet', 'Себес')?></span><?=$wbm_b($wbm['dish'], 'Граммовкасы жоқ сатылған тағам')?></a>
 										<a class="mp_dd_i <?=($menu_name=='products' && $pm=='stop'?'mp_dd_i_act':'')?>" href="/products/stop/"><i class="fal fa-ban"></i><span><?=t::w('Stop list', 'Стоп-лист')?></span></a>
@@ -161,10 +163,8 @@
 										<a class="mp_dd_i <?=($menu_name=='promo'?'mp_dd_i_act':'')?>" href="/promo/"><i class="fal fa-tags"></i><span><?=t::w('Promotions', 'Акциялар')?></span></a>
 									</div>
 									<!-- телефондағы төменгі мәзір үшін -->
-									<a class="mp_topi mp_dd_m <?=(in_array(@$menu_name, ['products', 'qr', 'promo'])?'mp_topi_act':'')?>" href="/products/"><i class="fal fa-utensils"></i><span><?=t::w('Dishes', 'Тағамдар')?></span></a>
+									<a class="mp_topi mp_dd_m <?=(in_array(@$menu_name, ['products', 'qr', 'promo', 'waybill'])?'mp_topi_act':'')?>" href="/products/"><i class="fal fa-utensils"></i><span><?=t::w('Dishes', 'Тағамдар')?></span></a>
 								</div>
-								<!-- Закуп: накладнойлар бөлімі (тек осы жерде) -->
-								<a class="mp_topi <?=($menu_name=='waybill'?'mp_topi_act':'')?>" href="/waybill/"><i class="fal fa-shopping-basket"></i><span><?=t::w('Purchases', 'Закуп')?></span><?=$wbm_b($wbm['neg'], 'Минустағы шикізат')?></a>
 								<!-- <a class="mp_topi <?=($menu_name=='opiu'?'mp_topi_act':'')?>" href="/opiu/?time=<?=$time_sort?>">Есеп</a> -->
 								<!-- <a class="mp_topi <?=($menu_name=='products'?'mp_topi_act':'')?>" href="/products/?time=<?=$time_sort?>">Тағамдар</a> -->
 								<!-- Клиенттер компьютерде Аналитика ішінде; бұл жасырын сілтеме тек телефонның «Тағы» бөлімі үшін -->
