@@ -117,9 +117,9 @@
 									@media (max-width: 1500px){ .mp_dd_t{ padding: 0 12px; gap: 8px; font-size: 15px; } }
 								</style>
 								<a class="mp_topi <?=($menu_name=='orders'?'mp_topi_act':'')?>" href="/orders/?time=<?=$time_sort?>"><i class="fal fa-receipt"></i><span><?=t::w('Orders', 'Тапсырыстар')?></span></a>
-								<!-- Касса: компьютерде бір батырма, ішінен Касса, ОПиУ, РНП ашылады -->
+								<!-- Отчет (бұрын «Касса», user 2026-12-20): компьютерде бір батырма, ішінен Касса, ОПиУ, РНП, ЗП ашылады -->
 								<div class="mp_dd <?=(in_array($menu_name, ['kassa', 'opiu', 'rnp', 'zp', 'kassa_app'])?'mp_dd_act':'')?>">
-									<a class="mp_dd_t" href="/kassa/?time=<?=$time_sort?>" tabindex="0"><i class="fal fa-cash-register"></i><span><?=t::w('Cashbox', 'Касса')?></span><i class="far fa-angle-down mp_dd_ar"></i></a>
+									<a class="mp_dd_t" href="/kassa/?time=<?=$time_sort?>" tabindex="0"><i class="fal fa-chart-pie"></i><span><?=t::w('Reports', 'Отчет')?></span><i class="far fa-angle-down mp_dd_ar"></i></a>
 									<div class="mp_dd_c">
 										<a class="mp_dd_i <?=($menu_name=='kassa'?'mp_dd_i_act':'')?>" href="/kassa/?time=<?=$time_sort?>"><i class="fal fa-cash-register"></i><span><?=t::w('Cashbox', 'Касса')?></span></a>
 										<div class="mp_dd_sep"></div>
