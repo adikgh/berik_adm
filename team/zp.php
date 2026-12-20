@@ -367,8 +367,8 @@
 			<? foreach (zpay::shift_groups() as $gk => $gv): $slist = $shift[$gk] ?? []; $n_on = 0; foreach ($slist as $x) if ($x['on']) $n_on++; ?>
 				<div class="zp_shc">
 					<div class="zp_shc_h"><i class="fal <?=$gv[1]?>"></i> <?=$gv[0]?><b><?=$n_on?> / <?=count($slist)?></b>
-						<? $g_ok = array_values(array_filter($gv[2], $can_p)); if ($g_ok): ?><button type="button" class="zp_shadd" data-g="<?=$gk?>" data-pos="<?=$g_ok ? $g_ok[count($g_ok) - 1] : ''?>" title="<?=$gv[0]?> қосу"><i class="fal fa-plus"></i></button><? endif ?></div>
-					<? if (!$slist): ?><div class="zp_mut zp_shc_e">Ешкім жоқ · «+» басып қосыңыз</div><? endif ?>
+						</div>
+					<? if (!$slist): ?><div class="zp_mut zp_shc_e">Ешкім жоқ</div><? endif ?>
 					<? foreach ($slist as $x): ?>
 						<? $hv = $x['h'] !== null ? rtrim(rtrim(number_format($x['h'], 1, '.', ''), '0'), '.') : ''; ?>
 						<div class="zp_shr<?=($x['on'] ? ' zp_shr_on' : '')?>">
@@ -379,6 +379,7 @@
 						<? if ($x['on']): ?><label class="zp_shh" title="Неше сағат жұмыс істеді (бос = толық смена <?=$sh_len_t?> сағ)"><input type="text" inputmode="decimal" class="zp_shh_i" value="<?=$hv?>" placeholder="<?=$sh_len_t?>"<?=($can_p($x['p']) ? '' : ' disabled')?> data-n="<?=htmlspecialchars($x['n'])?>" data-p="<?=$x['p']?>" data-d="<?=$sd?>" data-v="<?=$hv?>"><span>сағ</span></label><? endif ?>
 						</div>
 					<? endforeach ?>
+					<? $g_ok = array_values(array_filter($gv[2], $can_p)); if ($g_ok): ?><button type="button" class="zp_shadd" data-g="<?=$gk?>" data-pos="<?=$g_ok[count($g_ok) - 1]?>"><i class="fal fa-plus"></i> Қосу</button><? endif ?>
 				</div>
 			<? endforeach ?>
 		</div>
