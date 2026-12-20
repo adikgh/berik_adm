@@ -42,6 +42,39 @@
 		zp_out(['ok' => 1]);
 	}
 
+	// Сағат (user 2026-12-20): смена 14 сағ болса, неше сағат жұмыс істеді — сома ставка × сағат / смена
+	if (@$_POST['a'] == 'hours') {
+		zpay::tpl_table(); zpay::shift_table();
+		if ($nm === '' || !isset(zpay::w_pos()[$ps])) zp_out(['ok' => 0, 'err' => 'Жұмысшы қате']);
+		$can = zpay::shift_can($cmp, $user_id, @$user_right['positions_id']);
+		if ($can !== true && !in_array($ps, (array)$can, true)) zp_out(['ok' => 0, 'err' => 'Бұл адамның сменасын белгілеуге рұқсатыңыз жоқ']);
+		if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d) || $d > $today_bd) zp_out(['ok' => 0, 'err' => 'Күн қате']);
+		$sh = zpay::shift_h($cmp);
+		$hv = str_replace(',', '.', trim((string)@$_POST['h']));
+		$h = ($hv === '' || !is_numeric($hv)) ? null : round(max(0, min(24, (float)$hv)), 1);
+		if ($h !== null && $h >= $sh) $h = null; // толық смена
+		$n = mysqli_real_escape_string(db::$connect, $nm); $hs = $h === null ? 'NULL' : "'$h'";
+		db::query("insert into company_staff_shift (company_id, day, name, pos, hours, upd_by, ins_dt) values ('$cmp', '$d', '$n', '$ps', $hs, '".(int)$user_id."', '".date('Y-m-d H:i:s')."')
+			on duplicate key update hours = $hs, upd_by = '".(int)$user_id."'");
+		$a = null;
+		$t = mysqli_fetch_assoc(db::query("select * from company_staff_pay_tpl where company_id = '$cmp' and name = '$n' and arh = 0 limit 1"));
+		if (zpay::pos_rk($ps) !== '' && (!$t || ((@$t['fmt'] ?: 'd') == 'd' && (int)$t['zp']))) {
+			$r = $t ? (int)$t['amount'] : 0;
+			if ($r > 0) { $a = zpay::by_hours($r, $h, $sh); zpay::put($cmp, $has_b, 0, $nm, $ps, 'd', $d, $d, $a, (int)$user_id, true); }
+		}
+		zp_out(['ok' => 1, 'h' => $h, 'a' => $a]);
+	}
+	// Смена ұзақтығы (сағат) — тек Бастық
+	if (@$_POST['a'] == 'shift_h') {
+		zpay::shift_table();
+		if (zpay::shift_can($cmp, $user_id, @$user_right['positions_id']) !== true) zp_out(['ok' => 0, 'err' => 'Рұқсат жоқ']);
+		$v = (float)str_replace(',', '.', (string)@$_POST['h']);
+		if ($v < 1 || $v > 24) zp_out(['ok' => 0, 'err' => 'Сағат 1–24 болуы керек']);
+		$v = round($v, 1);
+		db::query("insert into company_staff_cfg (company_id, shift_h, upd_dt) values ('$cmp', '$v', '".date('Y-m-d H:i:s')."') on duplicate key update shift_h = '$v', upd_dt = values(upd_dt)");
+		zp_out(['ok' => 1, 'h' => $v]);
+	}
+
 	if (zpay::shift_can($cmp, $user_id, @$user_right['positions_id']) !== true) zp_out(['ok' => 0, 'err' => 'Рұқсат жоқ']); // ЗП ұяшығы — тек Бастық
 	if ($nm === '' || zpay::pos_rk($ps) === '') zp_out(['ok' => 0, 'err' => 'Жұмысшы қате']);
 	if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d)) zp_out(['ok' => 0, 'err' => 'Күн қате']);

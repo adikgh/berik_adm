@@ -152,6 +152,24 @@
 				PRIMARY KEY (`id`),
 				UNIQUE KEY `company_day_name` (`company_id`, `day`, `name`)
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Күндік смена: кім жұмыста болды'");
+			// 2026-12-20 (user: «1 күнде 14 сағат смен болса неше сағат жасады соған қарай расчет»): NULL = толық смена
+			if (!sch::col('company_staff_shift', 'hours')) @db::query("ALTER TABLE `company_staff_shift` ADD COLUMN `hours` decimal(4,1) DEFAULT NULL COMMENT 'жұмыс істеген сағат (NULL = толық смена)' AFTER `pos`");
+			db::query("CREATE TABLE IF NOT EXISTS `company_staff_cfg` (
+				`company_id` int(11) NOT NULL,
+				`shift_h` decimal(4,1) NOT NULL DEFAULT 14.0 COMMENT 'бір смена неше сағат (ставка осыған)',
+				`upd_dt` datetime DEFAULT NULL,
+				PRIMARY KEY (`company_id`)
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Компанияның смена баптауы'");
+		}
+		// Бір смена ұзақтығы (сағат), әдепкі 14
+		public static function shift_h($cmp) {
+			$r = @mysqli_fetch_row(db::query("select shift_h from company_staff_cfg where company_id = '".intval($cmp)."' limit 1"));
+			$h = $r ? (float)$r[0] : 0; return $h > 0 ? $h : 14.0;
+		}
+		// Сағат бойынша күндік сома: ставка × сағат / смена
+		public static function by_hours($rate, $h, $sh) {
+			if ($h === null || $sh <= 0) return (int)$rate;
+			return (int)round($rate * min((float)$h, 24) / $sh);
 		}
 		// Смена топтары (user 2026-12-20): Поварлар бөлек, Курьерлер бөлек, Админ мен Опер бөлек; маркетинг — автомат
 		public static function shift_groups() {
