@@ -89,6 +89,14 @@
 				else { db::query("insert into company_staff_pay_tpl (company_id, name, pos, row_key, fmt, amount, zp, sort, upd_dt) values ('$cmp', '$n', '$ps', '$k', '$f', '$a', '".(self::pos_rk($ps) !== '' ? 1 : 0)."', '".($sort++)."', '$now')"); $have[mb_strtolower($nm)] = 1; }
 			}
 		}
+		// «Жұмысшылар · N» саны — /team/ тізіміндегідей: жалақы тізімі (архивсіз) + оған байланбаған жүйе адамдары
+		public static function team_cnt($cmp) {
+			$cmp = intval($cmp); $n = 0; $lnk = [];
+			foreach (self::tpl_get($cmp) as $t) { $n++; if (!empty($t['user_id'])) $lnk[(int)$t['user_id']] = 1; }
+			$q = db::query("select s.user_id from company_staff s inner join user u on u.id = s.user_id where s.company_id = '$cmp' and s.positions_id != 1 and IFNULL(s.archive, 0) = 0 group by s.user_id");
+			while ($q && $r = mysqli_fetch_row($q)) if (!isset($lnk[(int)$r[0]])) $n++;
+			return $n;
+		}
 		public static function tpl_get($cmp, $with_arh = false) {
 			$out = []; $cmp = intval($cmp);
 			$aw = (!$with_arh && sch::col('company_staff_pay_tpl', 'arh')) ? ' and arh = 0' : '';

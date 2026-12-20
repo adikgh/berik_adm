@@ -276,7 +276,7 @@
 	while ($q && $r = mysqli_fetch_assoc($q)) $payouts[] = $r;
 
 	$dview = function ($d) { return date('d.m', strtotime($d)); };
-	$zp_cnt = $cmp ? count(zpay::tpl_get($cmp)) : 0;
+	$zp_cnt = $cmp ? zpay::team_cnt($cmp) : 0;
 	// «Бүгінді жазу» терезесінің тізімі: күндік жалақылы адамдар, Сменадағы ретпен; мәні — бүгін жазылғаны, жоқ болса ставкасы
 	$td_rows = [];
 	if ($cmp) {
