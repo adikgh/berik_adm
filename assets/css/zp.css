@@ -246,7 +246,7 @@
 .zp_pp .cl_inp{height:40px;width:100%;box-sizing:border-box}
 .zp_pp .cl_btn{height:42px;justify-content:center}
 /* Поп-аптар (2026-12-20): Жалақы берілді, WhatsApp тізімі */
-.zp_md{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
+.zp_md{position:fixed;inset:0;z-index:100500;display:flex;align-items:center;justify-content:center;padding:16px}
 .zp_md[hidden]{display:none}
 .zp_md_bg{position:absolute;inset:0;background:rgba(20,24,22,.45)}
 .zp_md_c{position:relative;width:100%;max-width:400px;max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
@@ -318,3 +318,4 @@
 .zp_g tbody .zp_s1, .zp_g tbody .zp_s2, .zp_g tbody .zp_s3{background:#fbfcfa}
 .zp_g thead th.zp_s1, .zp_g thead th.zp_s2, .zp_g thead th.zp_s3{background:#f1f6f2}
 @media (max-width:900px){.zp_g .zp_s3{left:110px}.zp_g .zp_s1{width:92px;min-width:92px;max-width:92px}}
+.zp_td_e{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 8px;text-align:center}

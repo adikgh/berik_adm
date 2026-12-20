@@ -282,10 +282,14 @@
 	if ($cmp) {
 		$td_got = []; $q = db::query("select name, amount from company_staff_pay where company_id = '$cmp' and fmt = 'd' and d_from = '$today_bd' and name is not null");
 		while ($q && $r = mysqli_fetch_row($q)) $td_got[mb_strtolower($r[0])] = (int)$r[1];
+		// тек бүгін сменада барлар (user 2026-12-20): Сменада белгіленген не бүгін сомасы жазылған
+		$td_sh = []; $q = db::query("select name from company_staff_shift where company_id = '$cmp' and day = '$today_bd'");
+		while ($q && $r = mysqli_fetch_row($q)) $td_sh[mb_strtolower($r[0])] = 1;
 		$g_ord = []; $gi = 0; foreach (zpay::shift_groups() as $gv) { foreach ($gv[2] as $pk) $g_ord[$pk] = $gi; $gi++; }
 		foreach (zpay::tpl_get($cmp) as $w) {
 			if (!isset($pos_pay[$w['pos']]) || (isset($w['zp']) && !(int)$w['zp']) || (@$w['fmt'] ?: 'd') != 'd') continue;
 			$k = mb_strtolower($w['name']);
+			if (!isset($td_sh[$k]) && ($td_got[$k] ?? 0) <= 0) continue;
 			$td_rows[] = ['n' => $w['name'], 'p' => $w['pos'], 'got' => isset($td_got[$k]), 'v' => $td_got[$k] ?? ((int)$w['amount'] > 0 ? (int)$w['amount'] : null), 'r' => (int)$w['amount'], 'o' => [$g_ord[$w['pos']] ?? 10, (int)$w['sort'], (int)$w['id']]];
 		}
 		usort($td_rows, function ($a, $b) { return $a['o'] <=> $b['o']; });
@@ -377,7 +381,7 @@
 				<div class="st_nav_t" data-pick="1" data-mode="<?=$gm?>" data-d="<?=$gd?>" data-today="<?=$today_bd?>" data-url="?t=zp&amp;gm=<?=$gm?>&amp;gd={d}"><?=$title?></div>
 				<? if ($next_d): ?><a class="st_nav_b" href="?<?=$pq($next_d)?>" aria-label="Келесі"><i class="far fa-chevron-right"></i></a><? else: ?><span class="st_nav_b zp_nav_off"><i class="far fa-chevron-right"></i></span><? endif ?>
 			</div>
-			<? if ($td_rows): ?><button type="button" class="zp_tdb zp_md_open<?=($td_n ? ' zp_tdb_ok' : '')?>" data-md="zp_md_today"><i class="fal fa-<?=($td_n ? 'check-circle' : 'pen')?>"></i><span>Бүгінді жазу<em><?=$dview($today_bd)?> · <?=($td_n ? $td_n.'/'.count($td_rows).' жазылды' : count($td_rows).' адам')?></em></span></button><? endif ?>
+			<? if ($cmp): ?><button type="button" class="zp_tdb zp_md_open<?=($td_n ? ' zp_tdb_ok' : '')?>" data-md="zp_md_today"><i class="fal fa-<?=($td_n ? 'check-circle' : 'pen')?>"></i><span>Бүгінді жазу<em><?=$dview($today_bd)?> · <?=(!$td_rows ? 'сменада ешкім жоқ' : ($td_n ? $td_n.'/'.count($td_rows).' жазылды' : count($td_rows).' адам сменада'))?></em></span></button><? endif ?>
 	</div>
 	<div class="cl_box zp_gbox">
 		<div class="cl_box_h zp_sum_h">
@@ -491,13 +495,16 @@
 			<? endif ?>
 		</form>
 	</div>
-	<? if ($td_rows): $wdn = ['Жексенбі', 'Дүйсенбі', 'Сейсенбі', 'Сәрсенбі', 'Бейсенбі', 'Жұма', 'Сенбі'][(int)date('w', strtotime($today_bd))]; ?>
+	<? if ($cmp): $wdn = ['Жексенбі', 'Дүйсенбі', 'Сейсенбі', 'Сәрсенбі', 'Бейсенбі', 'Жұма', 'Сенбі'][(int)date('w', strtotime($today_bd))]; ?>
 	<div class="zp_md" id="zp_md_today" hidden>
 		<div class="zp_md_bg zp_md_x"></div>
 		<form class="zp_md_c zp_md_td" method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
 			<div class="zp_md_h"><b><i class="fal fa-calendar-day"></i> Бүгін · <?=$dview($today_bd)?>, <?=$wdn?></b><span class="zp_md_x" role="button" aria-label="Жабу"><i class="fal fa-times"></i></span></div>
 			<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
 			<input type="hidden" name="pday" value="<?=$today_bd?>">
+			<? if (!$td_rows): ?>
+				<div class="cl_empty zp_td_e">Бүгін сменада ешкім белгіленбеген.<br><a href="/zp/" class="cl_btn cl_btn_light"><i class="fal fa-calendar-check"></i> Сменаны белгілеу</a></div>
+			<? else: ?>
 			<div class="zp_td_l">
 				<? foreach ($td_rows as $i => $x): ?>
 					<label class="zp_td_r<?=($x['got'] ? ' zp_td_got' : '')?>">
@@ -510,7 +517,8 @@
 			</div>
 			<div class="zp_td_f"><span>Барлығы<b class="zp_td_t"><?php $tds = 0; foreach ($td_rows as $x) $tds += (int)$x['v']; echo $sp($tds); ?> ₸</b></span>
 				<button type="submit" name="today" value="1" class="cl_btn cl_btn_green"><i class="fal fa-check"></i> Бүгінді жазу</button></div>
-			<div class="cl_small zp_mut">Бос қалса — жазылмайды, 0 — жұмыс істемеді. Сома ОПиУ-ға бірден түседі.</div>
+			<div class="cl_small zp_mut">Тізімде бүгін сменада барлар. Бос қалса — жазылмайды, 0 — жұмыс істемеді. Сома ОПиУ-ға бірден түседі.</div>
+			<? endif ?>
 		</form>
 	</div>
 	<? endif ?>
