@@ -24,3 +24,64 @@
 /* бекітулі өріс: басқа компаниядағы не жоғары лауазымды адамның аты-жөні */
 .tm_ro .form_txt{background:#f2f4f7;color:#667085;cursor:not-allowed}
 .tm_ro .form_span::after{content:" (өзгертілмейді)";color:#98a2b3;font-weight:400}
+
+/* Бір тізім (2026-12-20): кесте, сүзгі, іздеу, поп-ап бөлімдері */
+.tm_c{gap:14px}
+.tm_top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.tm_top h2{font-size:22px;font-weight:700;margin:0}
+.tm_top_s{font-size:13px;color:#767c78;margin-top:4px}
+.tm_top_s a{color:#0c8f59;font-weight:600;text-decoration:none}
+.tm_bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tm_f{display:flex;flex-wrap:wrap;gap:6px}
+.tm_f_i{height:36px;padding:0 12px;border-radius:18px;border:1px solid #e6e8e4;background:#fff;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:600;user-select:none}
+.tm_f_i b{font-size:12px;color:#767c78;font-weight:600}
+.tm_f_act{background:#1c1f1d;border-color:#1c1f1d;color:#fff}.tm_f_act b{color:#c9cec9}
+.tm_q{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid #e6e8e4;border-radius:10px;background:#fff;min-width:240px}
+.tm_q i{color:#98a29b}.tm_q input{border:0;outline:0;flex:1;font:inherit;background:transparent}
+.tm_box{background:#fff;border:1px solid #e6e8e4;border-radius:14px;overflow-x:auto}
+.tm_tb{width:100%;border-collapse:collapse;font-size:14px}
+.tm_tb th{font-size:12px;font-weight:600;color:#767c78;text-align:left;padding:12px 14px;border-bottom:1px solid #eef0ec;white-space:nowrap}
+.tm_tb td{padding:10px 14px;border-bottom:1px solid #f1f3f0;vertical-align:middle;white-space:nowrap}
+.tm_tb tbody tr:last-child td{border-bottom:0}
+.tm_row{cursor:pointer}.tm_row:hover td{background:#f8faf8}
+.tm_tb .tm_r{text-align:right}.tm_tb .tm_cz{text-align:center;width:44px}.tm_tb .tm_n{width:32px;color:#98a29b;font-size:13px}
+.tm_nm{display:flex;align-items:center;gap:10px}
+.tm_nm .tm_av{width:34px;height:34px;border-radius:10px;font-size:14px}
+.tm_pos{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#3d4440}
+.tm_pos i{color:#0c8f59}
+.tm_acc{color:#0c8f59;font-size:13px;font-weight:600}
+.tm_mut{color:#98a29b}
+.tm_sub{display:block;font-size:11px;color:#98a29b}
+.tm_yes{color:#0EA768;font-size:16px}
+.tm_tb .ctg_b{display:inline-flex}
+.tm_empty_q{display:none;padding:24px;text-align:center;color:#98a29b}
+.tm_note{font-size:13px;color:#767c78;line-height:1.5}
+.tm_arh{background:#fff;border:1px solid #e6e8e4;border-radius:14px;padding:0 14px}
+.tm_arh summary{cursor:pointer;padding:14px 0;font-weight:600}
+.tm_arh_i{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #f1f3f0}
+.tm_arh_i .btn{margin-left:auto;height:36px;padding:0 12px;font-size:13px;gap:6px}
+.tm_2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tm_chip_s{height:40px;padding:0 12px;font-size:13px}
+.tm_sec{border:1px solid #eef0ec;border-radius:14px;padding:14px;margin-top:14px}
+.tm_sec_h{font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.tm_sec_h i{color:#0c8f59}
+.tm_fact_note{font-size:13px;color:#767c78;background:#f8faf8}
+.tm_tg{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:13px;color:#767c78;margin-top:8px}
+.tm_tg b{color:#1c1f1d;font-size:14px}
+.tm_acc_box{margin-top:6px}
+.tm_acc_off{display:none;margin-top:10px;font-size:13px;color:#d9534f}
+.tm_foot{display:flex;gap:10px;align-items:center}
+.tm_foot .tm_save{flex:1}
+.tm_foot .tm_arh_btn{gap:6px;padding:0 16px}
+.zp_sw{position:relative;display:inline-block;width:46px;height:26px;flex:none}
+.zp_sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.zp_sw i{position:absolute;inset:0;border-radius:13px;background:#d6d9d4;transition:.2s}
+.zp_sw i::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.zp_sw input:checked + i{background:#0EA768}
+.zp_sw input:checked + i::after{left:23px}
+@media (max-width:800px){
+	.tm_q{min-width:0;width:100%}
+	.tm_tb th:nth-child(1), .tm_tb td:nth-child(1), .tm_tb th:nth-child(4), .tm_tb td:nth-child(4), .tm_tb th:nth-child(8), .tm_tb td:nth-child(8){display:none}
+	.tm_tb td, .tm_tb th{padding:9px 10px}
+	.tm_2{grid-template-columns:1fr}
+}

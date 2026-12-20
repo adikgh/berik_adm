@@ -15,7 +15,7 @@
 	$cmp = (int)$company;
 	if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 	mysqli_report(MYSQLI_REPORT_OFF);
-	if ($cmp) { rnp_table(); zpay::table(); zpay::tpl_table(); zpay::payout_table(); }
+	if ($cmp) { rnp_table(); zpay::table(); zpay::tpl_table(); zpay::payout_table(); zpay::shift_table(); }
 
 	$roles = ['st_kitchen' => 'Повар', 'st_oper' => 'Оператор', 'st_admin' => 'Админ', 'st_agency' => 'Маркетолог'];
 	$roles_old = ['st_hall' => 'Зал (ескі)', 'st_other' => 'Басқада (ескі)'];
@@ -147,6 +147,50 @@
 	elseif ($saved == 'paid') $msg = 'Берілгені жазылды';
 	elseif ($saved == 'del') $msg = 'Өшірілді';
 
+	// ---------- Маркетинг — автомат (user 2026-12-20): күндік ставкасы бар маркетологқа күн сайын өзі жазылады ----------
+	// бірінші жазбасы болған күннен (жоқ болса бүгіннен) бүгінге дейін, бос күндерге; қолмен жазылғанына тимейді
+	if ($cmp && $_SERVER['REQUEST_METHOD'] == 'GET') {
+		foreach (zpay::tpl_get($cmp) as $w) {
+			if ($w['pos'] != 'marketer' || (@$w['fmt'] ?: 'd') != 'd' || (isset($w['zp']) && !(int)$w['zp']) || (int)$w['amount'] <= 0) continue;
+			$n = mysqli_real_escape_string(db::$connect, $w['name']);
+			$first = (string)@mysqli_fetch_row(db::query("select MIN(d_from) from company_staff_pay where company_id = '$cmp' and name = '$n' and fmt = 'd'"))[0];
+			$from = max($first ?: $today_bd, date('Y-m-d', strtotime("$today_bd -62 day")));
+			$got = []; $q = db::query("select d_from from company_staff_pay where company_id = '$cmp' and name = '$n' and fmt = 'd' and d_from >= '$from'");
+			while ($q && $r = mysqli_fetch_row($q)) $got[$r[0]] = 1;
+			for ($t = strtotime($from); date('Y-m-d', $t) <= $today_bd; $t = strtotime('+1 day', $t))
+				if (!isset($got[date('Y-m-d', $t)])) zpay::put($cmp, $has_b, 0, $w['name'], 'marketer', 'd', date('Y-m-d', $t), date('Y-m-d', $t), (int)$w['amount'], (int)$user_id);
+		}
+	}
+
+	// ---------- Күндік смена: ?sd=YYYY-MM-DD (бүгін) ----------
+	$sd = (preg_match('/^20\d{2}-\d{2}-\d{2}$/', (string)@$_GET['sd']) && strtotime($_GET['sd']) && $_GET['sd'] <= $today_bd) ? $_GET['sd'] : $today_bd;
+	$sd_prev = date('Y-m-d', strtotime("$sd -1 day")); $sd_next = $sd < $today_bd ? date('Y-m-d', strtotime("$sd +1 day")) : '';
+	$sq_m = $q_m ? '&m='.$month : '';
+	$shift = []; // [топ => [[n, p, on, a], ...]]
+	if ($cmp) {
+		$sgr = zpay::shift_groups(); $g_of = []; foreach ($sgr as $gk => $gv) { $shift[$gk] = []; foreach ($gv[2] as $pk) $g_of[$pk] = $gk; }
+		$on = []; $q = db::query("select name from company_staff_shift where company_id = '$cmp' and day = '$sd'");
+		while ($q && $r = mysqli_fetch_row($q)) $on[mb_strtolower($r[0])] = 1;
+		$amt = []; $q = db::query("select name, amount from company_staff_pay where company_id = '$cmp' and fmt = 'd' and d_from = '$sd' and name is not null");
+		while ($q && $r = mysqli_fetch_row($q)) $amt[mb_strtolower($r[0])] = (int)$r[1];
+		$seen = []; $lnk = [];
+		foreach (zpay::tpl_get($cmp) as $w) {
+			if (!empty($w['user_id'])) $lnk[(int)$w['user_id']] = 1;
+			if (!isset($g_of[$w['pos']])) continue;
+			$pay = zpay::pos_rk($w['pos']) !== '';
+			if ($pay && isset($w['zp']) && !(int)$w['zp']) continue;
+			$k = mb_strtolower($w['name']); $seen[$k] = 1;
+			$shift[$g_of[$w['pos']]][] = ['n' => $w['name'], 'p' => $w['pos'], 'on' => isset($on[$k]) || ($amt[$k] ?? 0) > 0, 'a' => $amt[$k] ?? null, 'r' => (int)$w['amount']];
+		}
+		// жүйедегі курьерлер (жалақы тізімінде жоқ болса да)
+		$q = db::query("select u.id, u.name, u.surname from company_staff s inner join user u on u.id = s.user_id where s.company_id = '$cmp' and s.positions_id = 6 and IFNULL(s.archive, 0) = 0 order by u.name");
+		while ($q && $r = mysqli_fetch_assoc($q)) {
+			$nm = zpay::clean_name($r['name'].' '.$r['surname']); $k = mb_strtolower($nm);
+			if ($nm === '' || isset($lnk[(int)$r['id']]) || isset($seen[$k])) continue;
+			$seen[$k] = 1; $shift['courier'][] = ['n' => $nm, 'p' => 'courier', 'on' => isset($on[$k]), 'a' => null, 'r' => 0];
+		}
+	}
+
 	// ---------- Кесте ----------
 	$grid = $cmp ? $build() : [];
 	$ids = []; foreach ($cmp ? zpay::tpl_get($cmp, true) : [] as $w) $ids[mb_strtolower($w['name'])] = (int)$w['id'];
@@ -263,6 +307,32 @@
 	</form>
 	<? endif ?>
 
+	<!-- Күндік смена -->
+	<div class="cl_box zp_shbox">
+		<div class="cl_box_h zp_sum_h">
+			<div>Смена<span class="zp_hsub">Кім жұмыста болды — басып белгілеңіз. Жалақысы ставкасымен өзі жазылады, белгісіз адамға 0. Маркетологқа күн сайын өзі жазылады.</span></div>
+			<div class="zp_nav" data-ajx-nav=".zp_page">
+				<a class="st_nav_b" href="?sd=<?=$sd_prev.$sq_m?>" aria-label="Алдыңғы күн"><i class="far fa-chevron-left"></i></a>
+				<div class="zp_nav_t"><?=$dview($sd)?><?=($sd == $today_bd ? ' · бүгін' : '')?></div>
+				<? if ($sd_next): ?><a class="st_nav_b" href="?sd=<?=$sd_next.$sq_m?>" aria-label="Келесі күн"><i class="far fa-chevron-right"></i></a><? else: ?><span class="st_nav_b zp_nav_off"><i class="far fa-chevron-right"></i></span><? endif ?>
+			</div>
+		</div>
+		<div class="zp_shg">
+			<? foreach (zpay::shift_groups() as $gk => $gv): $slist = $shift[$gk] ?? []; $n_on = 0; foreach ($slist as $x) if ($x['on']) $n_on++; ?>
+				<div class="zp_shc">
+					<div class="zp_shc_h"><i class="fal <?=$gv[1]?>"></i> <?=$gv[0]?><b><?=$n_on?> / <?=count($slist)?></b></div>
+					<? if (!$slist): ?><div class="zp_mut zp_shc_e">Ешкім жоқ · <a href="/team/?add=1">қосу</a></div><? endif ?>
+					<? foreach ($slist as $x): ?>
+						<button type="button" class="zp_shi<?=($x['on'] ? ' zp_shi_on' : '')?>" data-n="<?=htmlspecialchars($x['n'])?>" data-p="<?=$x['p']?>" data-d="<?=$sd?>">
+							<i class="fal fa-<?=($x['on'] ? 'check-square' : 'square')?>"></i><span><?=htmlspecialchars($x['n'])?></span>
+							<em><?=($x['p'] == 'courier' ? 'факт' : ($x['a'] !== null ? ($x['a'] ? $sp($x['a']) : '0') : ($x['r'] ? $sp($x['r']) : '')))?></em>
+						</button>
+					<? endforeach ?>
+				</div>
+			<? endforeach ?>
+		</div>
+	</div>
+
 	<!-- ЗП кестесі -->
 	<div class="cl_box zp_gbox">
 		<div class="cl_box_h zp_sum_h">
@@ -275,7 +345,7 @@
 		</div>
 
 		<? if (!$grid): ?>
-			<div class="cl_empty zp_empty">Кестеде әзірге ешкім жоқ. <a href="/zp/worker.php">Жұмысшы қосыңыз</a> («ЗП беріледі» қосулы болсын) не төмендегі «WhatsApp тізімін қою» арқылы бірден тіркеңіз.</div>
+			<div class="cl_empty zp_empty">Кестеде әзірге ешкім жоқ. <a href="/team/?add=1">Жұмысшы қосыңыз</a> («ЗП беріледі» қосулы болсын) не төмендегі «WhatsApp тізімін қою» арқылы бірден тіркеңіз.</div>
 		<? else: ?>
 		<form class="zp_gform" method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
 			<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
@@ -300,7 +370,7 @@
 					<tbody>
 					<? foreach ($grid as $k => $g): $ed = $g['fmt'] == 'd' && $g['p'] !== ''; ?>
 						<tr data-n="<?=htmlspecialchars($g['n'])?>" data-p="<?=$g['p']?>"<?=(!empty($g['old']) ? ' class="zp_gold"' : '')?>>
-							<td class="zp_gn"><? if (isset($ids[$k])): ?><a href="/zp/worker.php?id=<?=$ids[$k]?>"><?=htmlspecialchars($g['n'])?></a><? else: ?><b><?=htmlspecialchars($g['n'])?></b><? endif ?>
+							<td class="zp_gn"><? if (isset($ids[$k])): ?><a href="/team/?w=<?=$ids[$k]?>"><?=htmlspecialchars($g['n'])?></a><? else: ?><b><?=htmlspecialchars($g['n'])?></b><? endif ?>
 								<span><?=($g['p'] ? zpay::pos_name($g['p']) : 'тізімде жоқ')?><?=($g['fmt'] != 'd' && $g['fmt'] != 'x' ? ' · '.mb_strtolower(zpay::$fmts[$g['fmt']]) : '')?><?=($g['rate'] ? ' · '.$sp($g['rate']) : '')?></span></td>
 							<? foreach ($days as $d): ?>
 								<td class="zp_gc<?=($d == $today_bd ? ' zp_today' : '')?>"><? if ($ed): $v = $g['c'][$d] ?? null; ?><input class="zp_c<?=($v === 0 ? ' zp_c0' : '')?>" inputmode="numeric" data-d="<?=$d?>" data-v="<?=($v === null ? '' : $v)?>" value="<?=($v === null ? '' : $sp($v))?>"<?=(isset($g['s'][$d]) ? ' placeholder="'.$sp($g['s'][$d]).'"' : '')?> aria-label="<?=htmlspecialchars($g['n'])?>, <?=$dview($d)?>"><? elseif (!empty($g['part'][$d])): ?><span class="zp_cp"><?=$sp($g['part'][$d])?></span><? endif ?></td>
@@ -452,6 +522,15 @@
 					bump($('.zp_dt[data-d="' + d + '"]'), dv); bump($('.zp_tacc'), dv); bump($('.zp_tbal'), dv)
 				}
 			}).fail(function () { $i.removeClass('zp_c_wait'); inp.value = old === '' ? '' : fmt(old); say('Байланыс жоқ, қайта көріңіз') })
+		})
+		// Смена: басқанда белгі ауысады, сақталады, кесте жаңарады
+		$(document).on('click', '.zp_shi', function () {
+			var $b = $(this), on = !$b.hasClass('zp_shi_on')
+			$b.toggleClass('zp_shi_on', on).find('i').attr('class', 'fal fa-' + (on ? 'check-square' : 'square'))
+			$.post('/zp/get.php', { csrf: csrf, a: 'shift', n: $b.attr('data-n'), p: $b.attr('data-p'), d: $b.attr('data-d'), on: on ? 1 : 0 }, null, 'json').done(function (r) {
+				if (!r || !r.ok) { $b.toggleClass('zp_shi_on', !on); say(r && r.err ? r.err : 'Сақталмады'); return }
+				if (typeof ajx == 'function') ajx('.zp_page')
+			}).fail(function () { $b.toggleClass('zp_shi_on', !on); say('Байланыс жоқ, қайта көріңіз') })
 		})
 		// Жалақы беру: адамды таңдаса — қалдығы сома болып тұрады
 		$(document).on('change', '#zp_pay_n', function () { var b = $(this).find(':selected').attr('data-bal'); if (Number(b) > 0) $('#zp_pay_a').val(b) })

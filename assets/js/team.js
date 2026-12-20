@@ -1,139 +1,135 @@
-// жұмысшылар беті: қосу, өзгерту, тізімнен шығару
+// Жұмысшылар — бір тізім (2026-12-20): сүзгі, іздеу, қосу/өзгерту поп-апы (жалақы + жүйеге кіру), архив
 $(document).ready(function() {
 
 	function tmChip(box, val) {
 		$(box).find('.tm_chip').removeClass('tm_chip_act');
 		$(box).find('.tm_chip[data-val="' + val + '"]').addClass('tm_chip_act');
 	}
-	function tmOpen(id, d) {
-		d = d || {};
-		$('.tm_title').text(id ? 'Жұмысшыны өзгерту' : 'Жұмысшы қосу');
-		$('.tm_save').attr('data-id', id || '');
-		$('.tm_in_name').val(d.name || '');
-		$('.tm_in_surname').val(d.surname || '');
-		var ph = $('.tm_in_phone');
-		ph.val(d.phone ? ph.masked(d.phone) : '').attr('data-val', '');
-		tmAuto = false; tmLast = '';
-		$('.tm_in_code, .tm_in_pass').val('');
-		$('.tm_hint').text('').removeClass('tm_hint_warn');
-		tmLock(0);
-		tmRo(d.lock == 1, !!id);
-		tmChip('.tm_in_pos', d.pos || 6);
-		tmPin();
-		tmChip('.tm_in_branch', d.branch || 0);
-		$('.tm_block').addClass('pop_bl_act');
-		$('#html').addClass('ovr_h');
-		if (!id) setTimeout(function(){ ph.focus() }, 200);
-	}
-	// PIN кассаға кіретіндерге керек: Менеджер (4) мен Кассир (5)
-	function tmPin() {
+	var W = {}, tmLast = '', tmAuto = false, posTouched = false;
+
+	// лауазымға қарай: ставка/ЗП тек жалақы жазылатындарға; PIN — Менеджер (4) мен Кассир (5)
+	function tmView() {
+		var k = $('.tm_in_k .tm_chip_act'), pay = k.attr('data-pay') == '1';
+		$('.tm_pay_sec').toggle(pay); $('.tm_fact_note').toggle(!pay);
+		var acc = $('.tm_in_acc').prop('checked');
+		$('.tm_acc_box').toggle(!!acc);
+		$('.tm_acc_off').toggle(!acc && !!W.acc);
 		var op = ['4', '5'].indexOf($('.tm_in_pos .tm_chip_act').attr('data-val')) != -1;
 		$('.tm_code_box').toggle(op);
-		if (!op) $('.tm_in_code').val('');
 	}
-	// басқа компанияда жұмыс істесе, мұнда тек сол лауазым таңдалады, құпиясөзі өзгертілмейді
-	// аты-жөні бекітулі: тек көрсетіледі, өзгертілмейді (phone — өзгерту формасында нөмір де)
-	function tmRo(on, phone) {
-		var f = $('.tm_in_name, .tm_in_surname').add(phone ? $('.tm_in_phone') : $());
-		f.prop('readonly', on).closest('.form_im').toggleClass('tm_ro', on);
-		if (!on) $('.tm_in_phone').prop('readonly', false).closest('.form_im').removeClass('tm_ro');
+	// бекітулі аты-жөні (басқа компанияда да жұмыс істейді не Директор)
+	function tmRo(on) {
+		$('.tm_in_name, .tm_in_surname').prop('readonly', on).closest('.form_im').toggleClass('tm_ro', on);
+		$('.tm_in_phone').prop('readonly', on && W.sid).closest('.form_im').toggleClass('tm_ro', !!(on && W.sid));
 		$('.tm_pass_box').toggle(!on);
 	}
-	function tmLock(pos) {
-		$('.tm_in_pos').toggleClass('tm_chips_lock', !!pos);
-		tmRo(!!pos, false);
-		if (pos) { tmChip('.tm_in_pos', pos); tmPin(); }
+	function tmOpen(d) {
+		W = d || {};
+		$('.tm_title').text(W.tid || W.sid ? (W.new ? 'Жалақы мен рөлін толтыру' : 'Жұмысшыны өзгерту') : 'Жұмысшы қосу');
+		$('.tm_in_name').val(W.name || ''); $('.tm_in_surname').val(W.surname || '');
+		tmChip('.tm_in_k', W.k || 'cook');
+		tmChip('.tm_in_fmt', W.fmt || 'd');
+		$('.tm_in_amount').val(W.amount || '');
+		$('.tm_in_zp').prop('checked', W.tid || W.sid ? W.zp == 1 : true);
+		$('.tm_in_acc').prop('checked', W.acc == 1);
+		var ph = $('.tm_in_phone');
+		ph.val(W.phone ? (ph.masked ? ph.masked(W.phone) : W.phone) : '');
+		tmChip('.tm_in_pos', W.dbpos || $('.tm_in_k .tm_chip_act').attr('data-db'));
+		posTouched = !!W.dbpos;
+		tmChip('.tm_in_branch', W.branch || 0);
+		$('.tm_in_code, .tm_in_pass').val('');
+		$('.tm_hint').text('').removeClass('tm_hint_warn');
+		tmLast = ''; tmAuto = false;
+		tmRo(W.lock == 1);
+		$('.tm_arh_btn').toggle(!!(W.tid || W.sid));
+		tmView();
+		$('.tm_block').addClass('pop_bl_act'); $('#html').addClass('ovr_h');
+		if (!W.tid && !W.sid) setTimeout(function(){ $('.tm_in_name').focus() }, 200);
 	}
 	function tmClose() { $('.tm_block').removeClass('pop_bl_act'); $('#html').removeClass('ovr_h'); }
 
-	$('.tm_add_pop').on('click', function(){ tmOpen() });
-	$('.tm_back').on('click', tmClose);
-	$('html').on('click', '.tm_chip', function(){ tmChip($(this).parent(), $(this).attr('data-val')); tmPin() });
-	$('html').on('click', '.tm_edit', function(){
-		var b = $(this);
-		tmOpen(b.closest('.tm_i').attr('data-id'), { name: b.attr('data-name'), surname: b.attr('data-surname'), phone: b.attr('data-phone'), pos: b.attr('data-pos'), branch: b.attr('data-branch'), lock: b.attr('data-lock') });
+	$('html').on('click', '.tm_add_pop', function(){ tmOpen() });
+	$('html').on('click', '.tm_back', tmClose);
+	$('html').on('click', '.tm_row', function(e){ if ($(e.target).closest('a').length) return; var d = $(this).attr('data-w'); if (d && $('.tm_block').length) tmOpen(JSON.parse(d)) });
+	$('html').on('click', '.tm_in_k .tm_chip', function(){
+		tmChip('.tm_in_k', $(this).attr('data-val'));
+		if (!posTouched) tmChip('.tm_in_pos', $(this).attr('data-db')); // жүйедегі рөлі лауазымнан, қолмен таңдалмаса
+		if (!W.tid && !W.sid) $('.tm_in_zp').prop('checked', $(this).attr('data-pay') == '1');
+		tmView();
 	});
+	$('html').on('click', '.tm_in_fmt .tm_chip, .tm_in_branch .tm_chip', function(){ tmChip($(this).parent(), $(this).attr('data-val')) });
+	$('html').on('click', '.tm_in_pos .tm_chip', function(){ if ($(this).parent().hasClass('tm_chips_lock')) return; tmChip('.tm_in_pos', $(this).attr('data-val')); posTouched = true; tmView() });
+	$('html').on('change', '.tm_in_acc', tmView);
 
-	// жаңа жұмысшы: нөмір базада бар болса, сол адамды көрсетеміз (екінші рет жасалмайды)
-	var tmLast = '', tmAuto = false;
-	// базадан толтырылған аты-жөні нөмір өзгерсе тазаланады
-	function tmClearAuto() {
-		if (!tmAuto) return;
-		$('.tm_in_name, .tm_in_surname').val('');
-		tmAuto = false;
+	// сүзгі мен іздеу
+	function tmFilter() {
+		var k = $('.tm_f_act').attr('data-k') || '', q = ($('.tm_q_in').val() || '').toLowerCase().trim(), n = 0;
+		$('.tm_row').each(function(){ var ok = (!k || $(this).attr('data-k') == k) && (!q || $(this).attr('data-q').indexOf(q) != -1); $(this).toggle(ok); if (ok) n++ });
+		$('.tm_empty_q').toggle(!n);
 	}
-	$('.tm_in_phone').on('input change', function(){
-		if ($('.tm_save').attr('data-id')) return;
-		// маска толық болғанда ғана (8 + 10 сан) іздейміз
+	$('html').on('click', '.tm_f_i', function(){ $('.tm_f_i').removeClass('tm_f_act'); $(this).addClass('tm_f_act'); tmFilter() });
+	$('html').on('input', '.tm_q_in', tmFilter);
+	$(document).on('ajx:done', tmFilter);
+
+	// жаңа адам: телефон базада бар болса, сол адам қосылады (екінші рет жасалмайды)
+	$('html').on('input change', '.tm_in_phone', function(){
+		if (W.sid) return;
 		var dg = $(this).val().replace(/\D/g, ''), ph = dg.length >= 11 ? dg.slice(-10) : '', hint = $('.tm_hint');
-		if (ph.length < 10) { if (tmLast) { tmClearAuto(); tmLock(0); } tmLast = ''; hint.text('').removeClass('tm_hint_warn'); return; }
+		if (ph.length < 10) { tmLast = ''; hint.text('').removeClass('tm_hint_warn'); $('.tm_in_pos').removeClass('tm_chips_lock'); return; }
 		if (ph == tmLast) return;
 		tmLast = ph;
 		$.post('/team/get.php?find', { phone: ph }, function(d){
 			if (ph != tmLast) return;
-			hint.text('').removeClass('tm_hint_warn');
-			tmClearAuto();
-			tmLock(0);
-			if (!d || !d.name) { $('.tm_in_name').focus(); return; }
-			var who = (d.name + ' ' + d.surname).trim();
-			if (d.staff == 'here') {
-				var pos = $('.tm_in_pos .tm_chip[data-val="' + d.pos + '"]').text().trim();
-				hint.addClass('tm_hint_warn').text(who + ' тізімде бар' + (pos ? ' (' + pos + ')' : '') + '. Лауазымын ауыстыру үшін тізімнен сол адамды өзгертіңіз.');
-			} else if (d.staff == 'lead') {
-				var lp = $('.tm_in_pos .tm_chip[data-val="' + d.pos + '"]').text().trim();
-				hint.text(who + ' басқа компанияда ' + lp + '. Мұнда да тек ' + lp + ' болып қосылады. Басқа лауазым керек болса, алдымен ол компания бұл кісіні өз тізімінен шығаруы керек.');
-				$('.tm_in_name').val(d.name);
-				$('.tm_in_surname').val(d.surname);
-				tmAuto = true;
-				tmLock(d.pos);
-			} else if (d.staff == 'other') {
-				hint.addClass('tm_hint_warn').text('Бұл нөмір басқа компанияда жұмысшы болып тіркелген.');
-			} else {
-				hint.text('Базада бар адам: ' + who + '. Жаңасы жасалмайды, осы адам қосылады.');
-				if (!$('.tm_in_name').val() && !$('.tm_in_surname').val()) {
-					$('.tm_in_name').val(d.name);
-					$('.tm_in_surname').val(d.surname);
-					tmAuto = true;
-				}
-			}
+			hint.text('').removeClass('tm_hint_warn'); $('.tm_in_pos').removeClass('tm_chips_lock');
+			if (!d || !d.name) return;
+			var who = (d.name + ' ' + d.surname).trim(), pn = function (p) { return $('.tm_in_pos .tm_chip[data-val="' + p + '"]').text().trim() };
+			if (d.staff == 'here') hint.text(who + ' бұрын осы компанияда болған' + (d.pos ? ' (' + pn(d.pos) + ')' : '') + '. Сақтасаңыз, қайта қосылады.');
+			else if (d.staff == 'lead') {
+				hint.text(who + ' басқа компанияда ' + pn(d.pos) + '. Мұнда да тек ' + pn(d.pos) + ' болып кіреді.');
+				tmChip('.tm_in_pos', d.pos); posTouched = true; $('.tm_in_pos').addClass('tm_chips_lock'); tmView();
+			} else if (d.staff == 'other') hint.addClass('tm_hint_warn').text('Бұл нөмір басқа компанияда жұмысшы болып тіркелген.');
+			else hint.text('Базада бар адам: ' + who + '. Жаңасы жасалмайды, осы адам қосылады.');
+			if (d.staff != 'other' && !$('.tm_in_name').val()) { $('.tm_in_name').val(d.name); $('.tm_in_surname').val(d.surname) }
 		}, 'json');
 	});
 
-	// қолмен өзгертсе, енді автоматты деп санамаймыз
-	$('.tm_in_name, .tm_in_surname').on('input', function(){ if (!this.readOnly) tmAuto = false });
+	var errs = { name: 'Атын жазыңыз', phone: 'Телефонды дұрыс жазыңыз', pos: 'Лауазымын таңдаңыз', code: 'PIN 4 сан болуы керек', dup: 'Бұл аты тізімде бар',
+		phone_busy: 'Бұл нөмір басқа адамда тұр', already: 'Бұл адам тізімде бар', other_company: 'Бұл нөмір басқа компанияда тіркелген', self: 'Өзіңізді жүйеден шығара алмайсыз',
+		pos_lock: 'Бұл адамның рөлі басқа компаниядағыдай болуы керек' };
 
-	var errs = { name: 'Атын жазыңыз', phone: 'Телефонды дұрыс жазыңыз', pos: 'Лауазымын таңдаңыз', code: 'PIN 4 сан болуы керек',
-		phone_busy: 'Бұл нөмір басқа адамда тұр', already: 'Бұл адам тізімде бар', other_company: 'Бұл нөмір басқа компанияда тіркелген',
-		pos_lock: 'Бұл адамның лауазымы басқа компаниядағыдай болуы керек. Өзгерту үшін алдымен ол компания оны шығарсын' };
-
-	$('.tm_save').on('click', function(){
-		var btn = $(this);
+	$('html').on('click', '.tm_save', function(){
 		$.ajax({
-			url: '/team/get.php?save', type: 'POST', dataType: 'html',
+			url: '/team/get.php?wsave', type: 'POST', dataType: 'html',
 			data: {
-				id: btn.attr('data-id'), name: $('.tm_in_name').val(), surname: $('.tm_in_surname').val(), phone: $('.tm_in_phone').val(),
-				pos: $('.tm_in_pos .tm_chip_act').attr('data-val'), branch: $('.tm_in_branch .tm_chip_act').attr('data-val') || 0,
-				code: $('.tm_in_code').val(), pass: $('.tm_in_pass').val(),
+				tid: W.tid || 0, sid: W.sid || 0, name: $('.tm_in_name').val(), surname: $('.tm_in_surname').val(),
+				k: $('.tm_in_k .tm_chip_act').attr('data-val'), fmt: $('.tm_in_fmt .tm_chip_act').attr('data-val') || 'd',
+				amount: $('.tm_in_amount').val(), zp: $('.tm_in_zp').prop('checked') ? 1 : 0,
+				acc: $('.tm_in_acc').prop('checked') ? 1 : 0, phone: $('.tm_in_phone').val(), dbpos: $('.tm_in_pos .tm_chip_act').attr('data-val') || 0,
+				branch: $('.tm_in_branch .tm_chip_act').attr('data-val') || 0, code: $('.tm_in_code').val(), pass: $('.tm_in_pass').val(),
 			},
 			beforeSend: function(){ mess('Сақталуда..') },
-			success: function(data){
-				if (data == 'yes') { mess('Сақталды'); tmClose(); ajx('.tm_c') }
-				else { mess(errs[data] || 'Қате'); console.log(data) }
+			success: function(r){
+				if (r == 'yes') { mess('Сақталды', 'ok'); tmClose(); ajx('.tm_c') }
+				else { mess(errs[r] || 'Қате'); console.log(r) }
 			},
 		});
 	});
 
-	$('html').on('click', '.tm_del', function(){
-		var row = $(this).closest('.tm_i');
-		ask('Жұмысшыны тізімнен шығарайық па?<br>Оның аккаунты өшпейді, кейін қайта қосуға болады.', function(){ $.ajax({
-			url: '/team/get.php?remove', type: 'POST', dataType: 'html',
-			data: { id: row.attr('data-id') },
-			success: function(data){
-				if (data == 'yes') { mess('Тізімнен шығарылды', 'ok'); ajx('.tm_c') }
-				else if (data == 'self') mess('Өзіңізді шығара алмайсыз')
-				else { mess('Қате'); console.log(data) }
-			},
-		}) }, { ok: 'Шығару', danger: true });
+	// архив: адам өшірілмейді (жалақы тарихы мен аккаунты қалады), қайтаруға болады
+	$('html').on('click', '.tm_arh_btn', function(){
+		ask('Жұмысшыны архивке жібереміз бе?<br>Өшірілмейді: жалақы тарихы сақталады, жүйеге кіруі тоқтайды. Кейін «Архив»-тен қайтаруға болады.', function(){ $.ajax({
+			url: '/team/get.php?warh', type: 'POST', dataType: 'html', data: { tid: W.tid || 0, sid: W.sid || 0 },
+			success: function(r){ if (r == 'yes') { mess('Архивке жіберілді', 'ok'); tmClose(); ajx('.tm_c') } else mess(errs[r] || 'Қате') },
+		}) }, { ok: 'Архивке', danger: true });
+	});
+	$('html').on('click', '.tm_back_arh', function(){
+		$.post('/team/get.php?warh', { tid: $(this).closest('.tm_arh_i').attr('data-tid'), back: 1 }, function(r){
+			if (r == 'yes') { mess('Тізімге қайтарылды', 'ok'); ajx('.tm_c') } else mess('Қате')
+		}, 'html');
 	});
 
+	// ЗП бетінен ?w=id — сол жұмысшының терезесі бірден ашылады
+	var m = location.search.match(/[?&]w=(\d+)/);
+	if (m) $('.tm_row').each(function(){ var d = JSON.parse($(this).attr('data-w')); if (d.tid == m[1]) tmOpen(d) });
+	if (/[?&]add=1/.test(location.search)) tmOpen();
 });
