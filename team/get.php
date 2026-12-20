@@ -131,7 +131,7 @@
 	// Бір тізім (2026-12-20): жұмысшы = жалақы тізіміндегі жол (company_staff_pay_tpl), қаласа жүйеге кіреді (company_staff).
 	// wsave — поп-ап: аты, лауазымы, ставкасы, ЗП учет; басшылыққа — жүйеге кіру (телефон, рөл, точка, PIN, құпиясөз).
 	if (isset($_GET['wsave']) || isset($_GET['warh'])) {
-		include_once __DIR__."/../zp/lib.php";
+		include_once __DIR__."/lib.php";
 		mysqli_report(MYSQLI_REPORT_OFF);
 		zpay::table(); zpay::tpl_table(); zpay::payout_table();
 		$cmp = (int)$company; $now = date('Y-m-d H:i:s');

@@ -1,5 +1,5 @@
 <? include "../config/core.php";
-	include "../zp/lib.php";
+	include_once "lib.php";
 
 	// Жұмысшылар — бір толық тізім (2026-12-20, user: «Команда» мен «Жұмысшылар» біріктіріп, поп-ап арқылы өзгерту).
 	// Әр жол — жұмысшы: аты, лауазымы, ставкасы, «ЗП беріледі» (company_staff_pay_tpl). Жүйеге кіретін болса — телефоны, рөлі,
@@ -88,12 +88,12 @@
 		<div class="tm_c">
 			<? if (!$cmp): ?>
 				<div class="ds_nr"><i class="fal fa-users"></i><p>Алдымен жоғарыдан компанияны таңдаңыз</p></div>
-			<? else: $zp_tab = 'team'; $zp_cnt = count($rows); include "../zp/tabs.php"; ?>
+			<? else: $zp_tab = 'team'; $zp_cnt = count($rows); include "tabs.php"; ?>
 
 			<div class="tm_top">
 				<div class="tm_top_t">
 					<h2>Жұмысшылар · <?=count($rows)?></h2>
-					<div class="tm_top_s"><?=$n_zp?> адамға ЗП беріледі · бір күнге <?=$sp($day_sum)?> · <a href="/zp/">ЗП жазу <i class="fal fa-arrow-right"></i></a></div>
+					<div class="tm_top_s"><?=$n_zp?> адамға ЗП беріледі · бір күнге <?=$sp($day_sum)?> · <a href="/team/zp.php?t=zp">ЗП жазу <i class="fal fa-arrow-right"></i></a></div>
 				</div>
 				<? if ($can_zp): ?><div class="btn btn_cl tm_add_pop"><i class="fal fa-user-plus"></i><span>Жұмысшы қосу</span></div><? endif ?>
 			</div>
