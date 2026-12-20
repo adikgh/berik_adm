@@ -141,7 +141,7 @@
 									if (!class_exists('wb')) @include_once $_SERVER['DOCUMENT_ROOT'].'/waybill/lib.php';
 									$wbm = class_exists('wb') ? wb::menu_counts(@$company, @$branch) : ['dish' => 0, 'neg' => 0];
 									$wbm_b = function ($n, $t) { return $n ? '<b class="mp_cnt" title="'.$t.'" style="min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;line-height:1">'.$n.'</b>' : ''; }; ?>
-								<div class="mp_dd <?=($menu_name=='products'?'mp_dd_act':'')?>">
+								<div class="mp_dd <?=(in_array(@$menu_name, ['products', 'qr', 'promo'])?'mp_dd_act':'')?>">
 									<a class="mp_dd_t" href="javascript:;" tabindex="0"><i class="fal fa-utensils"></i><span><?=t::w('Dishes', 'Тағамдар')?></span><?=$wbm_b($wbm['dish'], 'Граммовкасы жоқ сатылған тағам')?><i class="far fa-angle-down mp_dd_ar"></i></a>
 									<div class="mp_dd_c">
 										<a class="mp_dd_i <?=($menu_name=='products' && ($pm=='main' || $pm=='item')?'mp_dd_i_act':'')?>" href="/products/"><i class="fal fa-list-ul"></i><span><?=t::w('Menu: sets and items', 'Мәзір')?></span></a>
@@ -151,9 +151,14 @@
 										<? /* ескі Себес (/products/cost/) мәзірден алынды, архивте: /products/cost/?old=1 */ ?>
 										<a class="mp_dd_i <?=($menu_name=='products' && ($pm=='cost2' || $pm=='cost')?'mp_dd_i_act':'')?>" href="/products/cost2/"><i class="fal fa-calculator"></i><span><?=t::w('Cost sheet', 'Себес')?></span><?=$wbm_b($wbm['dish'], 'Граммовкасы жоқ сатылған тағам')?></a>
 										<a class="mp_dd_i <?=($menu_name=='products' && $pm=='stop'?'mp_dd_i_act':'')?>" href="/products/stop/"><i class="fal fa-ban"></i><span><?=t::w('Stop list', 'Стоп-лист')?></span></a>
+										<? // QR меню мен Акциялар аккаунт мәзірінен осында көшті (user 2026-12-20) ?>
+										<? if (!function_exists('bt_has') || bt_has('qr')): ?>
+										<a class="mp_dd_i <?=($menu_name=='qr'?'mp_dd_i_act':'')?>" href="/qr/"><i class="fal fa-qrcode"></i><span><?=t::w('QR menu', 'QR меню')?></span></a>
+										<? endif ?>
+										<a class="mp_dd_i <?=($menu_name=='promo'?'mp_dd_i_act':'')?>" href="/promo/"><i class="fal fa-tags"></i><span><?=t::w('Promotions', 'Акциялар')?></span></a>
 									</div>
 									<!-- телефондағы төменгі мәзір үшін -->
-									<a class="mp_topi mp_dd_m <?=($menu_name=='products'?'mp_topi_act':'')?>" href="/products/"><i class="fal fa-utensils"></i><span><?=t::w('Dishes', 'Тағамдар')?></span></a>
+									<a class="mp_topi mp_dd_m <?=(in_array(@$menu_name, ['products', 'qr', 'promo'])?'mp_topi_act':'')?>" href="/products/"><i class="fal fa-utensils"></i><span><?=t::w('Dishes', 'Тағамдар')?></span></a>
 								</div>
 								<!-- Закуп: накладнойлар бөлімі (тек осы жерде) -->
 								<a class="mp_topi <?=($menu_name=='waybill'?'mp_topi_act':'')?>" href="/waybill/"><i class="fal fa-shopping-basket"></i><span><?=t::w('Purchases', 'Закуп')?></span><?=$wbm_b($wbm['neg'], 'Минустағы шикізат')?></a>
@@ -225,19 +230,9 @@
 										<div class="menu_cih"><?=t::w('Delivery zones', 'Жеткізу аймақтары')?></div>
 									</a>
 									<? endif ?>
-									<? if (!function_exists('bt_has') || bt_has('qr')): ?>
-									<a class="menu_ci" href="/qr/">
-										<div class="menu_cin"><i class="fal fa-qrcode"></i></div>
-										<div class="menu_cih"><?=t::w('QR menu', 'QR меню')?></div>
-									</a>
-									<? endif ?>
 									<a class="menu_ci" href="/receipt/">
 										<div class="menu_cin"><i class="fal fa-print"></i></div>
 										<div class="menu_cih"><?=t::w('Receipt', 'Чек')?></div>
-									</a>
-									<a class="menu_ci" href="/promo/">
-										<div class="menu_cin"><i class="fal fa-tags"></i></div>
-										<div class="menu_cih"><?=t::w('Promotions', 'Акциялар')?></div>
 									</a>
 									<a class="menu_ci" href="/pay/">
 										<div class="menu_cin"><i class="fal fa-wallet"></i></div>
