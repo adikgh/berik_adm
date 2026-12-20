@@ -79,7 +79,7 @@
 	$menu_name = 'team';
 	$page_name = 'Жұмысшылар';
 	$page_key = 'Staff';
-	$css = ['team'];
+	$css = ['opiu', 'zp', 'team'];
 	$js = ['team'];
 ?>
 <? include "../block/header.php"; ?>
@@ -88,7 +88,7 @@
 		<div class="tm_c">
 			<? if (!$cmp): ?>
 				<div class="ds_nr"><i class="fal fa-users"></i><p>Алдымен жоғарыдан компанияны таңдаңыз</p></div>
-			<? else: ?>
+			<? else: $zp_tab = 'team'; $zp_cnt = count($rows); include "../zp/tabs.php"; ?>
 
 			<div class="tm_top">
 				<div class="tm_top_t">
