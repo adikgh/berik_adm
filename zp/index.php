@@ -35,7 +35,7 @@
 	$q_m = $month == substr($today_bd, 0, 7) ? '' : '?m='.$month;
 
 	// ---------- Сақтау ----------
-	$msg = '';
+	$msg = ''; $bulk = null;
 	if ($cmp && $_SERVER['REQUEST_METHOD'] == 'POST') {
 		if (!hash_equals($_SESSION['csrf'], (string)@$_POST['csrf'])) $msg = 'Бетті жаңартып, қайта көріңіз';
 		else {
@@ -56,6 +56,34 @@
 					db::query("update company_staff_pay set amount = '$amt', upd_by = '$uid', upd_dt = '$now' where id = '$id'");
 					header('location: '.$back.'saved=1'); exit;
 				}
+			} elseif (isset($_POST['parse'])) {
+				// «Тізіммен жазу» 1-қадам: мәтінді түсініп, алдын ала көрсету (әр адамға рөл таңдалады)
+				$bulk = ['day' => (string)@$_POST['day'], 'fmt' => isset(zpay::$fmts[(string)@$_POST['fmt']]) ? (string)$_POST['fmt'] : 'd',
+					'branch_id' => (int)@$_POST['branch_id'], 'txt' => (string)@$_POST['txt'], 'rows' => zpay::parse((string)@$_POST['txt'])];
+				if (!$bulk['rows']) $msg = 'Тізімнен «Аты сома» жолын таба алмадым. Мысалы: Қасым 16000';
+			} elseif (isset($_POST['bulk'])) {
+				// «Тізіммен жазу» 2-қадам: әр жол бөлек жазба; рөлі бос жол (мысалы курьер) өткізіледі
+				$d = (string)@$_POST['day'];
+				$fmt = isset(zpay::$fmts[(string)@$_POST['fmt']]) ? (string)$_POST['fmt'] : 'd';
+				$b = (int)@$_POST['branch_id']; if (!isset($branches[$b]) || !$has_b) $b = 0;
+				if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d)) $msg = 'Күнді таңдаңыз';
+				elseif ($d > $today_bd) $msg = 'Болашақ күнді таңдауға болмайды';
+				else {
+					[$from, $to] = zpay::range($fmt, $d);
+					$n_ok = 0;
+					foreach ((array)@$_POST['rows'] as $r) {
+						$nm = zpay::clean_name(@$r['n']); $k = (string)@$r['k'];
+						$a = (int)round((float)str_replace([' ', ','], ['', '.'], (string)@$r['a']));
+						if (!isset($roles[$k]) || $a <= 0) continue;
+						$nme = mysqli_real_escape_string(db::$connect, $nm);
+						db::query("insert into company_staff_pay (company_id, branch_id, row_key, name, fmt, d_from, d_to, amount, upd_by, upd_dt, ins_dt)
+							values ('$cmp', '$b', '$k', ".($nm === '' ? 'NULL' : "'$nme'").", '$fmt', '$from', '$to', '$a', '$uid', '$now', '$now')");
+						zpay::apply($cmp, $has_b, $b, $k, $from, $to, $a, 1, $uid);
+						$n_ok++;
+					}
+					$dm = substr($from, 0, 7);
+					header('location: /zp/'.($dm == substr($today_bd, 0, 7) ? '?' : '?m='.$dm.'&').'saved=bulk'.$n_ok); exit;
+				}
 			} elseif (isset($_POST['add'])) {
 				$d = (string)@$_POST['day']; $k = (string)@$_POST['k'];
 				$fmt = isset(zpay::$fmts[(string)@$_POST['fmt']]) ? (string)$_POST['fmt'] : 'd';
@@ -67,8 +95,9 @@
 				else {
 					// Апталық — таңдалған күннің аптасы (Дс–Жс), Айлық — айы; сома сол күндерге бөлініп ОПиУ-ға түседі
 					[$from, $to] = zpay::range($fmt, $d);
-					db::query("insert into company_staff_pay (company_id, branch_id, row_key, fmt, d_from, d_to, amount, upd_by, upd_dt, ins_dt)
-						values ('$cmp', '".($has_b ? $b : 0)."', '$k', '$fmt', '$from', '$to', '$amt', '$uid', '$now', '$now')");
+					$nm = zpay::clean_name(@$_POST['name']); $nme = mysqli_real_escape_string(db::$connect, $nm);
+					db::query("insert into company_staff_pay (company_id, branch_id, row_key, name, fmt, d_from, d_to, amount, upd_by, upd_dt, ins_dt)
+						values ('$cmp', '".($has_b ? $b : 0)."', '$k', ".($nm === '' ? 'NULL' : "'$nme'").", '$fmt', '$from', '$to', '$amt', '$uid', '$now', '$now')");
 					zpay::apply($cmp, $has_b, $has_b ? $b : 0, $k, $from, $to, $amt, 1, $uid);
 					$dm = substr($from, 0, 7);
 					header('location: /zp/'.($dm == substr($today_bd, 0, 7) ? '?' : '?m='.$dm.'&').'saved=new'); exit;
@@ -79,6 +108,7 @@
 	$saved = (string)@$_GET['saved'];
 	if ($saved == 'new') $msg = 'Жалақы жазылды. ОПиУ-да да көрінеді.';
 	elseif ($saved == 'del') $msg = 'Жазба өшірілді';
+	elseif (strpos($saved, 'bulk') === 0) $msg = (int)substr($saved, 4).' адамның жалақысы жазылды. ОПиУ-да да көрінеді.';
 	elseif ($saved) $msg = 'Сақталды';
 
 	// ---------- Айдың сомалары (company_pnl: осы бет + ОПиУ-да тікелей жазылғандар) және жазбалар (осы айға тиетін) ----------
@@ -93,6 +123,16 @@
 			order by p.d_to desc, p.id desc");
 		while ($q && $r = mysqli_fetch_assoc($q)) $list[] = $r;
 	}
+	// Адамдар бойынша: жазбаның осы айға тиетін бөлігі (апталық/айлық бөлінген күндері бойынша)
+	$by_person = [];
+	foreach ($list as $r) {
+		$nm = (string)@$r['name']; if ($nm === '') $nm = '— '.($all_roles[$r['row_key']] ?? '');
+		$part = 0; foreach (zpay::split($r['d_from'], $r['d_to'], $r['amount']) as $d => $v) if ($d >= $m_start && $d < $m_end) $part += $v;
+		if (!isset($by_person[$nm])) $by_person[$nm] = ['k' => $r['row_key'], 'n' => 0, 'sum' => 0];
+		$by_person[$nm]['n']++; $by_person[$nm]['sum'] += $part;
+	}
+	uasort($by_person, function ($a, $b) { return $b['sum'] - $a['sum']; });
+	$people = $cmp ? zpay::people($cmp) : [];
 
 	// ---------- Курьер (факт): ОПиУ-дағы есеппен бірдей ----------
 	$couriers = []; $cour_sum = 0;
@@ -162,7 +202,8 @@
 		<div class="pm_row zp_row<?=($branches ? ' zp_row_b' : '')?>">
 			<div class="zp_fmt"><span>Төлем түрі</span><div class="zp_seg"><? foreach (zpay::$fmts as $f => $fn): ?><label><input type="radio" name="fmt" value="<?=$f?>"<?=($f == 'd' ? ' checked' : '')?>><i><?=$fn?></i></label><? endforeach ?></div></div>
 			<label><span class="zp_dl" data-d="Күні" data-w="Аптаның кез келген күні" data-m="Айдың кез келген күні">Күні</span><input type="date" name="day" class="cl_inp" value="<?=$today_bd?>" max="<?=$today_bd?>" required></label>
-			<label><span>Қызметкер</span><select name="k" class="cl_inp" required><? foreach ($roles as $k => $n): ?><option value="<?=$k?>"><?=$n?></option><? endforeach ?></select></label>
+			<label><span>Аты (міндетті емес)</span><input type="text" name="name" class="cl_inp" maxlength="80" list="zp_people" placeholder="Қасым"></label>
+			<label><span>Рөлі</span><select name="k" class="cl_inp" required><? foreach ($roles as $k => $n): ?><option value="<?=$k?>"><?=$n?></option><? endforeach ?></select></label>
 			<label><span>Сома</span><div class="lc_inp_w"><input type="number" name="amount" class="cl_inp" min="1" step="1" placeholder="15000" required><span>₸</span></div></label>
 			<? if ($branches): ?>
 				<label><span>Точка</span><select name="branch_id" class="cl_inp"><option value="0">Ортақ (бүкіл компания)</option><? foreach ($branches as $bid => $bn): ?><option value="<?=$bid?>"><?=htmlspecialchars($bn)?></option><? endforeach ?></select></label>
@@ -170,6 +211,52 @@
 			<button type="submit" name="add" value="1" class="cl_btn cl_btn_green"><i class="fal fa-plus"></i> Қосу</button>
 		</div>
 		<div class="cl_small"><b>Күндік</b> — бір күнге. <b>Апталық</b> — таңдалған күннің аптасына (Дс–Жс), сома 7 күнге тең бөлінеді. <b>Айлық</b> — сол айға, сома айдың күндеріне бөлінеді. ОПиУ ▸ «Қызметкерлердің жалақысы» жолдарында сол күндерде көрінеді. Курьер жалақысы мұнда жазылмайды, ол фактімен өзі есептеледі.</div>
+	</form>
+
+	<datalist id="zp_people"><? foreach ($people as $pn => $pk): ?><option value="<?=htmlspecialchars($pn)?>"><? endforeach ?></datalist>
+
+	<form class="cl_box zp_bulk" method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
+		<div class="cl_box_h"><div><i class="fal fa-list-ul"></i> Тізіммен жазу</div></div>
+		<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
+		<? if (!$bulk || !$bulk['rows']): ?>
+			<div class="pm_row zp_row<?=($branches ? ' zp_row_b' : '')?>">
+				<div class="zp_fmt"><span>Төлем түрі</span><div class="zp_seg"><? foreach (zpay::$fmts as $f => $fn): ?><label><input type="radio" name="fmt" value="<?=$f?>"<?=($f == ($bulk['fmt'] ?? 'd') ? ' checked' : '')?>><i><?=$fn?></i></label><? endforeach ?></div></div>
+				<label><span class="zp_dl" data-d="Күні" data-w="Аптаның кез келген күні" data-m="Айдың кез келген күні">Күні</span><input type="date" name="day" class="cl_inp" value="<?=htmlspecialchars($bulk['day'] ?? $today_bd)?>" max="<?=$today_bd?>" required></label>
+				<? if ($branches): ?>
+					<label><span>Точка</span><select name="branch_id" class="cl_inp"><option value="0">Ортақ (бүкіл компания)</option><? foreach ($branches as $bid => $bn): ?><option value="<?=$bid?>"><?=htmlspecialchars($bn)?></option><? endforeach ?></select></label>
+				<? endif ?>
+			</div>
+			<textarea name="txt" class="cl_inp zp_txt" rows="7" placeholder="Әр жолға бір адам, мысалы:&#10;Қасым 16000&#10;Нұрәділ 2790 + 500 = 3290&#10;Маркетинг = 9900" required><?=htmlspecialchars($bulk['txt'] ?? '')?></textarea>
+			<div class="zp_bulk_f">
+				<span class="cl_small">WhatsApp-тағы тізімді сол күйінде қоя беріңіз. «Барлығы» жолы есепке алынбайды.</span>
+				<button type="submit" name="parse" value="1" class="cl_btn cl_btn_green"><i class="fal fa-search"></i> Тексеру</button>
+			</div>
+		<? else: $tot = 0; ?>
+			<input type="hidden" name="day" value="<?=htmlspecialchars($bulk['day'])?>">
+			<input type="hidden" name="fmt" value="<?=$bulk['fmt']?>">
+			<input type="hidden" name="branch_id" value="<?=(int)$bulk['branch_id']?>">
+			<div class="zp_pv_h"><?=zpay::$fmts[$bulk['fmt']]?> · <?=zpay::period(['fmt' => $bulk['fmt'], 'd_from' => zpay::range($bulk['fmt'], $bulk['day'])[0], 'd_to' => zpay::range($bulk['fmt'], $bulk['day'])[1]])?><? if ($branches && isset($branches[(int)$bulk['branch_id']])): ?> · <?=htmlspecialchars($branches[(int)$bulk['branch_id']])?><? endif ?></div>
+			<table class="zp_tb zp_pv">
+				<tr class="zp_th"><td>Аты</td><td>Рөлі</td><td class="zp_num">Сома</td></tr>
+				<? foreach ($bulk['rows'] as $i => [$nm, $a]): $tot += $a; $pk = $people[$nm] ?? zpay::guess_role($nm); ?>
+					<tr>
+						<td><input type="text" name="rows[<?=$i?>][n]" class="cl_inp" maxlength="80" value="<?=htmlspecialchars($nm)?>"></td>
+						<td><select name="rows[<?=$i?>][k]" class="cl_inp zp_pk<?=($pk ? '' : ' zp_pk_no')?>">
+							<option value="">— таңдаңыз —</option>
+							<? foreach ($roles as $k => $n): ?><option value="<?=$k?>"<?=($pk == $k ? ' selected' : '')?>><?=$n?></option><? endforeach ?>
+							<option value="skip">Жазбау (мысалы курьер, ол фактімен)</option>
+						</select></td>
+						<td class="zp_num"><div class="lc_inp_w zp_a"><input type="number" name="rows[<?=$i?>][a]" class="cl_inp" min="0" step="1" value="<?=(int)$a?>"><span>₸</span></div></td>
+					</tr>
+				<? endforeach ?>
+				<tr class="zp_tot"><td>Барлығы</td><td><?=count($bulk['rows'])?> адам</td><td class="zp_num"><?=clients::sum($tot)?></td></tr>
+			</table>
+			<div class="zp_bulk_f">
+				<span class="cl_small">Рөлі бір рет таңдалады, келесі жолы есте тұрады. Рөлі таңдалмаған жол жазылмайды.</span>
+				<a class="cl_btn cl_btn_light" href="/zp/<?=$q_m?>" data-ajx=".zp_page">Болдырмау</a>
+				<button type="submit" name="bulk" value="1" class="cl_btn cl_btn_green"><i class="fal fa-check"></i> Барлығын сақтау</button>
+			</div>
+		<? endif ?>
 	</form>
 
 	<div class="zp_cols">
@@ -182,6 +269,17 @@
 				<tr class="zp_tot"><td>Барлығы</td><td class="zp_num"><?=clients::sum($staff_sum)?></td></tr>
 			</table>
 		</div>
+		<? if ($by_person): ?>
+		<div class="cl_box">
+			<div class="cl_box_h"><div>Адамдар бойынша</div></div>
+			<table class="zp_tb">
+				<tr class="zp_th"><td>Аты</td><td>Рөлі</td><td class="zp_num">Жазба</td><td class="zp_num">Айда</td></tr>
+				<? foreach ($by_person as $pn => $pp): ?>
+					<tr><td><?=htmlspecialchars($pn)?></td><td class="zp_mut"><?=$all_roles[$pp['k']] ?? ''?></td><td class="zp_num"><?=$pp['n']?></td><td class="zp_num"><?=clients::sum($pp['sum'])?></td></tr>
+				<? endforeach ?>
+			</table>
+		</div>
+		<? endif ?>
 		<div class="cl_box">
 			<div class="cl_box_h"><div>Курьерлер (факт)</div></div>
 			<? if (!$couriers): ?><div class="cl_empty">Бұл айда жеткізу жоқ</div><? else: ?>
@@ -205,10 +303,10 @@
 				<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
 				<input type="hidden" name="id" value="<?=(int)$r['id']?>">
 				<div class="zp_d"><?=zpay::period($r)?><span class="zp_ft zp_ft_<?=$r['fmt']?>"><?=zpay::$fmts[$r['fmt']] ?? ''?></span></div>
-				<div class="zp_r"><?=$all_roles[$r['row_key']] ?? $r['row_key']?><? if ($branches): ?><span><?=(int)$r['branch_id'] && isset($branches[(int)$r['branch_id']]) ? htmlspecialchars($branches[(int)$r['branch_id']]) : 'Ортақ'?></span><? endif ?></div>
+				<div class="zp_r"><? if (@$r['name'] !== null && @$r['name'] !== ''): ?><?=htmlspecialchars($r['name'])?><span><?=$all_roles[$r['row_key']] ?? ''?></span><? else: ?><?=$all_roles[$r['row_key']] ?? $r['row_key']?><? endif ?><? if ($branches): ?><span><?=(int)$r['branch_id'] && isset($branches[(int)$r['branch_id']]) ? htmlspecialchars($branches[(int)$r['branch_id']]) : 'Ортақ'?></span><? endif ?></div>
 				<div class="lc_inp_w zp_a"><input type="number" name="amount" class="cl_inp" min="1" step="1" value="<?=(int)$r['amount']?>" required><span>₸</span></div>
 				<button type="submit" name="set" value="1" class="cl_btn cl_btn_light" title="Сақтау"><i class="fal fa-check"></i><span class="zp_bt"> Сақтау</span></button>
-				<button type="submit" name="del" value="1" class="pm_lnk pm_del" formnovalidate data-ask-danger data-ask="<?=zpay::period($r)?> · <?=$all_roles[$r['row_key']] ?? ''?> жазбасын өшіреміз бе?"><i class="fal fa-trash-alt"></i></button>
+				<button type="submit" name="del" value="1" class="pm_lnk pm_del" formnovalidate data-ask-danger data-ask="<?=zpay::period($r)?> · <?=htmlspecialchars(@$r['name'] ?: ($all_roles[$r['row_key']] ?? ''))?> жазбасын өшіреміз бе?"><i class="fal fa-trash-alt"></i></button>
 				<div class="zp_by"><?=htmlspecialchars((string)$r['u_name'])?><? if ($r['upd_dt']): ?> · <?=date('d.m H:i', strtotime($r['upd_dt']))?><? endif ?></div>
 			</form>
 		<? endforeach ?>
@@ -220,6 +318,7 @@
 <script>
 	// Төлем түрі ауысқанда күн өрісінің атауы өзгереді
 	$(document).on('change', '.zp_seg input', function () { var l = $(this).closest('form').find('.zp_dl'); l.text(l.data(this.value)) })
+	$(document).on('change', '.zp_pk', function () { $(this).toggleClass('zp_pk_no', !this.value) })
 </script>
 
 <? include "../block/footer.php"; ?>
