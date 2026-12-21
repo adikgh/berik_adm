@@ -332,3 +332,23 @@
 .zp_shlen{display:flex;align-items:center;gap:6px;margin-left:auto;padding:0 10px;height:38px;border:1px solid #e6e8e4;border-radius:10px;font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
 .zp_shlen:focus-within{border-color:#0EA768}
 .zp_shlen_i:disabled{color:var(--mut)}
+
+/* Бонус / Штраф (2026-12-21): Жалпы мен Берілді арасында */
+.zp_g .zp_sb, .zp_g .zp_sf{position:sticky;z-index:2;width:92px;min-width:92px;max-width:92px;box-sizing:border-box;background:#fbfcfa}
+.zp_g .zp_sb{left:370px}.zp_g .zp_sf{left:462px}.zp_g .zp_s2{left:554px}.zp_g .zp_s3{left:646px}
+.zp_g thead th.zp_sb, .zp_g thead th.zp_sf{background:#f1f6f2;z-index:3}.zp_g tfoot .zp_sb, .zp_g tfoot .zp_sf{background:#fafbf9;z-index:3}
+.zp_g td.zp_sb, .zp_g tfoot .zp_sb{color:#0b6b43}
+.zp_g td.zp_sf, .zp_g tfoot .zp_sf{color:#d14343}
+.zp_fineb i{color:#d14343}.zp_fineb:hover i{color:#a52f2f}
+.zp_adj_k{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;background:#f1f3f0;border-radius:12px}
+.zp_md_c .zp_adj_k label{flex-direction:row;gap:0;cursor:pointer}
+.zp_adj_k input{position:absolute;opacity:0;pointer-events:none}
+.zp_md_c .zp_adj_k label > span{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:9px;font-size:14px;font-weight:600;color:#3d4440}
+.zp_adj_k input:checked + span{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.zp_adj_k input[value=b]:checked + span{color:#0b6b43}.zp_adj_k input[value=f]:checked + span{color:#d14343}
+.zp_adj_btn{background:#d14343;color:#fff;border:0}.zp_adj_btn:hover{background:#b93636}
+.zp_adj_on_b .zp_adj_btn{background:#0EA768}.zp_adj_on_b .zp_adj_btn:hover{background:#0b8a56}
+.zp_adj_i b{display:flex;flex-direction:column;gap:1px}
+.zp_adj_i b em{font-style:normal;font-weight:400;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zp_adj_ib > span:nth-child(3){color:#0b6b43}.zp_adj_if > span:nth-child(3){color:#d14343}
+@media (max-width:900px){.zp_g .zp_sb, .zp_g .zp_sf{position:static}.zp_g .zp_s3{left:110px}}

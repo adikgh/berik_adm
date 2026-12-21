@@ -76,3 +76,20 @@ CREATE TABLE IF NOT EXISTS `company_staff_cfg` (
   `upd_dt` datetime DEFAULT NULL,
   PRIMARY KEY (`company_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Компанияның смена баптауы';
+
+-- 2026-12-21: бонус / штраф (Қалдық = есептелді + бонус − штраф − берілді; ОПиУ жалақы жолы ±)
+CREATE TABLE IF NOT EXISTS `company_staff_adj` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `company_id` int(11) NOT NULL,
+  `kind` char(1) NOT NULL DEFAULT 'f' COMMENT 'b бонус, f штраф',
+  `name` varchar(80) NOT NULL COMMENT 'жұмысшының аты (company_staff_pay_tpl.name)',
+  `day` date NOT NULL,
+  `amount` bigint(20) NOT NULL DEFAULT 0,
+  `reason` varchar(200) DEFAULT NULL COMMENT 'себебі',
+  `row_key` varchar(40) NOT NULL DEFAULT '' COMMENT 'ОПиУ жолы, бос = тимеген',
+  `upd_by` int(11) DEFAULT NULL,
+  `ins_dt` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `company_name` (`company_id`, `name`),
+  KEY `company_day` (`company_id`, `day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Жұмысшылар бонусы мен штрафы (Қалдық = есептелді + бонус − штраф − берілді)';
