@@ -91,12 +91,3 @@ html.bp-winter .mp_topc::before, html.bp-winter .ub1_lt::before, html.bp-winter 
 }
 html.bp-winter.bp-dark .mp_topc::before, html.bp-winter.bp-dark .ub1_lt::before, html.bp-winter.bp-dark .head_rk::before{ filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); opacity: .55; }
 @media (max-width: 768px){ html.bp-winter .mp_topc::before, html.bp-winter .ub1_lt::before, html.bp-winter .head_rk::before{ display: none; } }
-
-/* ---------- Футердің үстіне жиналған қар (assets/js/snow_pile.js) ---------- */
-/* қар футер блогының ҮСТІНДЕ жатады (user 2026-12-21): негізі футердің жоғарғы шетінде, жоғары қарай өседі; мазмұнды жаппасын деп футер төмен ығысады */
-footer.bp_piled{ position: relative; margin-top: var(--bp-pile, 0px); overflow: visible; }
-html:not(.bp-pile) footer.bp_piled{ margin-top: 0; }
-#bp_pile{ position: absolute; left: 0; right: 0; bottom: 100%; pointer-events: none; z-index: 1; }
-#bp_pile.bp_pile_fixed{ position: fixed; bottom: 0; z-index: 9980; }
-#bp_pile canvas{ position: absolute; left: 0; bottom: 0; width: 100%; display: block; }
-@media (max-width: 768px){ #bp_pile{ display: none !important; } html.bp-pile footer.bp_piled{ margin-top: 0; } }

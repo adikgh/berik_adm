@@ -30,7 +30,6 @@
 	<script src="/assets/js/berik_admin.js?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/js/berik_admin.js')?>"></script>
 	<script src="/assets/js/berik_mobile.js?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/js/berik_mobile.js')?>"></script>
 	<script src="/assets/js/theme.js?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/js/theme.js')?>"></script>
-	<script src="/assets/js/snow_pile.js?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/js/snow_pile.js')?>"></script>
 	<? include __DIR__."/acc_pop.php"; // Аккаунт поп-апы ?>
 	<script>/* шапкадағы «+ Қосу» тізімі (block/menu.php) */ $(document).on('click', '.qa_tg', function (e) { e.stopPropagation(); $(this).parent().toggleClass('qa_on') }); $(document).on('click', function (e) { if (!$(e.target).closest('.head_qa').length) $('.head_qa').removeClass('qa_on') });</script>
 	<? if (!empty($qa_on)): // «+ Қосу» поп-аптары: Расход, Зарплата, Накладной ?>
