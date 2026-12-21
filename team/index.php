@@ -98,7 +98,7 @@
 					<div class="tm_top_s"><?=$n_zp?> адамға ЗП беріледі · бір күнге <?=$sp($day_sum)?> · <a href="/team/zp.php?t=zp">ЗП жазу <i class="fal fa-arrow-right"></i></a></div>
 				</div>
 				<div class="tm_top_b">
-					<? if ($can_edit): ?><div class="btn btn_dd tm_rl_pop"><i class="fal fa-id-badge"></i><span>Мамандар</span></div><? endif ?>
+					<? if ($can_edit): ?><div class="btn btn_cl tm_rl_pop"><i class="fal fa-id-badge"></i><span>Мамандар</span></div><? endif ?>
 					<? if ($can_zp): ?><div class="btn btn_cl tm_add_pop"><i class="fal fa-user-plus"></i><span>Жұмысшы қосу</span></div><? endif ?>
 				</div>
 			</div>

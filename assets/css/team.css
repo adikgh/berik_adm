@@ -87,7 +87,8 @@
 	.tm_2{grid-template-columns:1fr}
 }
 /* Мамандар (user 2026-12-21) */
-.tm_top_b{display:flex;gap:8px;flex-wrap:wrap}
+.tm_top_b{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.tm_top_b .btn{width:auto;flex:none}
 .tm_rl_block .pop_bl_c{max-width:720px}
 .tm_rl_note{font-size:13px;color:#767c78;line-height:1.45;margin-bottom:12px}
 .tm_rl_l{display:grid;gap:6px}
