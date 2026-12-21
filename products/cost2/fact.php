@@ -71,7 +71,7 @@ class c2fact {
 		// Айлық — ОПиУ-дағы қызметкерлер: повар, оператор, админ, маркетолог (+ ескі зал, басқа); курьер мұнда емес, ол «Доставка»-да фактімен
 		// К.у. — коммуналдық + байланыс; Реклама — тек маркетинг баптары
 		$sum = ['salary' => $g(['st_kitchen', 'st_oper', 'st_admin', 'st_agency', 'st_hall', 'st_other']), 'rent' => $g(['f_rent']), 'utility' => $g(['f_util', 'f_net']), 'delivery' => $cour,
-			'ads' => $g(['m_t_hall', 'm_t_dlv', 'm_tiktok', 'm_agg', 'm_print', 'm_other'])];
+			'ads' => $g(['m_t_hall', 'm_t_dlv', 'm_tiktok', 'm_agg', 'm_print', 'm_other', 'ad_meta', 'ad_tiktok', 'ad_google'])]; // + жарнама кабинетінен API (config/ads.php)
 		$vals = []; $empty = [];
 		if ($orders > 0) $vals['orders_day'] = round($orders / $days, 1); else $empty[] = 'orders_day';
 		foreach ($sum as $k => $v) { if ($orders > 0 && $v > 0) $vals[$k] = (int)round($v / $orders); else $empty[] = $k; }

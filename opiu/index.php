@@ -1,5 +1,6 @@
 <? include "../config/core.php";
 	include "lib.php";
+	require_once "../config/ads.php";
 
 	//
 	if (!$user_id) { header('location: /'); exit(); }
@@ -85,7 +86,8 @@
 		while ($q && $r = mysqli_fetch_assoc($q)) $plan[$r['row_key']] = intval($r['amount']);
 	}
 
-	$rows = rnp_rows_trim($rows, $val); // ескі жалақы жолдары (Зал, Басқада) — тек жазбасы болса
+	$rows = rnp_rows_trim($rows, $val); // ескі жалақы жолдары (Зал, Басқада) және API жарнама жолдары — тек жазбасы болса
+	$ads_due = ads::due($company);
 
 	// «Запис қосу» терезесі үшін бүгінгі қолмен жазылған мәндер
 	$today_vals = [];
@@ -121,6 +123,7 @@
 				<div class="rnp_info_p">
 				<div class="rnp_info_t">Кестені қалай оқу керек</div>
 				<span><i class="rnp_lg rnp_lg_auto"></i>базадан өзі толады</span>
+				<span><i class="rnp_lg rnp_lg_auto"></i>«· API» жолдары жарнама кабинетінен өзі түседі: <a href="/ads/">Жарнама кабинеттері</a></span>
 				<? if ($fb): ?>
 					<span><?=htmlspecialchars($branches[$fb])?>: өз шығыны + ортақ шығынның үлесі (<?=['orders' => 'тапсырыс санына қарай', 'sales' => 'сатылымға қарай', 'fixed' => 'бекітілген %'][$shares['mode']]?>). Себес — точка сатқан тағамның граммовкасы бойынша. «Запис қосу» тек осы точкаға жазады</span>
 				<? elseif ($mode != 'y'): ?>
@@ -161,5 +164,6 @@
 			'bq' => $fb ? '&b='.$fb : '',
 		], JSON_UNESCAPED_UNICODE)?>;
 	</script>
+	<? if ($ads_due): include "../block/ads_sync.php"; endif ?>
 
 <? include "../block/footer.php"; ?>

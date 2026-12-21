@@ -140,7 +140,7 @@
 		$r[] = ['k' => 'courier', 'n' => 'Курьер жалақысы', 't' => 'auto', 'fmt' => 'm', 'st' => 'l1'];
 		$r[] = ['k' => 'var_other', 'n' => 'Басқада', 't' => 'in', 'fmt' => 'm', 'st' => 'l1'];
 		$r[] = ['k' => '', 't' => 'gap'];
-		$r[] = ['k' => 'mkt', 'n' => 'Маркетинг', 't' => 'sum', 'of' => ['m_t_hall', 'm_t_dlv', 'm_tiktok', 'm_agg', 'm_print', 'm_other'], 'fmt' => 'm', 'st' => 'grp'];
+		$r[] = ['k' => 'mkt', 'n' => 'Маркетинг', 't' => 'sum', 'of' => array_merge(['m_t_hall', 'm_t_dlv', 'm_tiktok', 'm_agg', 'm_print', 'm_other'], rnp_ad_keys()), 'fmt' => 'm', 'st' => 'grp'];
 		$r[] = ['k' => 'mkt_cpo', 'n' => 'Бір тапсырыс бағасы', 't' => 'calc', 'f' => ['div', 'mkt', 'orders'], 'fmt' => 'm', 'st' => 'l1'];
 		$r[] = ['k' => 'm_t_hall', 'n' => 'Таргет - зал', 't' => 'in', 'fmt' => 'm', 'st' => 'l1'];
 		$r[] = ['k' => 'm_t_dlv', 'n' => 'Таргет - жеткізу', 't' => 'in', 'fmt' => 'm', 'st' => 'l1'];
@@ -148,6 +148,10 @@
 		$r[] = ['k' => 'm_agg', 'n' => 'Glovo реклама', 't' => 'in', 'fmt' => 'm', 'st' => 'l1'];
 		$r[] = ['k' => 'm_print', 'n' => 'Жарнамалық материалдар', 't' => 'in', 'fmt' => 'm', 'st' => 'l1'];
 		$r[] = ['k' => 'm_other', 'n' => 'Басқада', 't' => 'in', 'fmt' => 'm', 'st' => 'l1'];
+		// 2026-12-21: жарнама кабинетінен API арқылы (/ads/, config/ads.php) — дерегі болса ғана көрінеді
+		$r[] = ['k' => 'ad_meta', 'n' => 'Meta (FB/IG) · API', 't' => 'auto', 'fmt' => 'm', 'st' => 'l1', 'old' => 1];
+		$r[] = ['k' => 'ad_tiktok', 'n' => 'TikTok · API', 't' => 'auto', 'fmt' => 'm', 'st' => 'l1', 'old' => 1];
+		$r[] = ['k' => 'ad_google', 'n' => 'Google · API', 't' => 'auto', 'fmt' => 'm', 'st' => 'l1', 'old' => 1];
 		$r[] = ['k' => '', 't' => 'gap'];
 
 		// ---------- Маржа ----------
@@ -261,12 +265,15 @@
 		foreach ($auto as $d => $v) if (empty($man_cost[$d])) $m['cost'] = intval(@$m['cost']) + $v;
 		$g = function ($keys) use ($m) { $s = 0; foreach ($keys as $k) $s += intval(@$m[$k]); return $s; };
 		$sales = $orders + $g(['s_agg']);
-		$var = $g(['ret', 'cost', 'var_other', 'm_t_hall', 'm_t_dlv', 'm_tiktok', 'm_agg', 'm_print', 'm_other']) + $courier;
+		$var = $g(array_merge(['ret', 'cost', 'var_other', 'm_t_hall', 'm_t_dlv', 'm_tiktok', 'm_agg', 'm_print', 'm_other'], rnp_ad_keys())) + $courier;
 		$fix = $g(array_merge(['f_rent', 'f_util', 'f_net', 'f_bank', 'f_other', 'own_hall', 'own_dlv'], rnp_staff_keys()));
 		$net = $sales - $var - $fix + $g(['invest']);
 		return ['sales' => $sales, 'var' => $var, 'fix' => $fix, 'cost_p' => intval(@$m['cost']), 'cost' => $var + $fix, 'net' => $net, 'filled' => $filled,
 			'net_p' => $sales ? round($net / $sales * 100) : 0];
 	}
+
+	// Жарнама кабинетінен API арқылы түсетін шығын кілттері (config/ads.php)
+	function rnp_ad_keys() { return ['ad_meta', 'ad_tiktok', 'ad_google']; }
 
 	// Қызметкерлер жалақысының барлық кілттері (ОПиУ мен Себес «Айлық» фактісі ортақ қолданады)
 	function rnp_staff_keys() { return ['st_kitchen', 'st_oper', 'st_admin', 'st_agency', 'st_tech', 'st_hall', 'st_other']; }

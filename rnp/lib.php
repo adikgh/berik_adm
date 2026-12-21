@@ -31,6 +31,11 @@
 		];
 	}
 
+	// API арқылы түсетін жолдар (config/ads.php → company_pnl): row_key → суффикс
+	function rnp_api_map() {
+		return ['ad_meta' => 'tm', 'ad_tiktok' => 'tk', 'ad_google' => 'tg', 'ad_impr' => 'ima', 'ad_click' => 'cla'];
+	}
+
 	// Бір бренд блогы. $p — кілт префиксі (c13 не all). Жолдар: базадан (auto), қолмен (in), қосынды/есеп.
 	function rnp_block($p, $name, $style) {
 		$k = function ($x) use ($p) { return $p.'_'.$x; };
@@ -48,9 +53,13 @@
 			['k' => '', 't' => 'gap'],
 			// жарнама шығыны
 			['k' => $k('ad'), 'n' => 'Жарнама шығыны', 't' => 'sum', 'of' => [$k('t'), $k('tt'), $k('ta'), $k('tp'), $k('to')], 'fmt' => 'm', 'st' => 'hd_d'],
-			['k' => $k('t'), 'n' => 'Таргет расход', 't' => 'sum', 'of' => [$k('th'), $k('td'), $k('tx')], 'fmt' => 'm', 'st' => 'grp'],
+			['k' => $k('t'), 'n' => 'Таргет расход', 't' => 'sum', 'of' => [$k('th'), $k('td'), $k('tx'), $k('tm'), $k('tk'), $k('tg')], 'fmt' => 'm', 'st' => 'grp'],
 			['k' => $k('th'), 'n' => 'Таргет - зал', 't' => 'in', 'fmt' => 'm', 'st' => 'l2', 'pg' => 'Таргет расход'],
 			['k' => $k('td'), 'n' => 'Таргет - жеткізу', 't' => 'in', 'fmt' => 'm', 'st' => 'l2', 'pg' => 'Таргет расход'],
+			// 2026-12-21: жарнама кабинетінен API арқылы (/ads/, config/ads.php) — дерегі болса ғана көрінеді ('old')
+			['k' => $k('tm'), 'n' => 'Meta (FB/IG) · API', 't' => 'auto', 'fmt' => 'm', 'st' => 'l2', 'old' => 1],
+			['k' => $k('tk'), 'n' => 'TikTok · API', 't' => 'auto', 'fmt' => 'm', 'st' => 'l2', 'old' => 1],
+			['k' => $k('tg'), 'n' => 'Google · API', 't' => 'auto', 'fmt' => 'm', 'st' => 'l2', 'old' => 1],
 			['k' => $k('tx'), 'n' => 'ескі таргет', 't' => 'auto', 'fmt' => 'm', 'st' => 'l2', 'hide' => true],
 			['k' => $k('tt'), 'n' => 'Тик-ток', 't' => 'in', 'fmt' => 'm', 'st' => 'l1', 'pg' => 'Басқа жарнама'],
 			['k' => $k('ta'), 'n' => 'Glovo реклама', 't' => 'in', 'fmt' => 'm', 'st' => 'l1', 'pg' => 'Басқа жарнама'],
@@ -60,9 +69,13 @@
 			// таргет воронкасы — жарнама кабинетінен күн сайын жазылады
 			['k' => '', 'n' => 'Таргет воронкасы (жарнама кабинетінен)', 't' => 'sec'],
 			['k' => $k('im'), 'n' => 'Көрсетілім', 't' => 'in', 'fmt' => 'c', 'st' => 'l1', 'pg' => 'Таргет воронкасы'],
+			['k' => $k('ima'), 'n' => 'Көрсетілім · API', 't' => 'auto', 'fmt' => 'c', 'st' => 'l1', 'old' => 1],
 			['k' => $k('cl'), 'n' => 'Клик', 't' => 'in', 'fmt' => 'c', 'st' => 'l1', 'pg' => 'Таргет воронкасы'],
-			['k' => $k('ctr'), 'n' => 'CTR, %', 't' => 'calc', 'f' => ['pct', $k('cl'), $k('im')], 'fmt' => 'p', 'st' => 'l2'],
-			['k' => $k('cpc'), 'n' => 'Клик бағасы (CPC)', 't' => 'calc', 'f' => ['div', $k('t'), $k('cl')], 'fmt' => 'm', 'st' => 'l2'],
+			['k' => $k('cla'), 'n' => 'Клик · API', 't' => 'auto', 'fmt' => 'c', 'st' => 'l1', 'old' => 1],
+			['k' => $k('imt'), 'n' => 'көрсетілім барлығы', 't' => 'sum', 'of' => [$k('im'), $k('ima')], 'fmt' => 'c', 'st' => 'l1', 'hide' => true],
+			['k' => $k('clt'), 'n' => 'клик барлығы', 't' => 'sum', 'of' => [$k('cl'), $k('cla')], 'fmt' => 'c', 'st' => 'l1', 'hide' => true],
+			['k' => $k('ctr'), 'n' => 'CTR, %', 't' => 'calc', 'f' => ['pct', $k('clt'), $k('imt')], 'fmt' => 'p', 'st' => 'l2'],
+			['k' => $k('cpc'), 'n' => 'Клик бағасы (CPC)', 't' => 'calc', 'f' => ['div', $k('t'), $k('clt')], 'fmt' => 'm', 'st' => 'l2'],
 			['k' => $k('ld'), 'n' => 'Лид / хабарлама', 't' => 'in', 'fmt' => 'c', 'st' => 'l1', 'pg' => 'Таргет воронкасы'],
 			['k' => $k('cpl'), 'n' => 'Лид бағасы (CPL)', 't' => 'calc', 'f' => ['div', $k('t'), $k('ld')], 'fmt' => 'm', 'st' => 'l2'],
 			['k' => $k('cv'), 'n' => 'Лид → заказ, %', 't' => 'calc', 'f' => ['pct', $k('c'), $k('ld')], 'fmt' => 'p', 'st' => 'l2'],
@@ -77,6 +90,22 @@
 			['k' => $k('romi'), 'n' => 'ROMI (айналым бойынша), %', 't' => 'calc', 'f' => ['pct', $k('rn'), $k('ad')], 'fmt' => 'p', 'st' => 'l1'],
 			['k' => '', 't' => 'gap'],
 		];
+	}
+
+	// API жолдары ('old'): кезеңде ешбір компанияда дерегі жоқ суффикс — алынады («Жалпы» блогында да)
+	function rnp_api_trim($rows, $val) {
+		$has = [];
+		foreach ($val as $x) foreach ($x as $k => $v) if ($v && preg_match('/^c\d+_([a-z]+)$/', $k, $m)) $has[$m[1]] = 1;
+		$drop = [];
+		foreach ($rows as $r) if (!empty($r['old']) && preg_match('/^[a-z0-9]+_([a-z]+)$/', $r['k'], $m) && !isset($has[$m[1]])) $drop[$r['k']] = 1;
+		if (!$drop) return $rows;
+		$out = [];
+		foreach ($rows as $r) {
+			if (isset($drop[$r['k']])) continue;
+			if ($r['t'] == 'sum') $r['of'] = array_values(array_filter($r['of'], function ($k) use ($drop) { return !isset($drop[$k]); }));
+			$out[] = $r;
+		}
+		return $out;
 	}
 
 	function rnp_rows_all($companies) {
