@@ -17,6 +17,7 @@
 		$rk = (string)@$_POST['rk']; if (!array_key_exists($rk, zpay::$rk_types)) $rk = '';
 		$sh = !empty($_POST['shift']) ? 1 : 0;
 		$sys = ['st_admin' => 3, 'st_oper' => 5, 'st_kitchen' => 9, 'st_tech' => 5, 'st_agency' => 7, '' => 6][$rk];
+		if (isset(zpay::$sys_names[intval(@$_POST['sys'])])) $sys = intval($_POST['sys']); // қай жүйеге кіреді — Мамандарда таңдалады
 		$ic = ['st_admin' => 'fa-user-cog', 'st_oper' => 'fa-cash-register', 'st_kitchen' => 'fa-hat-chef', 'st_tech' => 'fa-broom', 'st_agency' => 'fa-bullhorn', '' => 'fa-user'][$rk];
 		$row = $id ? mysqli_fetch_assoc(db::query("select * from company_staff_role where id = '$id' and company_id = '$cmp'")) : null;
 		$en = mysqli_real_escape_string(db::$connect, $nm);

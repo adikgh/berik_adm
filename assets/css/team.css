@@ -118,3 +118,17 @@
 	.tm_rl_add{grid-template-columns:minmax(0,1fr) 54px;}
 	.tm_rl_add_n{grid-column:1 / -1}
 }
+/* Жүйеге кіретін жері: маманнан (user 2026-12-21) */
+.tm_sysl{margin-top:10px;font-size:13px;color:#555b57;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tm_sysl i{color:#0EA768}
+.tm_sysl a{color:#0b6b43;font-weight:600;text-decoration:underline}
+.tm_rl_block .pop_bl_c{max-width:860px}
+.tm_rl_h,.tm_rl_r{grid-template-columns:28px minmax(0,1fr) 150px 190px 54px 34px}
+.tm_rl_sys{display:flex;align-items:center;gap:4px;min-width:0}
+.tm_rl_sy{flex:1;min-width:0;height:40px;border:1px solid #e6e8e4;border-radius:10px;background:#fff;font:inherit;font-size:13px;padding:0 6px}
+.tm_rl_go{display:flex;align-items:center;justify-content:center;width:28px;height:40px;color:#0EA768;flex:none}
+.tm_rl_go:hover{color:#0b6b43}
+@media (max-width:640px){
+	.tm_rl_r{grid-template-columns:24px minmax(0,1fr) 34px;grid-template-areas:"mv n a" "mv rk sh" "mv sys sys"}
+	.tm_rl_sys{grid-area:sys}
+}

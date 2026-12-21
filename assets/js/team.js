@@ -10,6 +10,10 @@ $(document).ready(function() {
 	// лауазымға қарай: ставка/ЗП тек жалақы жазылатындарға; PIN — Менеджер (4) мен Кассир (5)
 	function tmView() {
 		var k = $('.tm_in_k .tm_chip_act'), pay = k.attr('data-pay') == '1';
+		// маман таңдалса — қай жүйеге кіретіні сілтемесімен (жүйедегі рөлі осы маманнан)
+		var st = k.length ? JSON.parse(k.attr('data-site') || '{}') : null;
+		$('.tm_sysl').toggle(!!(st && st.url));
+		if (st && st.url) { $('.tm_sysl_a').attr('href', st.url).text(st.n + ' · ' + st.host); $('.tm_sysl_r').text(st.r ? ' (рөлі: ' + st.r + ')' : ''); }
 		$('.tm_pay_sec').toggle(pay); $('.tm_fact_note').toggle(!pay);
 		var acc = $('.tm_in_acc').prop('checked');
 		$('.tm_acc_box').toggle(!!acc);
@@ -53,7 +57,7 @@ $(document).ready(function() {
 	$('html').on('click', '.tm_row', function(e){ if ($(e.target).closest('a').length) return; var d = $(this).attr('data-w'); if (d && $('.tm_block').length) tmOpen(JSON.parse(d)) });
 	$('html').on('click', '.tm_in_k .tm_chip', function(){
 		tmChip('.tm_in_k', $(this).attr('data-val'));
-		if (!posTouched) tmChip('.tm_in_pos', $(this).attr('data-db')); // жүйедегі рөлі лауазымнан, қолмен таңдалмаса
+		if (!$('.tm_in_pos').hasClass('tm_chips_lock')) tmChip('.tm_in_pos', $(this).attr('data-db')); // жүйедегі рөлі маманнан өзі (бөлек таңдау жоқ)
 		if (!W.tid && !W.sid) $('.tm_in_zp').prop('checked', $(this).attr('data-pay') == '1');
 		tmView();
 	});
@@ -136,10 +140,11 @@ $(document).ready(function() {
 		if (/^used:/.test(r)) { mess('Бұл маманда ' + r.split(':')[1] + ' адам бар. Алдымен оларға басқа маман таңдаңыз.'); return; }
 		mess(rlErr[r] || 'Қате');
 	}, 'html'); };
-	var rlRow = function (el) { var t = $(el).closest('.tm_rl_r'); return { a: 'save', id: t.attr('data-id'), name: t.find('.tm_rl_in').val(), rk: t.find('.tm_rl_rk').val(), shift: t.find('.tm_rl_shi').prop('checked') ? 1 : 0 }; };
+	var rlRow = function (el) { var t = $(el).closest('.tm_rl_r'); return { a: 'save', id: t.attr('data-id'), name: t.find('.tm_rl_in').val(), rk: t.find('.tm_rl_rk').val(), sys: t.find('.tm_rl_sy').val(), shift: t.find('.tm_rl_shi').prop('checked') ? 1 : 0 }; };
+	$('html').on('change', '.tm_rl_sy', function () { $(this).siblings('.tm_rl_go').attr('href', $(this).find(':selected').attr('data-url')); });
 	$('html').on('click', '.tm_rl_pop', function () { $('.tm_rl_block').addClass('pop_bl_act'); $('#html').addClass('ovr_h'); });
 	$('html').on('click', '.tm_rl_back', function () { $('.tm_rl_block').removeClass('pop_bl_act'); $('#html').removeClass('ovr_h'); if (rlChanged) location.reload(); });
-	$('html').on('change', '.tm_rl_in, .tm_rl_rk, .tm_rl_shi', function () { var el = this; rlPost(rlRow(el), function () { mess('Сақталды', 'ok'); }); });
+	$('html').on('change', '.tm_rl_in, .tm_rl_rk, .tm_rl_sy, .tm_rl_shi', function () { var el = this; rlPost(rlRow(el), function () { mess('Сақталды', 'ok'); }); });
 	$('html').on('keydown', '.tm_rl_in, .tm_rl_add_n', function (e) { if (e.key == 'Enter') { e.preventDefault(); $(this).hasClass('tm_rl_add_n') ? $('.tm_rl_add_b').click() : this.blur(); } });
 	$('html').on('click', '.tm_rl_mv i', function () { var t = $(this).closest('.tm_rl_r'), d = +this.getAttribute('data-d');
 		rlPost({ a: 'sort', id: t.attr('data-id'), d: d }, function () { if (d < 0) t.prev('.tm_rl_r').before(t); else t.next('.tm_rl_r').after(t); }); });

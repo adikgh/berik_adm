@@ -180,8 +180,9 @@
 					<div class="form_im">
 						<div class="form_span">Лауазымы:</div>
 						<div class="tm_chips tm_in_k">
-							<? foreach ($wpos_on as $k => $pv): ?><div class="tm_chip" data-val="<?=$k?>" data-pay="<?=(zpay::pos_rk($k) !== '' ? 1 : 0)?>" data-db="<?=zpay::pos_db($k)?>"><i class="fal <?=$pos_icon[$k]?>"></i> <?=$pos_short[$k]?></div><? endforeach ?>
+							<? foreach ($wpos_on as $k => $pv): ?><div class="tm_chip" data-val="<?=$k?>" data-pay="<?=(zpay::pos_rk($k) !== '' ? 1 : 0)?>" data-db="<?=zpay::pos_db($k)?>" data-site="<?=htmlspecialchars(json_encode(zpay::sys_site(zpay::pos_db($k)) + ['r' => zpay::$sys_names[zpay::pos_db($k)] ?? ''], JSON_UNESCAPED_UNICODE))?>"><i class="fal <?=$pos_icon[$k]?>"></i> <?=$pos_short[$k]?></div><? endforeach ?>
 						</div>
+						<div class="tm_sysl"><i class="fal fa-sign-in"></i> Жүйеге кірсе: <a class="tm_sysl_a" href="#" target="_blank" rel="noopener"></a><span class="tm_mut tm_sysl_r"></span></div>
 					</div>
 
 					<div class="tm_sec tm_pay_sec">
@@ -211,7 +212,8 @@
 								<i class="fal fa-phone form_icon"></i>
 							</div>
 							<div class="tm_hint"></div>
-							<div class="form_im">
+							<!-- жүйедегі рөлі бөлек таңдалмайды (user 2026-12-21 «біріктір»): маманнан өзі қойылады (Мамандар ▸ түрі) -->
+							<div class="form_im" hidden>
 								<div class="form_span">Жүйедегі рөлі:</div>
 								<div class="tm_chips tm_in_pos">
 									<? foreach ($db_kz as $pid => $n): ?><div class="tm_chip tm_chip_s" data-val="<?=$pid?>"><?=$n?></div><? endforeach ?>
@@ -260,15 +262,16 @@
 				<div class="btn btn_dd tm_rl_back"><i class="fal fa-times"></i></div>
 			</div>
 			<div class="pop_bl_cl">
-				<div class="tm_rl_note">Бұл жүйенің стандарт тізімі. Керек болса өз маманыңызды қосыңыз. «Түрі» маманның жалақысы ОПиУ-дың қай жолына түсетінін көрсетеді. «Смена» белгісі барлар Смена бетінде өз тобы болып шығады.</div>
+				<div class="tm_rl_note">Бұл жүйенің стандарт тізімі. Керек болса өз маманыңызды қосыңыз. «ОПиУ түрі» — жалақысы ОПиУ-дың қай жолына түседі. «Жүйеге кіреді» — бұл маман логинмен қай жерге кіреді (админ, касса, курьер, раздача, кухня); жұмысшыға бөлек рөл таңдалмайды, маманнан өзі қойылады. «Смена» белгісі барлар Смена бетінде өз тобы болып шығады.</div>
 				<div class="tm_rl_l">
-					<div class="tm_rl_h"><span></span><span>Аты</span><span>Түрі</span><span>Смена</span><span></span></div>
+					<div class="tm_rl_h"><span></span><span>Аты</span><span>ОПиУ түрі</span><span>Жүйеге кіреді</span><span>Смена</span><span></span></div>
 					<? $rl_on = array_filter($roles, function ($r) { return !(int)$r['arh']; }); $rl_off = array_filter($roles, function ($r) { return (int)$r['arh']; }); ?>
 					<? foreach ($rl_on as $r): ?>
 						<div class="tm_rl_r" data-id="<?=(int)$r['id']?>">
 							<span class="tm_rl_mv"><i class="fal fa-chevron-up" data-d="-1"></i><i class="fal fa-chevron-down" data-d="1"></i></span>
 							<label class="tm_rl_n"><i class="fal <?=$r['icon']?>"></i><input type="text" class="tm_rl_in" maxlength="60" value="<?=htmlspecialchars($r['name'])?>"><em><?=($rl_cnt[$r['k']] ?? 0)?> адам</em></label>
 							<select class="tm_rl_rk"><? foreach (zpay::$rk_types as $tk => $tn): ?><option value="<?=$tk?>"<?=($tk === (string)$r['rk'] ? ' selected' : '')?>><?=$tn?></option><? endforeach ?></select>
+							<span class="tm_rl_sys"><select class="tm_rl_sy"><? foreach (zpay::$sys_names as $sid0 => $sn0): $ss0 = zpay::sys_site($sid0); ?><option value="<?=$sid0?>" data-url="<?=$ss0['url']?>"<?=((int)$r['sys'] == $sid0 ? ' selected' : '')?>><?=$sn0?> · <?=$ss0['n']?></option><? endforeach ?></select><a class="tm_rl_go" href="<?=zpay::sys_site($r['sys'])['url']?>" target="_blank" rel="noopener" title="Кіру бетін ашу"><i class="fal fa-external-link"></i></a></span>
 							<label class="tm_rl_sh"><span class="zp_sw"><input type="checkbox" class="tm_rl_shi"<?=((int)$r['shift'] ? ' checked' : '')?>><i></i></span></label>
 							<span class="tm_rl_a" title="Архивке"><i class="fal fa-archive"></i></span>
 						</div>
