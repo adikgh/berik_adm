@@ -194,4 +194,14 @@ html.bp-dark .c2_lk_mi{ border: 1px solid #333b36; background: #171c19; color: #
 html.bp-dark .c2_lk_mi:hover{ border-color: #e0a100; background: #352b14; }
 html.bp-dark .c2_dbar .c2_in{ border: 1px solid #333b36; background: #171c19; color: #d2d6d4; }
 html.bp-dark .c2_dch{ color: #8c958f; }
+html.bp-dark .c2_snb{ background: #132232; border: 1px solid #203d60; color: #5694dc; }
+html.bp-dark .c2_snb_live{ background: #143422; border-color: #266b46; color: #55e7aa; }
+html.bp-dark .c2_snb_b{ border: 1px solid currentColor; background: #171c19; color: inherit; }
+html.bp-dark .c2_snb_b:hover{ background: rgba(23,28,25,0.6); color: inherit; }
+html.bp-dark .c2_snb_save{ background: #0EA768; border-color: #0EA768; color: #fff; }
+html.bp-dark .c2_snb_save:hover{ background: #0c8f59; color: #fff; }
+html.bp-dark .c2_dot{ background: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,.2); }
+html.bp-dark .c2_snb_lv{ color: #55e7aa; }
+html.bp-dark .c2_snapv .c2_e{ border-bottom: 0 !important; }
+html.bp-dark .c2_snapv .c2_stf input{ background: #0f1311; }
 }

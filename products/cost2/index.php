@@ -5,6 +5,19 @@
 	if (!$user_id) { header('location: /'); exit(); }
 	$cmp = (int)$company;
 	$ready = cost::ready();
+	// Сақталған нұсқалар (products/cost2/snap.php): әдепкіде соңғы сақталған бет, ?snap=N — сол нұсқа, ?live=1 — қазіргі деректер.
+	// «Жаңа нұсқа сақтау»: POST ?live=1&snap_save=1 (&f=1&sid=N) — бет әдеттегідей есептеліп, <!--c2snap{--> … <!--}c2snap--> арасы сақталады.
+	require_once __DIR__.'/snap.php';
+	$sn_cap = $ready && !empty($_GET['snap_save']) && $_SERVER['REQUEST_METHOD'] == 'POST';
+	if ($sn_cap) { $_GET['live'] = 1; ob_start(); }
+	$sn_live = !empty($_GET['live']);
+	$sn_list = $ready ? c2snap::all($cmp) : [];
+	$sn = null;
+	if ($ready && !$sn_live && $sn_list) {
+		$sn = c2snap::get($cmp, (int)@$_GET['snap'], !empty($_GET['f']));
+		if ($sn && $sn['html'] === null) $sn['html'] = '<div class="c2_card c2_note">'.t::w('c2 Snap no fact', 'Бұл нұсқада Факт беті сақталмаған').'</div>';
+	}
+	$sn_d = function ($at) { return date('d.m.Y H:i', strtotime($at)); };
 	$h = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES); };
 	$f = function ($v) { return cost::fmt($v); };
 	$isw = function ($u) { return in_array(mb_strtolower(trim((string)$u)), ['кг', 'л']); };
@@ -18,7 +31,7 @@
 	$nv = function ($v) { return rtrim(rtrim(number_format((float)$v, 3, ',', ''), '0'), ','); };
 	$pf = function ($v) { return $v > 0 && $v < 100 && round($v) != $v ? number_format($v, 1, ',', ' ') : cost::fmt($v); };
 
-	if ($ready) {
+	if ($ready && !$sn) {
 		// шикізат стандарты (products/cost2/rawtype.php): стандарты жоқ шикізат аттас стандартқа өзі жиналады (бренд жолдары өзгермейді)
 		require_once __DIR__.'/rawtype.php';
 		$std = c2type::v2();
@@ -229,10 +242,27 @@
 ?>
 <? include "../../block/header.php"; ?>
 
-	<div class="bl_c c2_page">
+	<div class="bl_c c2_page<?=$sn ? ' c2_snapv' : ''?>">
+	<? if ($ready): ?>
+		<!-- сақталған нұсқа | Live (products/cost2/snap.php) -->
+		<div class="c2_snb<?=$sn ? '' : ' c2_snb_live'?>">
+			<? if ($sn): ?>
+				<span class="c2_snb_i"><i class="fal fa-bookmark"></i> <?=t::w('c2 Snap saved', 'Сақталған нұсқа')?> · <b><?=$sn_d($sn['at'])?></b> <small><?=t::w('c2 Snap hint', 'осы сәтке дейінгі деректер, кейінгі өзгерістер кірмейді')?></small></span>
+				<? if (count($sn_list) > 1): ?><select class="c2_in c2_snsel" aria-label="<?=$h(t::w('c2 Snap versions', 'Нұсқалар'))?>"><? foreach ($sn_list as $i => $x): ?><option value="<?=$x['id']?>"<?=$x['id'] == $sn['id'] ? ' selected' : ''?>><?=$sn_d($x['at'])?><?=$i ? '' : ' · '.$h(t::w('c2 Snap last', 'соңғы'))?></option><? endforeach ?></select><? endif ?>
+				<a class="c2_snb_b c2_snb_lv" href="/products/cost2/?live=1<?=!empty($_GET['f']) ? '&amp;f=1' : ''?>"><i class="c2_dot"></i> Live</a>
+			<? else: ?>
+				<span class="c2_snb_i"><i class="c2_dot"></i> <b>Live</b> <small><?=t::w('c2 Live hint', 'қазіргі деректер, өзгертуге болады')?></small></span>
+				<button type="button" class="c2_snb_b c2_snb_save"><i class="fal fa-save"></i> <?=$sn_list ? t::w('c2 Snap new', 'Жаңа нұсқа сақтау') : t::w('c2 Snap save', 'Нұсқа сақтау')?></button>
+				<? if ($sn_list): ?><a class="c2_snb_b" href="/products/cost2/<?=!empty($_GET['f']) ? '?f=1' : ''?>"><i class="fal fa-bookmark"></i> <?=t::w('c2 Snap saved', 'Сақталған нұсқа')?> · <?=$sn_d($sn_list[0]['at'])?></a><? endif ?>
+			<? endif ?>
+		</div>
+	<? endif ?>
 	<? if (!$ready): ?>
 		<div class="c2_card c2_note"><?=t::w('c2 Cost tables are not created yet', 'Себес кестелері әлі жасалмаған')?></div>
+	<? elseif ($sn): ?>
+		<?=c2snap::links($sn['html'], $sn['id'])?>
 	<? else: ?>
+<!--c2snap{-->
 
 		<!-- шаблон + қойындылар (бөлімге өту) + іздеу -->
 		<div class="c2_top">
@@ -270,7 +300,7 @@
 			<div class="c2_stdh">
 				<div class="c2_h"><?=t::w('c2 Price standards', 'Баға стандарттары')?> <small><?=t::w('c2 per order, tg', 'бір заказға, тг')?></small></div>
 				<div class="st_page c2_pfw"><div class="st_seg c2_pf">
-					<a class="st_seg_i<?=$fact ? '' : ' st_seg_act'?>" data-ajx=".c2_page" data-m="plan" href="/products/cost2/"><?=t::w('c2 Plan', 'План')?></a><a class="st_seg_i<?=$fact ? ' st_seg_act' : ''?>" data-ajx=".c2_page" data-m="fact" href="/products/cost2/?f=1"><?=t::w('c2 Fact', 'Факт')?></a>
+					<a class="st_seg_i<?=$fact ? '' : ' st_seg_act'?>" data-ajx=".c2_page" data-m="plan" href="/products/cost2/?live=1"><?=t::w('c2 Plan', 'План')?></a><a class="st_seg_i<?=$fact ? ' st_seg_act' : ''?>" data-ajx=".c2_page" data-m="fact" href="/products/cost2/?live=1&amp;f=1"><?=t::w('c2 Fact', 'Факт')?></a>
 				</div></div>
 			</div>
 			<? if ($fact): ?>
@@ -504,6 +534,7 @@
 
 		</div>
 		<div class="c2_opt" hidden data-o="<?=$h(json_encode($OPT, JSON_UNESCAPED_UNICODE))?>"></div>
+<!--}c2snap-->
 	<? endif ?>
 	</div>
 	<? if (!empty($has_pp)) include __DIR__.'/../cost/prep_pop.php'; ?>
@@ -762,7 +793,17 @@
 		var pfGet = function () { try { return JSON.parse(localStorage.getItem('c2_pf') || '{}') || {}; } catch (e) { return {}; } };
 		var pfSet = function (o) { try { var v = pfGet(); for (var k in o) v[k] = o[k]; localStorage.setItem('c2_pf', JSON.stringify(v)); } catch (e) {} };
 		$(document).on('click', '.c2_pf [data-m]', function () { pfSet({ m: this.dataset.m }); });
-		(function () { var v = pfGet(); if (v.m == 'fact' && !/[?&]f=/.test(location.search) && window.ajxGo) ajxGo('/products/cost2/?f=1', '.c2_page'); })();
+		(function () { var v = pfGet(); if (v.m == 'fact' && !/[?&]f=/.test(location.search) && window.ajxGo) { var sm = location.search.match(/[?&](live=1|snap=\d+)/); ajxGo('/products/cost2/?' + (sm ? sm[1] + '&' : '') + 'f=1', '.c2_page'); } })();
+		// сақталған нұсқалар: таңдау, «Жаңа нұсқа сақтау» (План мен Факт екеуі де бір нұсқаға: екі сұрау)
+		$(document).on('change', '.c2_snsel', function () { location.href = '/products/cost2/?snap=' + this.value + (/[?&]f=1/.test(location.search) ? '&f=1' : ''); });
+		$(document).on('click', '.c2_snb_save', function () {
+			var b = this; if (b.disabled) return; b.disabled = true;
+			var post = function (q) { return fetch('/products/cost2/?live=1&snap_save=1' + q, { method: 'POST', credentials: 'same-origin' }).then(function (r) { return r.text(); }); };
+			post('').then(function (t) {
+				var m = t.trim().match(/^id:(\d+)$/); if (!m) throw 0;
+				return post('&f=1&sid=' + m[1]).then(function () { mess(<?=json_encode(t::w('c2 Snap done', 'Нұсқа сақталды'))?>); location.href = '/products/cost2/' + (/[?&]f=1/.test(location.search) ? '?f=1' : ''); });
+			}).catch(function () { b.disabled = false; mess(T.err, 'warn'); });
+		});
 		// Факт: соңғы толық айдың тапсырыс / ОПиУ деректерімен инпуттарды толтыру (сақтамайды)
 		$(document).on('click', '.c2_fauto', function () {
 			var b = this; b.disabled = true;
@@ -1133,3 +1174,12 @@
 	</script>
 
 <? include "../../block/footer.php"; ?>
+<? if ($sn_cap) {
+	// «Жаңа нұсқа сақтау»: беттің тек кесте бөлігі сақталады (шапка, мәзір, скрипттер емес)
+	$o = (string)ob_get_clean();
+	$a = strpos($o, '<!--c2snap{-->'); $b = strpos($o, '<!--}c2snap-->');
+	if ($a === false || $b === false || $b <= $a) exit('error');
+	$html = substr($o, $a + 14, $b - $a - 14);
+	$id = c2snap::save($cmp, $user_id, $html, !empty($_GET['f']), (int)@$_GET['sid']);
+	exit($id ? 'id:'.$id : 'error');
+} ?>
