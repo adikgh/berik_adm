@@ -34,6 +34,12 @@
 	var MN = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
 	var MNB = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];
 	function dname(d) { var t = new Date(d + 'T00:00:00'); return t.getDate() + ' ' + MN[t.getMonth()]; }
+	// user 2026-12-21: «қосу дегенде күн таңдалмасын, ағымдағы күн қосылсын» — күн өрісі жоқ, әрқашан бүгін (тақырыпта көрінеді)
+	function dayToday(today) {
+		if ($p) $p.find('.qap_t').html($p.find('.qap_t').text() + '<em class="qap_td">' + dname(today) + ' · бүгін</em>');
+		return '<div class="qap_dayf" data-today="' + today + '" hidden></div>';
+	}
+	// Накладной: күнді таңдауға болады (user «тек накладной басқа»)
 	function dayField(today, label) {
 		var h = '<div class="qap_f qap_dayf" data-today="' + today + '"><div class="qap_l">' + (label || 'Күн') + '</div><div class="qap_chips qap_day">';
 		[['Бүгін', 0], ['Кеше', -1], ['Алдыңғы күн', -2]].forEach(function (q, i) { h += '<div class="qap_chip' + (i ? '' : ' qap_on') + '" data-v="' + addDays(today, q[1]) + '">' + q[0] + '</div>'; });
@@ -87,7 +93,7 @@
 				+ '<div class="qap_f"><div class="qap_l">Сома</div><input class="qap_in qap_big qap_sum" inputmode="numeric" placeholder="0"></div>'
 				+ '<div class="qap_f"><div class="qap_l">Не үшін</div><input class="qap_in qap_note" maxlength="255" placeholder="Мысалы: газ баллон, пакет, такси"></div>'
 				+ '<div class="qap_f"><div class="qap_l">Төлем</div><div class="qap_chips qap_pay"><div class="qap_chip qap_on" data-v="cash">Қолма-қол</div><div class="qap_chip" data-v="kaspi">Kaspi</div><div class="qap_chip" data-v="card">Карта</div><div class="qap_chip" data-v="other">Басқа</div></div></div>'
-				+ dayField(r.today)
+				+ dayToday(r.today)
 				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_go"><i class="far fa-plus"></i> Қосу</button></div>'
 				+ '<div class="qap_list"></div>';
 			b.html(h);
@@ -131,7 +137,7 @@
 				+ '<div class="qap_f"><div class="qap_l">Жұмысшы</div><div class="qap_chips qap_who"></div></div>'
 				+ '<div class="qap_f"><div class="qap_l">Сома</div><input class="qap_in qap_big qap_sum" inputmode="numeric" placeholder="0"></div>'
 				+ '<div class="qap_f qap_why" hidden><div class="qap_l">Себебі</div><input class="qap_in qap_note" maxlength="200" placeholder="Мысалы: кешікті, жақсы жұмыс"></div>'
-				+ dayField(r.today)
+				+ dayToday(r.today)
 				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_go"><i class="far fa-check"></i> Сақтау</button></div>'
 				+ '<div class="qap_list"></div>';
 			b.html(h);
@@ -193,7 +199,7 @@
 		};
 		get('/team/zp_quick.php?shift').then(function (r) {
 			if (!r.ok) { b.html('<div class="qap_empty">' + esc(r.err || 'Қате') + '</div>'); return; }
-			b.html(dayField(r.today) + '<div class="qap_shg"></div><div class="qap_hint">Адамды бассаңыз — жұмыста (жасыл), қайта бассаңыз — жоқ. Күндік жалақылыға ставкасы өзі жазылады.</div>'
+			b.html(dayToday(r.today) + '<div class="qap_shg"></div><div class="qap_hint">Адамды бассаңыз — жұмыста (жасыл), қайта бассаңыз — жоқ. Күндік жалақылыға ставкасы өзі жазылады.</div>'
 				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_x2">Дайын</button></div>');
 			load(r.today);
 			b.on('qap_day', function () { load(dayVal()); });

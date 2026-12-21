@@ -90,3 +90,4 @@
 .qap_sh.qap_on > i{ color: #0EA768; }
 .qap_sh.qap_wait{ opacity: .5; pointer-events: none; }
 .qap_hint{ font-size: 12px; color: #9aa09c; font-weight: 600; }
+.qap_td{ display: block; font-style: normal; font-size: 13px; font-weight: 600; color: #0EA768; margin-top: 2px; }
