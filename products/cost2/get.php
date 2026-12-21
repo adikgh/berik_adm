@@ -38,6 +38,9 @@
 		return $r ? ['r', $r] : [null, 0];
 	};
 
+	// Себес ▸ сақталған нұсқаны өшіру (products/cost2/snap.php, «Тарих» тізімі)
+	if ($a == 'snap_del') { require_once __DIR__.'/snap.php'; exit(c2snap::del($cmp, (int)@$_POST['id']) ? 'yes' : 'error'); }
+
 	// ── Тікелей шикізат (тағам түрі 3): шикізатпен байланыс (products/cost2/kind.php, assets/js/products/goods.js). Жауап JSON
 	if (in_array($a, ['goods_info', 'goods_find', 'goods_link', 'goods_new'], true)) {
 		header('Content-Type: application/json; charset=utf-8');
