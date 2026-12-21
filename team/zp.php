@@ -367,7 +367,7 @@
 					<td><input type="text" name="rows[<?=$i?>][n]" class="cl_inp" maxlength="80" value="<?=htmlspecialchars($nm)?>"></td>
 					<td><select name="rows[<?=$i?>][k]" class="cl_inp zp_pk<?=($pk ? '' : ' zp_pk_no')?>">
 						<option value="">— таңдаңыз —</option>
-						<? foreach ($wpos as $k => $pv): ?><option value="<?=$k?>"<?=($pk == $k ? ' selected' : '')?>><?=$pv[0]?><?=(isset($pos_pay[$k]) ? '' : ' — жалақыға жазылмайды')?></option><? endforeach ?>
+						<? foreach (zpay::w_pos_on($cmp) as $k => $pv): ?><option value="<?=$k?>"<?=($pk == $k ? ' selected' : '')?>><?=$pv[0]?><?=(isset($pos_pay[$k]) ? '' : ' — жалақыға жазылмайды')?></option><? endforeach ?>
 					</select></td>
 					<td class="zp_num"><div class="lc_inp_w zp_a"><input type="number" name="rows[<?=$i?>][a]" class="cl_inp zp_sum_i" min="0" step="1" value="<?=(int)$a?>"><span>₸</span></div></td>
 				</tr>
@@ -399,7 +399,7 @@
 		</div>
 		<div class="zp_shg">
 			<? foreach (zpay::shift_groups() as $gk => $gv): $slist = $shift[$gk] ?? []; if (!empty($gv[3]) && !$slist) continue; $n_on = 0; foreach ($slist as $x) if ($x['on']) $n_on++; ?>
-				<div class="zp_shc zp_shc_<?=$gk?>">
+				<div class="zp_shc zp_shc_c<?=(($sh_ci = ($sh_ci ?? -1) + 1) % 7)?>">
 					<div class="zp_shc_h"><i class="fal <?=$gv[1]?>"></i> <?=$gv[0]?><b><?=$n_on?> / <?=count($slist)?></b>
 						</div>
 					<? if (!$slist): ?><div class="zp_mut zp_shc_e">Ешкім жоқ</div><? endif ?>

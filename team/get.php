@@ -8,6 +8,57 @@
 	include_once __DIR__."/lib.php";
 	if (zpay::shift_can($company, $user_id, @$user_right['positions_id']) !== true) { echo 'error'; exit(); } // тек Бастық (user 2026-12-20)
 
+	// Мамандар тізімі (шаблоннан, user 2026-12-21): аты, түрі (ОПиУ жолы), Сменада ма, архив. Өшірілмейді, тек архив.
+	if (isset($_GET['roles'])) {
+		mysqli_report(MYSQLI_REPORT_OFF);
+		$cmp = (int)$company; zpay::roles($cmp); zpay::tpl_table(); $now = date('Y-m-d H:i:s');
+		$a = (string)@$_POST['a']; $id = intval(@$_POST['id']);
+		$nm = mb_substr(zpay::clean_name(@$_POST['name']), 0, 60);
+		$rk = (string)@$_POST['rk']; if (!array_key_exists($rk, zpay::$rk_types)) $rk = '';
+		$sh = !empty($_POST['shift']) ? 1 : 0;
+		$sys = ['st_admin' => 3, 'st_oper' => 5, 'st_kitchen' => 9, 'st_tech' => 5, 'st_agency' => 7, '' => 6][$rk];
+		$ic = ['st_admin' => 'fa-user-cog', 'st_oper' => 'fa-cash-register', 'st_kitchen' => 'fa-hat-chef', 'st_tech' => 'fa-broom', 'st_agency' => 'fa-bullhorn', '' => 'fa-user'][$rk];
+		$row = $id ? mysqli_fetch_assoc(db::query("select * from company_staff_role where id = '$id' and company_id = '$cmp'")) : null;
+		$en = mysqli_real_escape_string(db::$connect, $nm);
+		if ($a == 'add') {
+			if ($nm === '') { echo 'name'; exit(); }
+			if (mysqli_fetch_row(db::query("select id from company_staff_role where company_id = '$cmp' and name = '$en' limit 1"))) { echo 'dup'; exit(); }
+			$mx = mysqli_fetch_row(db::query("select max(sort) from company_staff_role where company_id = '$cmp'"));
+			db::query("insert into company_staff_role (company_id, k, name, rk, sys, shift, icon, sort, upd_dt) values ('$cmp', 'tmp_".mt_rand(100000, 999999)."', '$en', '$rk', '$sys', '$sh', '$ic', '".((int)$mx[0] + 1)."', '$now')");
+			$nid = (int)mysqli_insert_id(db::$connect);
+			$k = 'c_'.implode('', array_map(function ($d) { return chr(97 + (int)$d); }, str_split((string)$nid))); // кілтте тек әріп: c_bcd
+			db::query("update company_staff_role set k = '$k' where id = '$nid'");
+			echo 'yes'; exit();
+		}
+		if (!$row) { echo 'error'; exit(); }
+		if ($a == 'save') {
+			if ($nm === '') { echo 'name'; exit(); }
+			db::query("update company_staff_role set name = '$en', rk = '$rk', sys = '$sys', shift = '$sh', upd_dt = '$now' where id = '$id'");
+			// түрі өзгерсе, жұмысшылардың ОПиУ жолы да ауысады (жаңа жазбалар үшін)
+			if ($rk !== $row['rk']) db::query("update company_staff_pay_tpl set row_key = '".($rk ?: $row['k'])."', zp = ".($rk === '' ? 0 : 'zp')." where company_id = '$cmp' and pos = '".$row['k']."'");
+			echo 'yes'; exit();
+		}
+		if ($a == 'arh') {
+			$v = !empty($_POST['v']) ? 1 : 0;
+			if ($v) {
+				$n = mysqli_fetch_row(db::query("select count(*) from company_staff_pay_tpl where company_id = '$cmp' and pos = '".$row['k']."' and arh = 0"));
+				if ((int)$n[0] > 0) { echo 'used:'.(int)$n[0]; exit(); }
+			}
+			db::query("update company_staff_role set arh = '$v', upd_dt = '$now' where id = '$id'");
+			echo 'yes'; exit();
+		}
+		if ($a == 'sort') {
+			$d = intval(@$_POST['d']) < 0 ? -1 : 1; $all = [];
+			$q = db::query("select id from company_staff_role where company_id = '$cmp' and arh = 0 order by sort asc, id asc");
+			while ($q && $r = mysqli_fetch_row($q)) $all[] = (int)$r[0];
+			$i = array_search($id, $all, true);
+			if ($i !== false && isset($all[$i + $d])) { $t = $all[$i + $d]; $all[$i + $d] = $id; $all[$i] = $t; }
+			foreach ($all as $j => $rid) db::query("update company_staff_role set sort = '$j' where id = '$rid'");
+			echo 'yes'; exit();
+		}
+		echo 'error'; exit();
+	}
+
 	function tm_esc($v) { return mysqli_real_escape_string(db::$connect, trim(strip_tags($v))); }
 
 	// адамның компаниялардағы орны. here — осы компаниядағы лауазымы, other — басқа компанияда жұмыс істейді,

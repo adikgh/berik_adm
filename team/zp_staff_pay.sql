@@ -93,3 +93,21 @@ CREATE TABLE IF NOT EXISTS `company_staff_adj` (
   KEY `company_name` (`company_id`, `name`),
   KEY `company_day` (`company_id`, `day`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Жұмысшылар бонусы мен штрафы (Қалдық = есептелді + бонус − штраф − берілді)';
+
+-- 2026-12-21 Мамандар шаблоны (berik_adm PR «Мамандар»): компанияның лауазымдар тізімі.
+-- Компания алғаш ашқанда жүйенің стандарт тізімі өзі көшіріледі (zpay::role_seed), бұл жерде тек кесте.
+CREATE TABLE IF NOT EXISTS `company_staff_role` (
+	`id` int(11) NOT NULL AUTO_INCREMENT,
+	`company_id` int(11) NOT NULL,
+	`k` varchar(20) NOT NULL COMMENT 'кілт: company_staff_pay_tpl.pos',
+	`name` varchar(60) NOT NULL,
+	`rk` varchar(20) NOT NULL DEFAULT '' COMMENT 'ОПиУ жолы, бос = жалақы жазылмайды',
+	`sys` int(11) NOT NULL DEFAULT 6 COMMENT 'company_staff_positions.id',
+	`shift` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = Сменада өз тобы',
+	`icon` varchar(30) NOT NULL DEFAULT 'fa-user',
+	`sort` int(11) NOT NULL DEFAULT 0,
+	`arh` tinyint(1) NOT NULL DEFAULT 0,
+	`upd_dt` datetime DEFAULT NULL,
+	PRIMARY KEY (`id`),
+	UNIQUE KEY `cmp_k` (`company_id`, `k`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

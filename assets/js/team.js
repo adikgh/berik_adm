@@ -128,6 +128,30 @@ $(document).ready(function() {
 		}, 'html');
 	});
 
+	// Мамандар (user 2026-12-21): шаблоннан көшірілген тізім — аты, түрі, Смена, архив; әр өзгеріс бірден сақталады
+	var rlChanged = 0;
+	var rlErr = { name: 'Атын жазыңыз', dup: 'Бұл маман тізімде бар', error: 'Қате' };
+	var rlPost = function (d, ok) { $.post('/team/get.php?roles', d, function (r) {
+		if (r == 'yes') { rlChanged = 1; ok && ok(); return; }
+		if (/^used:/.test(r)) { mess('Бұл маманда ' + r.split(':')[1] + ' адам бар. Алдымен оларға басқа маман таңдаңыз.'); return; }
+		mess(rlErr[r] || 'Қате');
+	}, 'html'); };
+	var rlRow = function (el) { var t = $(el).closest('.tm_rl_r'); return { a: 'save', id: t.attr('data-id'), name: t.find('.tm_rl_in').val(), rk: t.find('.tm_rl_rk').val(), shift: t.find('.tm_rl_shi').prop('checked') ? 1 : 0 }; };
+	$('html').on('click', '.tm_rl_pop', function () { $('.tm_rl_block').addClass('pop_bl_act'); $('#html').addClass('ovr_h'); });
+	$('html').on('click', '.tm_rl_back', function () { $('.tm_rl_block').removeClass('pop_bl_act'); $('#html').removeClass('ovr_h'); if (rlChanged) location.reload(); });
+	$('html').on('change', '.tm_rl_in, .tm_rl_rk, .tm_rl_shi', function () { var el = this; rlPost(rlRow(el), function () { mess('Сақталды', 'ok'); }); });
+	$('html').on('keydown', '.tm_rl_in, .tm_rl_add_n', function (e) { if (e.key == 'Enter') { e.preventDefault(); $(this).hasClass('tm_rl_add_n') ? $('.tm_rl_add_b').click() : this.blur(); } });
+	$('html').on('click', '.tm_rl_mv i', function () { var t = $(this).closest('.tm_rl_r'), d = +this.getAttribute('data-d');
+		rlPost({ a: 'sort', id: t.attr('data-id'), d: d }, function () { if (d < 0) t.prev('.tm_rl_r').before(t); else t.next('.tm_rl_r').after(t); }); });
+	$('html').on('click', '.tm_rl_a', function () { var t = $(this).closest('.tm_rl_r');
+		rlPost({ a: 'arh', id: t.attr('data-id'), v: 1 }, function () { t.remove(); mess('Архивке жіберілді', 'ok'); }); });
+	$('html').on('click', '.tm_rl_back_arh', function () { var t = $(this).closest('.tm_arh_i');
+		rlPost({ a: 'arh', id: t.attr('data-id'), v: 0 }, function () { location.reload(); }); });
+	$('html').on('click', '.tm_rl_add_b', function () {
+		var n = $('.tm_rl_add_n').val().trim(); if (!n) { mess('Атын жазыңыз'); return; }
+		rlPost({ a: 'add', name: n, rk: $('.tm_rl_add_rk').val(), shift: $('.tm_rl_add_sh').prop('checked') ? 1 : 0 }, function () { location.reload(); });
+	});
+
 	// ЗП бетінен ?w=id — сол жұмысшының терезесі бірден ашылады
 	var m = location.search.match(/[?&]w=(\d+)/);
 	if (m) $('.tm_row').each(function(){ var d = JSON.parse($(this).attr('data-w')); if (d.tid == m[1]) tmOpen(d) });
