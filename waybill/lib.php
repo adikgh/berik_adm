@@ -34,6 +34,7 @@
 				`total` decimal(14,2) NOT NULL DEFAULT 0,
 				`paid` decimal(14,2) NOT NULL DEFAULT 0,
 				`status` tinyint(1) NOT NULL DEFAULT 0,
+				`cost_on` tinyint(1) NOT NULL DEFAULT 0,
 				`comment` text DEFAULT NULL,
 				`user_id` int(11) DEFAULT NULL,
 				`posted_dt` datetime DEFAULT NULL,
@@ -144,7 +145,10 @@
 			return $s;
 		}
 
+		// 0 Жоба → 1 Қабылданды (қалдыққа) → Себеске қосылды (waybill.cost_on = 1: тек сондай накладной шикізат бағасына кіреді, products/cost2/rawtype.php)
+		public static function cost_ready() { return fun::has_col('waybill', 'cost_on'); }
 		public static function status($w) {
+			if ($w['status'] == 1 && !empty($w['cost_on'])) return ['cost', 'Себеске қосылды'];
 			if ($w['status'] == 1) return ['ok', 'Қабылданды'];
 			return ['draft', 'Жоба'];
 		}
@@ -293,6 +297,12 @@
 			return $ok;
 		}
 
+		// Себеске қосу / алу: тек қабылданған накладной
+		public static function cost_set($id, $cmp, $on) {
+			if (!self::cost_ready()) return false;
+			return db::query("update waybill set cost_on = '".($on ? 1 : 0)."', upd_dt = '".date('Y-m-d H:i:s')."' where id = '".(int)$id."' and company_id = '".(int)$cmp."' and status = 1") && mysqli_affected_rows(db::$connect) == 1;
+		}
+
 		// Қабылдауды болдырмау: қалдықтан қайта алу
 		public static function unpost($id, $cmp) {
 			$w = self::get($id, $cmp);
@@ -303,7 +313,7 @@
 				if (!(int)$i['raw_id']) continue;
 				if (!self::move($cmp, $w['branch_id'], $i['raw_id'], -$i['quantity'] * self::f($i), 'unpost', $i['price'] / self::f($i), 'waybill', $id, null, $i['name'])) { $ok = false; break; }
 			}
-			if ($ok) $ok = db::query("update waybill set status = 0, posted_dt = NULL, upd_dt = '".date('Y-m-d H:i:s')."' where id = '".(int)$id."' and status = 1") && mysqli_affected_rows(db::$connect) == 1;
+			if ($ok) $ok = db::query("update waybill set status = 0".(self::cost_ready() ? ", cost_on = 0" : "").", posted_dt = NULL, upd_dt = '".date('Y-m-d H:i:s')."' where id = '".(int)$id."' and status = 1") && mysqli_affected_rows(db::$connect) == 1;
 			if ($ok) mysqli_commit(db::$connect); else mysqli_rollback(db::$connect);
 			return $ok;
 		}

@@ -110,6 +110,14 @@
 		out(true, $r + ['missing_dishes' => count(wb::$sale_missing)]);
 	}
 
+	// Себеске қосу / алу (шикізат бағасы тек «Себеске қосылды» накладнойдан)
+	if (isset($_GET['cost'])) {
+		$id = (int)@$_POST['id']; $on = (int)@$_POST['on'] == 1;
+		if (!wb::cost_ready()) out(false, ['msg' => 'Базаға waybill_cost_on.sql жүктелмеген']);
+		if (!wb::cost_set($id, $cmp, $on)) out(false, ['msg' => 'Тек қабылданған накладнойды себеске қосуға болады']);
+		out(true, ['msg' => $on ? 'Себеске қосылды: бағалар шикізат себесіне кірді' : 'Себестен алынды']);
+	}
+
 	// Қабылдауды болдырмау
 	if (isset($_GET['unpost'])) {
 		$id = (int)@$_POST['id'];

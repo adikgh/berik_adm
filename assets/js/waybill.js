@@ -131,6 +131,14 @@
 		}, 'json').fail(function () { $('.wb_save').removeClass('wb_btn_wait'); say('Байланыс қатесі, қайта көріңіз'); });
 	});
 
+	// Себеске қосу / алу
+	$doc.on('click', '.wb_cost', function () {
+		var b = $(this); if (b.data('busy')) return; b.data('busy', 1);
+		$.post('/waybill/get.php?cost', { id: $doc.data('id'), on: b.data('on') }, function (r) {
+			say(r.msg); b.data('busy', 0);
+			if (r.ok) setTimeout(function () { location.reload(); }, 500);
+		}, 'json');
+	});
 	$doc.on('click', '.wb_unpost', function () {
 		ask('Қабылдауды болдырмаймыз ба?<br>Бұл тауарлар қалдықтан алынады.', function () {
 			$.post('/waybill/get.php?unpost', { id: $doc.data('id') }, function (r) {
