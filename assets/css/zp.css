@@ -406,3 +406,8 @@
 .zp_g.zp_g2 th.zp_lgrp b{color:#0b6b43}
 .zp_g.zp_g2 .zp_lsub th{font-size:12px;padding:6px 8px;background:#eaf7f0;color:#0b6b43;font-weight:600}
 .zp_g.zp_g2 td.zp_gc.zp_today, .zp_g.zp_g2 tfoot td.zp_dt.zp_today{border-left:1px solid #d5ecdf !important}
+
+/* күнді басып ашу (user 2026-12-21) */
+.zp_dlnk{display:block;color:inherit;text-decoration:none;border-radius:8px;padding:2px 4px}
+.zp_dlnk:hover{background:#e3f5ec;color:#0b6b43}
+.zp_g.zp_g2 th.zp_lgrp .zp_dlnk:hover{background:#cfeadb}
