@@ -530,3 +530,42 @@ body::before{ content: ''; position: fixed; z-index: -1; inset: -20%; pointer-ev
 .acc_hd_i:hover{ background: var(--bp-green-bg); color: var(--bp-green-ink); }
 .acc_hd_x{ color: #dc2626; }
 .acc_hd_x:hover{ background: #fdecec; color: #b91c1c; }
+
+/* ---------- Шыны жиектер (user 2026-12-21: «border лерын гласс эффект сиякты, сұр болмасын») ----------
+   Сұр сызық (0 0 0 1px сұр / --bp-line) орнына: жартылай мөлдір ақ фон, ақ жылтыр жиек, жоғарғы жарық сызық, жұмсақ көлеңке.
+   Түстер айнымалыда: қараңғы режим тек осы --bp-glass* мәндерін ауыстырса жетеді. */
+:root{
+	--bp-glass: rgba(255,255,255,.72);
+	--bp-glass-pop: rgba(255,255,255,.80);
+	--bp-glass-bd: rgba(255,255,255,.85);
+	--bp-glass-hi: rgba(255,255,255,.95);
+	--bp-glass-sep: rgba(28,31,29,.08);
+	--bp-glass-blur: blur(22px) saturate(170%);
+	--bp-shadow: inset 0 1px 0 var(--bp-glass-hi), 0 0 0 1px var(--bp-glass-bd), 0 6px 20px rgba(28,31,29,.05), 0 1px 2px rgba(28,31,29,.04);
+	--bp-pop: inset 0 1px 0 var(--bp-glass-hi), 0 0 0 1px var(--bp-glass-bd), 0 18px 48px rgba(28,31,29,.13), 0 2px 6px rgba(28,31,29,.05);
+}
+/* Шапкадағы жолақтар: мөлдір ақ, артындағы қозғалатын фон сәл көрінеді */
+.mp_topc, .ub1_lt, .head_rk select, .tg1_topc, .aheader_bk, .bsel_company .bsel_btn{ background: var(--bp-glass); }
+/* Ашылмалы терезелер: бұлдыр шыны, сұр жиек жоқ */
+.menu_c.acc_menu, .mp_topc .mp_dd_c, .bsel_list, .bcal, .qa_dd, .form_im_sel{
+	background: var(--bp-glass-pop); border: 0; box-shadow: var(--bp-pop);
+	-webkit-backdrop-filter: var(--bp-glass-blur); backdrop-filter: var(--bp-glass-blur);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
+	.menu_c.acc_menu, .mp_topc .mp_dd_c, .bsel_list, .bcal, .qa_dd, .form_im_sel{ background: #fff; }
+}
+/* Ішкі бөлгіштер: шеттеріне қарай сөнетін жіңішке сызық */
+.acc_hd, .acc_lang{ border-bottom: 1px solid transparent; border-image: linear-gradient(90deg, transparent, var(--bp-glass-sep) 15%, var(--bp-glass-sep) 85%, transparent) 1; }
+.bcal_foot{ border-top: 1px solid transparent; border-image: linear-gradient(90deg, transparent, var(--bp-glass-sep) 15%, var(--bp-glass-sep) 85%, transparent) 1; }
+/* Аккаунт мәзірі ішіндегі батырмалар шыны фонда сұр дақ болмасын */
+.acc_menu .acc_lang_i, .acc_menu .acc_hd_i, .acc_menu .acc_hd_av{ background: rgba(28,31,29,.045); }
+.acc_menu .acc_lang_act, .acc_menu .acc_lang_act:hover{ background: var(--bp-green-bg); }
+.acc_menu .menu_ci:hover, .bsel_i:hover{ background: rgba(28,31,29,.05); }
+.acc_menu .acc_hd_i:hover{ background: var(--bp-green-bg); }
+.acc_menu .acc_hd_x:hover{ background: #fdecec; }
+.tst{ background: var(--bp-glass-pop); -webkit-backdrop-filter: var(--bp-glass-blur); backdrop-filter: var(--bp-glass-blur); }
+/* Мобильде аккаунт мәзірі төменнен шығатын парақ: ақ қалады (тұтқасы ақ) */
+@media (max-width: 768px){
+	.ub1_lx .menu_c.acc_menu, .menu_act .ub1_lx .menu_c.acc_menu{ background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -10px 40px rgba(0,0,0,.18); }
+	.tst{ background: #fff; }
+}
