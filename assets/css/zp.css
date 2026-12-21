@@ -429,3 +429,15 @@
 /* Смена статустар бойынша (user 2026-12-21): топтар бағандар болып қатар тұрады, ені динамикалық (экранға қарай қатарда 2–4), ішінде адамдар бірінің астында бірі */
 .zp_shg{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));align-items:start}
 .zp_shc{align-self:start}
+/* Топтар бөлек-бөлек ерекшеленеді (user 2026-12-21): әр топтың өз түсі, ақ карточка, түсті тақырып */
+.zp_shc{--gc:#0EA768;--gb:#e9f7f0;background:#fff;border:1px solid #e6e8e4;border-top:4px solid var(--gc);box-shadow:0 2px 6px rgba(20,30,25,.06);padding:0 10px 10px;overflow:hidden}
+.zp_shc .zp_shc_h{margin:0 -10px 4px;padding:10px 14px;background:var(--gb);color:#1c1f1d}
+.zp_shc .zp_shc_h i{color:var(--gc)}
+.zp_shc .zp_shc_h b{background:#fff;color:var(--gc);padding:2px 8px;border-radius:999px}
+.zp_shc_adm{--gc:#2f6fed;--gb:#eaf1fe}
+.zp_shc_oper{--gc:#8b5cf6;--gb:#f2edfe}
+.zp_shc_sushi{--gc:#e8590c;--gb:#fff1e8}
+.zp_shc_pizza{--gc:#d6336c;--gb:#fdecf2}
+.zp_shc_prep{--gc:#0c8599;--gb:#e6f6f8}
+.zp_shc_tech{--gc:#6b7280;--gb:#f1f2f4}
+.zp_shc_cook{--gc:#b08900;--gb:#fbf5e0}
