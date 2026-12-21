@@ -4,6 +4,8 @@
 	if (window.qapReady) return; window.qapReady = 1;
 	var $p, CSRF = '';
 	function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+	// Смена ұяшығында ₸-сыз (user 2026-12-21: «тенге неге астына түсіп кеткен» — кейбір қаріпте ₸ жеке жолға түседі)
+	function num0(v) { return String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); }
 	function money(v) { return String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0₸'; }
 	function num(v) { var n = parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; }
 	function ymd(t) { var z = function (n) { return (n < 10 ? '0' : '') + n; }; return t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()); }
@@ -196,7 +198,7 @@
 					var n = g.p.filter(function (x) { return x.on; }).length;
 					s += '<div class="qap_f qap_shgr"><div class="qap_l qap_shl"><span><i class="fal ' + g.ic + '"></i> ' + esc(g.n) + '</span><em>' + n + ' / ' + g.p.length + ' жұмыста</em></div><div class="qap_shc">';
 					if (!g.p.length) s += '<div class="qap_empty">Бұл топта жұмысшы жоқ</div>';
-					g.p.forEach(function (x) { any = 1; s += '<div class="qap_sh' + (x.on ? ' qap_on' : '') + '" data-n="' + esc(x.n) + '" data-p="' + x.p + '"><i class="far ' + (x.on ? 'fa-check-circle' : 'fa-circle') + '"></i><span><b>' + esc(x.n) + '</b><em>' + (x.on && x.a ? money(x.a) : (!x.on && x.r ? 'ставка ' + money(x.r) : esc(x.pn))) + '</em></span></div>'; });
+					g.p.forEach(function (x) { any = 1; s += '<div class="qap_sh' + (x.on ? ' qap_on' : '') + '" data-n="' + esc(x.n) + '" data-p="' + x.p + '"><i class="far ' + (x.on ? 'fa-check-circle' : 'fa-circle') + '"></i><span><b>' + esc(x.n) + '</b><em>' + (x.on && x.a ? num0(x.a) : (!x.on && x.r ? 'ставка ' + num0(x.r) : esc(x.pn))) + '</em></span></div>'; });
 					s += '</div></div>';
 				});
 				if (!any) s += '<div class="qap_empty">Жұмысшылар тізімі бос. Алдымен «Жұмысшылар» бетінде қосыңыз.</div>';
