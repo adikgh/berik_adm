@@ -172,6 +172,43 @@
 		});
 	}
 
+	// ---------- Смена ----------
+	function openSh() {
+		var b = shell('fa-calendar-check', 'Смена');
+		var load = function (d) {
+			return get('/team/zp_quick.php?shift&d=' + (d || '')).then(function (r) {
+				if (!r.ok) { b.find('.qap_shg').html('<div class="qap_empty">' + esc(r.err || 'Қате') + '</div>'); return r; }
+				var s = '', any = 0;
+				r.groups.forEach(function (g) {
+					var n = g.p.filter(function (x) { return x.on; }).length;
+					s += '<div class="qap_f"><div class="qap_l qap_shl"><span><i class="fal ' + g.ic + '"></i> ' + esc(g.n) + '</span><em>' + n + ' / ' + g.p.length + ' жұмыста</em></div><div class="qap_shc">';
+					if (!g.p.length) s += '<div class="qap_empty">Бұл топта жұмысшы жоқ</div>';
+					g.p.forEach(function (x) { any = 1; s += '<div class="qap_sh' + (x.on ? ' qap_on' : '') + '" data-n="' + esc(x.n) + '" data-p="' + x.p + '"><i class="far ' + (x.on ? 'fa-check-circle' : 'fa-circle') + '"></i><span><b>' + esc(x.n) + '</b><em>' + esc(x.pn) + (x.on && x.a ? ' · ' + money(x.a) : (!x.on && x.r ? ' · ставка ' + money(x.r) : '')) + '</em></span></div>'; });
+					s += '</div></div>';
+				});
+				if (!any) s += '<div class="qap_empty">Жұмысшылар тізімі бос. Алдымен «Жұмысшылар» бетінде қосыңыз.</div>';
+				b.find('.qap_shg').html(s); b.data('csrf', r.csrf);
+				return r;
+			});
+		};
+		get('/team/zp_quick.php?shift').then(function (r) {
+			if (!r.ok) { b.html('<div class="qap_empty">' + esc(r.err || 'Қате') + '</div>'); return; }
+			b.html(dayField(r.today) + '<div class="qap_shg"></div><div class="qap_hint">Адамды бассаңыз — жұмыста (жасыл), қайта бассаңыз — жоқ. Күндік жалақылыға ставкасы өзі жазылады.</div>'
+				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_x2">Дайын</button></div>');
+			load(r.today);
+			b.on('qap_day', function () { load(dayVal()); });
+			b.on('click', '.qap_x2', close);
+			b.on('click', '.qap_sh', function () {
+				var $s = $(this), on = !$s.hasClass('qap_on');
+				if ($s.hasClass('qap_wait')) return;
+				$s.addClass('qap_wait');
+				$.post('/team/zp_get.php', { csrf: b.data('csrf'), a: 'shift', n: $s.attr('data-n'), p: $s.attr('data-p'), d: dayVal(), on: on ? 1 : 0 }, null, 'json')
+					.done(function (x) { if (!x || !x.ok) { $s.removeClass('qap_wait'); return toast((x && x.err) || 'Қате'); } load(dayVal()); })
+					.fail(function () { $s.removeClass('qap_wait'); toast('Байланыс қатесі'); });
+			});
+		});
+	}
+
 	// ---------- Накладной ----------
 	function openWb() {
 		var b = shell('fa-file-invoice', 'Жаңа накладной', true);
@@ -246,6 +283,6 @@
 
 	$(document).on('click', '.qa_i[data-qa]', function (e) {
 		e.preventDefault(); $('.head_qa').removeClass('qa_on'); $('body').removeClass('bm_open'); $('.bm_pop, .acc_menu').removeClass('menu_act');
-		({ exp: openExp, zp: openZp, wb: openWb })[this.getAttribute('data-qa')]();
+		({ exp: openExp, sh: openSh, zp: openZp, wb: openWb })[this.getAttribute('data-qa')]();
 	});
 })();
