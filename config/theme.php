@@ -6,7 +6,6 @@
 //   adm_snow_n     1 аз | 2 орташа | 3 көп
 //   adm_snow_cap   1 = шапкадағы блоктардың үстінде қар қалпағы
 //   adm_snow_pile      1 = қар футерге жиналады (әдепкі 1), adm_snow_pile_max ең биігі, экран биіктігінің %-ы (әдепкі 15)
-//   adm_snow_kids      1 = жиналған қарда шана тепкен және аққала жасап жатқан балалар (әдепкі 1)
 //   adm_snow_from, adm_snow_to   Y-m-d, бос болса шексіз (мысалы 2026-12-01 … 2027-02-28)
 // Пайдаланушының өз таңдауы браузерде (localStorage bp_theme, bp_snow), базаға жазылмайды.
 if (!function_exists('adm_theme')) {
@@ -30,7 +29,6 @@ if (!function_exists('adm_theme')) {
 			'snow_n' => $n >= 1 && $n <= 3 ? $n : 2,
 			'pile' => $snow && sys_set('adm_snow_pile', '1') !== '0',
 			'pile_max' => $pm >= 3 && $pm <= 30 ? $pm : 15,
-			'kids' => $snow && sys_set('adm_snow_kids', '1') !== '0',
 			'snow_cap' => $snow && sys_set('adm_snow_cap', '0') === '1', // әдепкі өшірулі (user 2026-12-21: ұнамады)
 		];
 	}
