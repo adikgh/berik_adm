@@ -517,3 +517,12 @@ body::before{ content: ''; position: fixed; z-index: -1; inset: -20%; pointer-ev
 	100%{ transform: translate3d(-4%,3%,0) rotate(-6deg) scale(1.02); }
 }
 @media (prefers-reduced-motion: reduce){ body::before{ animation: none; } }
+
+/* Аккаунт мәзірі: «Аккаунт» пен «Шығу» аттың оң жағында иконка-батырма (user 2026-12-21) */
+.acc_hd_t{ flex: 1; min-width: 0; }
+.acc_hd_t div, .acc_hd_t span{ display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc_hd_b{ display: flex; gap: 6px; flex-shrink: 0; }
+.acc_hd_i{ width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--bp-pill); color: var(--bp-text2); font-size: 17px; transition: background-color .15s var(--bp-ease), color .15s var(--bp-ease); }
+.acc_hd_i:hover{ background: var(--bp-green-bg); color: var(--bp-green-ink); }
+.acc_hd_x{ color: #dc2626; }
+.acc_hd_x:hover{ background: #fdecec; color: #b91c1c; }

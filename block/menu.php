@@ -204,6 +204,13 @@
 									<div><?=htmlspecialchars(trim(@$user['name'].' '.@$user['surname']))?></div>
 									<? if (@$user['phone']): ?><span><?=@$user['phone']?></span><? endif ?>
 								</div>
+								<? // Аккаунт пен Шығу аттың жанында иконка-батырма (user 2026-12-21) ?>
+								<div class="acc_hd_b">
+									<? if (empty($dist)): // Раздачада «Аккаунт» мәзірдің өзінде (orders/dist/acc.php) ?>
+									<a class="acc_hd_i ac_open" href="/acc/" title="<?=t::w('Account', 'Аккаунт')?>" aria-label="<?=t::w('Account', 'Аккаунт')?>"><i class="fal fa-user"></i></a>
+									<? endif ?>
+									<a class="acc_hd_i acc_hd_x" href="/exit.php" title="<?=t::w('Log out', 'Шығу')?>" aria-label="<?=t::w('Log out', 'Шығу')?>"><i class="fal fa-sign-out"></i></a>
+								</div>
 							</div>
 							<div class="acc_lang">
 								<div class="acc_lang_h"><i class="fal fa-globe"></i> <?=t::w('Language', 'Тіл')?></div>
@@ -256,16 +263,6 @@
 									</a>
 								<? endif ?>
 								<? endif // Раздача / Кухня хосты ?>
-								<? if (empty($dist)): // Раздачада «Аккаунт» мәзірдің өзінде (orders/dist/acc.php) ?>
-								<a class="menu_ci ac_open" href="/acc/">
-									<div class="menu_cin"><i class="fal fa-user"></i></div>
-									<div class="menu_cih"><?=t::w('Account', 'Аккаунт')?></div>
-								</a>
-								<? endif ?>
-								<a class="menu_ci acc_exit" href="/exit.php">
-									<div class="menu_cin"><i class="fal fa-sign-out"></i></div>
-									<div class="menu_cih"><?=t::w('Log out', 'Шығу')?></div>
-								</a>
 							</div>
 						</div>
 					</div>
