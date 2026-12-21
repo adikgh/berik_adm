@@ -204,4 +204,14 @@ html.bp-dark .c2_dot{ background: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,
 html.bp-dark .c2_snb_lv{ color: #55e7aa; }
 html.bp-dark .c2_snapv .c2_e{ border-bottom: 0 !important; }
 html.bp-dark .c2_snapv .c2_stf input{ background: #0f1311; }
+html.bp-dark .c2_snh_t span{ background: rgba(255,255,255,0.063); }
+html.bp-dark .c2_snh_l{ background: #171c19; box-shadow: 0 12px 32px rgba(0,0,0,0.352); }
+html.bp-dark .c2_snh_i:hover{ background: #1e221d; }
+html.bp-dark .c2_snh_i a{ color: var(--bp-text, #e7ebe8); }
+html.bp-dark .c2_snh_i a small{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .c2_snh_act{ background: #132232; }
+html.bp-dark .c2_snh_act a b{ color: #5694dc; }
+html.bp-dark .c2_snh_x{ border: 0; background: transparent; color: var(--bp-muted, #8c958f); }
+html.bp-dark .c2_snh_x:hover{ color: #dc2626; background: #3a1c1c; }
+html.bp-dark .c2_snh_x.c2_x_ask{ color: #fff; background: #dc2626; }
 }

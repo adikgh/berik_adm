@@ -18,6 +18,20 @@
 		if ($sn && $sn['html'] === null) $sn['html'] = '<div class="c2_card c2_note">'.t::w('c2 Snap no fact', 'Бұл нұсқада Факт беті сақталмаған').'</div>';
 	}
 	$sn_d = function ($at) { return date('d.m.Y H:i', strtotime($at)); };
+	// «Тарих»: барлық нұсқа (жаңасы жоғарыда), кім сақтағаны, ашу / өшіру
+	$sn_un = [];
+	if ($sn_list) { $ids = implode(',', array_unique(array_map(function ($x) { return (int)$x['user']; }, $sn_list))); $q = db::query("select id, name, surname from user where id in ($ids)"); while ($q && $r = mysqli_fetch_assoc($q)) $sn_un[(int)$r['id']] = trim($r['name'].' '.$r['surname']); }
+	$sn_hist = function ($cur) use ($sn_list, $sn_un, $sn_d) {
+		if (!$sn_list) return '';
+		$fq = !empty($_GET['f']) ? '&amp;f=1' : '';
+		$o = '<div class="c2_snh"><button type="button" class="c2_snb_b c2_snh_t"><i class="fal fa-history"></i> '.t::w('c2 Snap history', 'Тарих').' <span>'.count($sn_list).'</span></button><div class="c2_snh_l" hidden>';
+		foreach ($sn_list as $i => $x) {
+			$u = $sn_un[$x['user']] ?? '';
+			$o .= '<div class="c2_snh_i'.($x['id'] == $cur ? ' c2_snh_act' : '').'"><a href="/products/cost2/?snap='.$x['id'].$fq.'"><b>'.$sn_d($x['at']).'</b><small>'.htmlspecialchars($u, ENT_QUOTES).($i ? '' : ($u !== '' ? ' · ' : '').t::w('c2 Snap last', 'соңғы')).'</small></a>'
+				.'<button type="button" class="c2_snh_x" data-id="'.$x['id'].'" data-cur="'.($x['id'] == $cur ? 1 : 0).'" title="'.htmlspecialchars(t::w('c2 Delete', 'Өшіру'), ENT_QUOTES).'"><i class="fal fa-trash-alt"></i></button></div>';
+		}
+		return $o.'</div></div>';
+	};
 	$h = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES); };
 	$f = function ($v) { return cost::fmt($v); };
 	$isw = function ($u) { return in_array(mb_strtolower(trim((string)$u)), ['кг', 'л']); };
@@ -248,12 +262,13 @@
 		<div class="c2_snb<?=$sn ? '' : ' c2_snb_live'?>">
 			<? if ($sn): ?>
 				<span class="c2_snb_i"><i class="fal fa-bookmark"></i> <?=t::w('c2 Snap saved', 'Сақталған нұсқа')?> · <b><?=$sn_d($sn['at'])?></b> <small><?=t::w('c2 Snap hint', 'осы сәтке дейінгі деректер, кейінгі өзгерістер кірмейді')?></small></span>
-				<? if (count($sn_list) > 1): ?><select class="c2_in c2_snsel" aria-label="<?=$h(t::w('c2 Snap versions', 'Нұсқалар'))?>"><? foreach ($sn_list as $i => $x): ?><option value="<?=$x['id']?>"<?=$x['id'] == $sn['id'] ? ' selected' : ''?>><?=$sn_d($x['at'])?><?=$i ? '' : ' · '.$h(t::w('c2 Snap last', 'соңғы'))?></option><? endforeach ?></select><? endif ?>
+				<?=$sn_hist($sn['id'])?>
 				<a class="c2_snb_b c2_snb_lv" href="/products/cost2/?live=1<?=!empty($_GET['f']) ? '&amp;f=1' : ''?>"><i class="c2_dot"></i> Live</a>
 			<? else: ?>
 				<span class="c2_snb_i"><i class="c2_dot"></i> <b>Live</b> <small><?=t::w('c2 Live hint', 'қазіргі деректер, өзгертуге болады')?></small></span>
 				<button type="button" class="c2_snb_b c2_snb_save"><i class="fal fa-save"></i> <?=$sn_list ? t::w('c2 Snap new', 'Жаңа нұсқа сақтау') : t::w('c2 Snap save', 'Нұсқа сақтау')?></button>
 				<? if ($sn_list): ?><a class="c2_snb_b" href="/products/cost2/<?=!empty($_GET['f']) ? '?f=1' : ''?>"><i class="fal fa-bookmark"></i> <?=t::w('c2 Snap saved', 'Сақталған нұсқа')?> · <?=$sn_d($sn_list[0]['at'])?></a><? endif ?>
+				<?=$sn_hist(0)?>
 			<? endif ?>
 		</div>
 	<? endif ?>
@@ -795,7 +810,21 @@
 		$(document).on('click', '.c2_pf [data-m]', function () { pfSet({ m: this.dataset.m }); });
 		(function () { var v = pfGet(); if (v.m == 'fact' && !/[?&]f=/.test(location.search) && window.ajxGo) { var sm = location.search.match(/[?&](live=1|snap=\d+)/); ajxGo('/products/cost2/?' + (sm ? sm[1] + '&' : '') + 'f=1', '.c2_page'); } })();
 		// сақталған нұсқалар: таңдау, «Жаңа нұсқа сақтау» (План мен Факт екеуі де бір нұсқаға: екі сұрау)
-		$(document).on('change', '.c2_snsel', function () { location.href = '/products/cost2/?snap=' + this.value + (/[?&]f=1/.test(location.search) ? '&f=1' : ''); });
+		// «Тарих» тізімі: ашу / жабу, нұсқаны өшіру (екінші басу растайды)
+		$(document).on('click', '.c2_snh_t', function (e) { e.stopPropagation(); var l = this.nextElementSibling; l.hidden = !l.hidden; });
+		$(document).on('click', function (e) { if (!$(e.target).closest('.c2_snh').length) $('.c2_snh_l').prop('hidden', true); });
+		$(document).on('click', '.c2_snh_x', function (e) {
+			e.preventDefault(); e.stopPropagation();
+			var b = this;
+			if (!b.classList.contains('c2_x_ask')) { b.classList.add('c2_x_ask'); b.title = <?=json_encode(t::w('c2 Snap del ask', 'Нұсқаны өшіру үшін тағы басыңыз'))?>; mess(b.title, 'warn'); setTimeout(function () { b.classList.remove('c2_x_ask'); }, 2500); return; }
+			var fd = new FormData(); fd.append('id', b.dataset.id);
+			fetch('/products/cost2/get.php?a=snap_del', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) {
+				if (t.trim() != 'yes') { mess(T.err, 'warn'); return; }
+				if (b.dataset.cur == '1' || b.closest('.c2_snh_l').children.length < 2) { location.href = '/products/cost2/' + (/[?&]live=1/.test(location.search) ? '?live=1' : ''); return; }
+				var cnt = b.closest('.c2_snh').querySelector('.c2_snh_t span'); cnt.textContent = +cnt.textContent - 1;
+				b.closest('.c2_snh_i').remove(); mess(T.saved);
+			}).catch(function () { mess(T.net, 'err'); });
+		});
 		$(document).on('click', '.c2_snb_save', function () {
 			var b = this; if (b.disabled) return; b.disabled = true;
 			var post = function (q) { return fetch('/products/cost2/?live=1&snap_save=1' + q, { method: 'POST', credentials: 'same-origin' }).then(function (r) { return r.text(); }); };
