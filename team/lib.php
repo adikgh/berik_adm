@@ -122,6 +122,16 @@
 				db::query("insert ignore into company_staff_role (company_id, k, name, rk, sys, shift, icon, sort, upd_dt) values ('$cmp', '$k', '".mysqli_real_escape_string(db::$connect, $v[0])."', '{$v[1]}', '{$v[2]}', '{$v[3]}', '{$v[4]}', '".($i++)."', '$now')");
 		}
 
+		// Жүйедегі рөл → қай сайтқа кіреді (user 2026-12-21: «кім жүйеге кіретінін атауымен, сілтемесімен»)
+		public static $sys_names = [2 => 'Директор', 3 => 'Басқарушы', 4 => 'Менеджер', 7 => 'Маркетолог', 5 => 'Кассир', 8 => 'Раздача', 9 => 'Аспазшы', 6 => 'Курьер', 10 => 'Поставщик'];
+		public static function sys_site($sys) {
+			$live = preg_match('~gprog\.kz$~i', (string)@$_SERVER['HTTP_HOST']);
+			$m = [5 => ['Касса', 'pos'], 6 => ['Курьер', 'dlv'], 8 => ['Раздача', 'dst'], 9 => ['Кухня', 'ktc']];
+			$x = $m[(int)$sys] ?? ['Админ', 'adm'];
+			$host = $live ? ['adm' => 'admb', 'pos' => 'posb', 'dlv' => 'dlvb', 'dst' => 'dstb', 'ktc' => 'ktcb'][$x[1]].'.gprog.kz' : $x[1].'.berik.c';
+			return ['n' => $x[0], 'host' => $host, 'url' => ($live ? 'https://' : 'http://').$host.'/'];
+		}
+
 		// Жұмысшы лауазымдары → [k => [аты, ОПиУ жолы]] (компанияның мамандар тізімінен, архивтегілер де бар)
 		public static function w_pos($cmp = null) { $o = []; foreach (self::roles($cmp) as $k => $r) $o[$k] = [$r['name'], $r['rk']]; return $o; }
 		// таңдауға: тек архивте жоқтары
