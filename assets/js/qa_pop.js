@@ -28,17 +28,50 @@
 	function close() { if (!$p) return; $p.remove(); $p = null; $('#html').removeClass('ovr_h'); }
 	$(document).on('keydown', function (e) { if (e.key === 'Escape' && $p) close(); });
 	// чиптер: бір таңдау
-	$(document).on('click', '.qap .qap_chips .qap_chip, .qap .qap_seg .qap_chip', function () { $(this).addClass('qap_on').siblings().removeClass('qap_on'); });
+	$(document).on('click', '.qap .qap_chips .qap_chip:not(.qap_dpk), .qap .qap_seg .qap_chip', function () { $(this).addClass('qap_on').siblings().removeClass('qap_on'); });
 	function chipVal(sel) { return $p.find(sel + ' .qap_on').attr('data-v') || ''; }
-	// күн: Бүгін / Кеше / Алдыңғы күн / дата
-	function dayField(today) {
-		var h = '<div class="qap_f"><div class="qap_l">Күн</div><div class="qap_chips qap_day">';
+	// күн: Бүгін / Кеше / Алдыңғы күн / «Басқа күн» — өзіміздің күнтізбе (браузердің date өрісі емес), болашақ жабық
+	var MN = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
+	var MNB = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];
+	function dname(d) { var t = new Date(d + 'T00:00:00'); return t.getDate() + ' ' + MN[t.getMonth()]; }
+	function dayField(today, label) {
+		var h = '<div class="qap_f qap_dayf" data-today="' + today + '"><div class="qap_l">' + (label || 'Күн') + '</div><div class="qap_chips qap_day">';
 		[['Бүгін', 0], ['Кеше', -1], ['Алдыңғы күн', -2]].forEach(function (q, i) { h += '<div class="qap_chip' + (i ? '' : ' qap_on') + '" data-v="' + addDays(today, q[1]) + '">' + q[0] + '</div>'; });
-		return h + '<input type="date" class="qap_in qap_dayin" style="width:auto;height:38px" max="' + today + '"></div></div>';
+		return h + '<div class="qap_chip qap_dpk" data-v=""><span><i class="fal fa-calendar-alt"></i> <b>Басқа күн</b></span></div></div><div class="qap_cal" hidden></div></div>';
 	}
-	function dayVal() { var c = $p.find('.qap_day .qap_on'); return c.length ? c.attr('data-v') : $p.find('.qap_dayin').val(); }
-	$(document).on('change', '.qap_dayin', function () { if (this.value) $(this).siblings().removeClass('qap_on'); $(this).trigger('qap_day'); });
-	$(document).on('click', '.qap_day .qap_chip', function () { $(this).siblings('.qap_dayin').val(''); $(this).trigger('qap_day'); });
+	function dayVal() { return $p.find('.qap_day .qap_on').attr('data-v') || $p.find('.qap_dayf').attr('data-today'); }
+	function calRender($f, view) {
+		var today = $f.attr('data-today'), sel = dayVal(), y = view.getFullYear(), m = view.getMonth();
+		var first = new Date(y, m, 1), st = new Date(first); st.setDate(1 - (first.getDay() + 6) % 7);
+		var nextOff = ymd(new Date(y, m + 1, 1)) > today;
+		var h = '<div class="qap_calh"><a class="qap_caln" data-nav="-1"><i class="far fa-angle-left"></i></a><b>' + MNB[m] + ' ' + y + '</b><a class="qap_caln' + (nextOff ? ' qap_off' : '') + '" data-nav="1"><i class="far fa-angle-right"></i></a></div><div class="qap_calg">';
+		['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'].forEach(function (w) { h += '<span class="qap_calw">' + w + '</span>'; });
+		for (var i = 0; i < 42; i++) {
+			var d = ymd(st), c = 'qap_cald' + (st.getMonth() !== m ? ' qap_calo' : '') + (d === today ? ' qap_calt' : '') + (d === sel ? ' qap_on' : '') + (d > today ? ' qap_off' : '');
+			h += '<span class="' + c + '" data-d="' + d + '">' + st.getDate() + '</span>';
+			st.setDate(st.getDate() + 1);
+			if (i >= 34 && st.getMonth() !== m) break;
+		}
+		$f.find('.qap_cal').html(h + '</div>').data('view', view);
+	}
+	$(document).on('click', '.qap_day .qap_chip:not(.qap_dpk)', function () { $(this).closest('.qap_dayf').find('.qap_cal').prop('hidden', true); $(this).trigger('qap_day'); });
+	$(document).on('click', '.qap_dpk', function () {
+		var $f = $(this).closest('.qap_dayf'), c = $f.find('.qap_cal');
+		if (!c.prop('hidden') && c.html()) { c.prop('hidden', true); return; }
+		calRender($f, new Date((dayVal() || $f.attr('data-today')) + 'T00:00:00')); c.prop('hidden', false);
+	});
+	$(document).on('click', '.qap_caln:not(.qap_off)', function () {
+		var $f = $(this).closest('.qap_dayf'), v = new Date($f.find('.qap_cal').data('view')); v.setDate(1); v.setMonth(v.getMonth() + (+this.getAttribute('data-nav'))); calRender($f, v);
+	});
+	$(document).on('click', '.qap_cald:not(.qap_off)', function () {
+		var $f = $(this).closest('.qap_dayf'), d = this.getAttribute('data-d'), today = $f.attr('data-today'), chips = $f.find('.qap_day .qap_chip');
+		chips.removeClass('qap_on');
+		var same = chips.filter('[data-v="' + d + '"]').not('.qap_dpk');
+		if (same.length) { same.addClass('qap_on'); $f.find('.qap_dpk b').text('Басқа күн'); }
+		else $f.find('.qap_dpk').attr('data-v', d).addClass('qap_on').find('b').text(dname(d));
+		$f.find('.qap_cal').prop('hidden', true);
+		$f.trigger('qap_day');
+	});
 
 	// ---------- Расход ----------
 	function openExp() {
@@ -155,8 +188,8 @@
 				+ '<div class="qap_f"><div class="qap_l">Тауарлар</div><div class="qap_wb"><div class="qap_wbr qap_wbh"><span>Атауы</span><span>Саны</span><span>Өлшем</span><span>Бағасы</span><span style="text-align:right">Сома</span><span></span></div></div>'
 				+ '<button type="button" class="qap_add"><i class="far fa-plus"></i> Тауар қосу</button>' + dl + '</div>'
 				+ '<div class="qap_tot"><span>Барлығы</span><span class="qap_total">0 ₸</span></div>'
-				+ '<div class="qap_row2"><div class="qap_f"><div class="qap_l">Күні</div><input type="date" class="qap_in qap_date" value="' + r.today + '"></div>'
-				+ '<div class="qap_f"><div class="qap_l">Төленді</div><input class="qap_in qap_paid" inputmode="numeric" placeholder="0"></div></div>'
+				+ dayField(r.today, 'Күні')
+				+ '<div class="qap_f"><div class="qap_l">Төленді</div><input class="qap_in qap_paid" inputmode="numeric" placeholder="0"></div>'
 				+ '<div class="qap_chips qap_payq"><div class="qap_chip" data-v="all">Толық төленді</div><div class="qap_chip" data-v="none">Қарызға</div></div>'
 				+ '<div class="qap_row2"><div class="qap_f"><div class="qap_l">Құжат №</div><input class="qap_in qap_docno" placeholder="міндетті емес"></div>'
 				+ '<div class="qap_f"><div class="qap_l">Түсініктеме</div><input class="qap_in qap_cmt" placeholder="міндетті емес"></div></div>'
@@ -201,7 +234,7 @@
 				var sup = chipVal('.qap_sup');
 				if (sup === 'new' && !b.find('.qap_supnew').val().trim()) { b.find('.qap_supnew').focus(); return toast('Жаңа жеткізушінің атын жазыңыз'); }
 				btn.classList.add('qap_wait');
-				post('/waybill/get.php?save', { supplier_id: sup || 0, supplier_new: b.find('.qap_supnew').val(), doc_date: b.find('.qap_date').val(), doc_no: b.find('.qap_docno').val(),
+				post('/waybill/get.php?save', { supplier_id: sup || 0, supplier_new: b.find('.qap_supnew').val(), doc_date: dayVal(), doc_no: b.find('.qap_docno').val(),
 					comment: b.find('.qap_cmt').val(), paid: num(b.find('.qap_paid').val()), items: JSON.stringify(items), post: btn.getAttribute('data-post') }).then(function (x) {
 					btn.classList.remove('qap_wait');
 					if (!x.ok) return toast(x.msg || x.err || 'Қате');
