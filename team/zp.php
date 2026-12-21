@@ -14,7 +14,7 @@
 	$cmp = (int)$company;
 	if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 	mysqli_report(MYSQLI_REPORT_OFF);
-	if ($cmp) { rnp_table(); zpay::table(); zpay::tpl_table(); zpay::payout_table(); zpay::shift_table(); }
+	if ($cmp) { rnp_table(); zpay::table(); zpay::tpl_table(); zpay::payout_table(); zpay::shift_table(); zpay::adj_table(); }
 
 	$roles = ['st_kitchen' => 'Повар', 'st_oper' => 'Оператор', 'st_admin' => 'Админ', 'st_agency' => 'Маркетолог'];
 	$roles_old = ['st_hall' => 'Зал (ескі)', 'st_other' => 'Басқада (ескі)'];
@@ -178,6 +178,28 @@
 					db::query("insert into company_staff_payout (company_id, name, day, amount, upd_by, ins_dt) values ('$cmp', '".mysqli_real_escape_string(db::$connect, $nm)."', '$pd', '$a', '$uid', '$now')");
 					header('location: '.$back.'paid'); exit;
 				}
+			} elseif (isset($_POST['adj'])) {
+				$kd = @$_POST['kind'] == 'b' ? 'b' : 'f'; $kw = $kd == 'b' ? 'бонус' : 'штраф';
+				$nm = zpay::clean_name(@$_POST['name']); $a = $num(@$_POST['amount']);
+				$why = mb_substr(trim(strip_tags((string)@$_POST['reason'])), 0, 200);
+				if ($nm === '' || $a <= 0) $msg = 'Кімге және қанша '.$kw.' екенін жазыңыз';
+				else {
+					$n = mysqli_real_escape_string(db::$connect, $nm);
+					$t = mysqli_fetch_assoc(db::query("select pos from company_staff_pay_tpl where company_id = '$cmp' and name = '$n' order by arh asc, id desc limit 1"));
+					$rk = $t ? zpay::pos_rk($t['pos']) : '';
+					if ($rk === '') { $l = mysqli_fetch_assoc(db::query("select row_key from company_staff_pay where company_id = '$cmp' and name = '$n' order by d_from desc limit 1")); $rk = $l ? (string)$l['row_key'] : ''; }
+					$rk = preg_replace('/[^a-z_]/', '', $rk);
+					db::query("insert into company_staff_adj (company_id, kind, name, day, amount, reason, row_key, upd_by, ins_dt) values ('$cmp', '$kd', '$n', '$pd', '$a', '".mysqli_real_escape_string(db::$connect, $why)."', '$rk', '$uid', '$now')");
+					zpay::pnl_add($cmp, $has_b, $rk, $pd, $kd == 'b' ? $a : -$a, $uid); // ОПиУ: бонус қосылады, штраф азайтады
+					header('location: '.$back.'adj'.$kd); exit;
+				}
+			} elseif (isset($_POST['adj_del'])) {
+				$f = mysqli_fetch_assoc(db::query("select * from company_staff_adj where id = '".(int)$_POST['adj_del']."' and company_id = '$cmp'"));
+				if ($f) {
+					zpay::pnl_add($cmp, $has_b, $f['row_key'], $f['day'], $f['kind'] == 'b' ? -(int)$f['amount'] : (int)$f['amount'], $uid);
+					db::query("delete from company_staff_adj where id = '".(int)$f['id']."'");
+				}
+				header('location: '.$back.'del'); exit;
 			} elseif (isset($_POST['payout_del'])) {
 				db::query("delete from company_staff_payout where id = '".(int)$_POST['payout_del']."' and company_id = '$cmp'");
 				header('location: '.$back.'del'); exit;
@@ -196,6 +218,8 @@
 	elseif (strpos($saved, 'fill') === 0) $msg = (int)substr($saved, 4).' адамға ставкасы бойынша жазылды. Өзгергенін ұяшықты басып түзетіңіз.';
 	elseif (strpos($saved, 'today') === 0) $msg = 'Бүгін '.(int)substr($saved, 5).' адамға жазылды, ОПиУ-ға түсті.';
 	elseif ($saved == 'paid') $msg = 'Берілгені жазылды';
+	elseif ($saved == 'adjf') $msg = 'Штраф жазылды';
+	elseif ($saved == 'adjb') $msg = 'Бонус жазылды';
 	elseif ($saved == 'wadd') $msg = 'Жұмысшы қосылды';
 	elseif ($saved == 'deny') $msg = 'Бұған рұқсатыңыз жоқ';
 	elseif ($saved == 'del') $msg = 'Өшірілді';
@@ -251,11 +275,11 @@
 	$grid = $cmp ? $build() : [];
 	$ids = []; foreach ($cmp ? zpay::tpl_get($cmp, true) : [] as $w) $ids[mb_strtolower($w['name'])] = (int)$w['id'];
 	$bal = $cmp ? zpay::balances($cmp, $m_start, $m_end, $today_bd) : [];
-	foreach ($bal as $k => $v) if (!isset($grid[$k]) && ($v['bal'] != 0 || $v['paid'] != 0)) $grid[$k] = ['n' => $k, 'p' => '', 'fmt' => 'x', 'rate' => 0, 'c' => [], 'part' => [], 's' => [], 'old' => 1];
+	foreach ($bal as $k => $v) if (!isset($grid[$k]) && ($v['bal'] != 0 || $v['paid'] != 0 || $v['fine'] != 0 || $v['bonus'] != 0)) $grid[$k] = ['n' => $k, 'p' => '', 'fmt' => 'x', 'rate' => 0, 'c' => [], 'part' => [], 's' => [], 'old' => 1];
 	$day_tot = array_fill_keys($days, 0); $sug_n = array_fill_keys($days, 0); $sug_s = array_fill_keys($days, 0);
-	$tot = ['acc' => 0, 'paid' => 0, 'bal' => 0]; $wm = [];
+	$tot = ['acc' => 0, 'bonus' => 0, 'fine' => 0, 'paid' => 0, 'bal' => 0]; $wm = [];
 	foreach ($grid as $k => $g) {
-		$b0 = $bal[$k] ?? ['acc' => 0, 'paid' => 0, 'bal' => 0];
+		$b0 = $bal[$k] ?? ['acc' => 0, 'bonus' => 0, 'fine' => 0, 'paid' => 0, 'bal' => 0];
 		$grid[$k] += $b0; foreach ($tot as $t => $v) $tot[$t] += $b0[$t];
 		foreach ($g['c'] as $d => $v) if (isset($day_tot[$d])) $day_tot[$d] += $v;
 		foreach ($g['part'] as $d => $v) if (isset($day_tot[$d])) $day_tot[$d] += $v;
@@ -283,6 +307,9 @@
 	$payouts = [];
 	$q = $cmp ? db::query("select * from company_staff_payout where company_id = '$cmp' and day >= '$m_start' and day < '$m_end' order by day desc, id desc") : false;
 	while ($q && $r = mysqli_fetch_assoc($q)) $payouts[] = $r;
+	$adjs = [];
+	$q = $cmp ? db::query("select * from company_staff_adj where company_id = '$cmp' and day >= '$m_start' and day < '$m_end' order by day desc, id desc") : false;
+	while ($q && $r = mysqli_fetch_assoc($q)) $adjs[] = $r;
 
 	$dview = function ($d) { return date('d.m', strtotime($d)); };
 	$zp_cnt = $cmp ? zpay::team_cnt($cmp) : 0;
@@ -418,7 +445,7 @@
 				<table class="zp_g">
 					<thead><tr>
 						<th class="zp_gn">Жұмысшы</th>
-						<th class="zp_gt zp_s0">Стандарт ЗП</th><th class="zp_gt zp_s1" title="<?=$acc_lbl?> есептелгені">Жалпы</th><th class="zp_gt zp_s2">Берілді</th><th class="zp_gt zp_s3" title="Бүгінге дейінгі барлық есептелгеннен берілгенді алғанда">Қалдық</th>
+						<th class="zp_gt zp_s0">Стандарт ЗП</th><th class="zp_gt zp_s1" title="<?=$acc_lbl?> есептелгені">Жалпы</th><th class="zp_gt zp_sb">Бонус</th><th class="zp_gt zp_sf">Штраф</th><th class="zp_gt zp_s2">Берілді</th><th class="zp_gt zp_s3" title="Бүгінге дейінгі барлық есептелгені + бонус − штраф − берілгені">Қалдық</th>
 						<? if ($gm == 'y'): foreach ($ycols as $ym => $yn): ?><th class="zp_gd<?=($ym == substr($today_bd, 0, 7) ? ' zp_today' : '')?>"><b><?=$yn?></b><span><?=substr($ym, 0, 4)?></span></th><? endforeach; else: ?>
 						<? foreach ($days as $d): $dn = (int)date('j', strtotime($d)); ?>
 							<th class="zp_gd<?=($d == $today_bd ? ' zp_today' : '').(date('N', strtotime($d)) >= 6 ? ' zp_we' : '')?>"><b><?=$dn?></b><span><?=$wd[date('N', strtotime($d))]?></span>
@@ -432,6 +459,8 @@
 								<span><?=($g['p'] ? zpay::pos_name($g['p']) : 'тізімде жоқ')?><?=($g['fmt'] != 'd' && $g['fmt'] != 'x' ? ' · '.mb_strtolower(zpay::$fmts[$g['fmt']]) : '')?></span></td>
 							<td class="zp_gt zp_s0 zp_mut"><?=($g['rate'] ? $sp($g['rate']).($g['fmt'] == 'w' ? '<span class="zp_sub">аптасына</span>' : ($g['fmt'] == 'm' ? '<span class="zp_sub">айына</span>' : '')) : '—')?></td>
 							<td class="zp_gt zp_s1 zp_acc" data-x="<?=$g['acc']?>"><?=$sp($g['acc'])?></td>
+							<td class="zp_gt zp_sb"><button type="button" class="zp_payb zp_adjb zp_bonb" data-k="b" title="Бонус жазу"><?=($g['bonus'] ? $sp($g['bonus']) : '')?><i class="fal fa-plus-circle"></i></button></td>
+							<td class="zp_gt zp_sf"><button type="button" class="zp_payb zp_adjb zp_fineb" data-k="f" title="Штраф жазу"><?=($g['fine'] ? $sp($g['fine']) : '')?><i class="fal fa-minus-circle"></i></button></td>
 							<td class="zp_gt zp_s2"><button type="button" class="zp_payb" data-bal="<?=max(0, (int)$g['bal'])?>" title="Жалақы берілді деп жазу"><?=$sp($g['paid'])?><i class="fal fa-plus-circle"></i></button></td>
 							<td class="zp_gt zp_s3 zp_bal<?=($g['bal'] > 0 ? ' zp_owe' : ($g['bal'] < 0 ? ' zp_over' : ''))?>" data-x="<?=$g['bal']?>"><?=$sp($g['bal'])?></td>
 							<? if ($gm == 'y'): foreach ($ycols as $ym => $yn): ?><td class="zp_gc zp_gy<?=($ym == substr($today_bd, 0, 7) ? ' zp_today' : '')?>"><?=(!empty($g['ym'][$ym]) ? $sp($g['ym'][$ym]) : '')?></td><? endforeach; else: ?>
@@ -443,14 +472,14 @@
 					</tbody>
 					<tfoot><tr>
 						<td class="zp_gn">Барлығы</td>
-						<td class="zp_gt zp_s0"></td><td class="zp_gt zp_s1 zp_tacc" data-x="<?=$tot['acc']?>"><?=$sp($tot['acc'])?></td><td class="zp_gt zp_s2"><?=$sp($tot['paid'])?></td><td class="zp_gt zp_s3 zp_tbal" data-x="<?=$tot['bal']?>"><?=$sp($tot['bal'])?></td>
+						<td class="zp_gt zp_s0"></td><td class="zp_gt zp_s1 zp_tacc" data-x="<?=$tot['acc']?>"><?=$sp($tot['acc'])?></td><td class="zp_gt zp_sb"><?=($tot['bonus'] ? $sp($tot['bonus']) : '')?></td><td class="zp_gt zp_sf"><?=($tot['fine'] ? $sp($tot['fine']) : '')?></td><td class="zp_gt zp_s2"><?=$sp($tot['paid'])?></td><td class="zp_gt zp_s3 zp_tbal" data-x="<?=$tot['bal']?>"><?=$sp($tot['bal'])?></td>
 						<? if ($gm == 'y'): foreach ($ycols as $ym => $yn): ?><td class="zp_gc zp_gy"><?=(!empty($ytot[$ym]) ? $sp($ytot[$ym]) : '')?></td><? endforeach; else: ?>
 						<? foreach ($days as $d): ?><td class="zp_gc zp_dt<?=($d == $today_bd ? ' zp_today' : '')?>" data-d="<?=$d?>" data-x="<?=$day_tot[$d]?>"><?=($day_tot[$d] ? $sp($day_tot[$d]) : '')?></td><? endforeach; endif ?>
 					</tr></tfoot>
 				</table>
 			</div>
 		</form>
-		<div class="cl_small zp_note">Жалақы бергенде «Берілді» бағанындағы <i class="fal fa-plus-circle"></i> басыңыз. Ұяшықты басып сома жазыңыз, Enter не басқа жерді басқанда өзі сақталады және ОПиУ-ға түседі. Бос ұяшық — сұр ұсыныс қайта шығады. Күн астындағы <i class="fal fa-check"></i> сол күнді ставкамен толтырады. «Жалпы» — таңдалған кезеңде (<?=mb_strtolower($acc_lbl)?>) есептелгені, «Қалдық» — бүгінге дейінгі барлық есептелгеннен берілгенді алғанда, қанша қарызбыз.</div>
+		<div class="cl_small zp_note">Жалақы бергенде «Берілді» бағанындағы <i class="fal fa-plus-circle"></i> басыңыз. Ұяшықты басып сома жазыңыз, Enter не басқа жерді басқанда өзі сақталады және ОПиУ-ға түседі. Бос ұяшық — сұр ұсыныс қайта шығады. Күн астындағы <i class="fal fa-check"></i> сол күнді ставкамен толтырады. «Жалпы» — таңдалған кезеңде (<?=mb_strtolower($acc_lbl)?>) есептелгені, «Бонус» <i class="fal fa-plus-circle"></i> мен «Штраф» <i class="fal fa-minus-circle"></i> — себебімен жазылады: бонус Қалдыққа және ОПиУ-дағы жалақыға қосылады, штраф азайтады. «Қалдық» — бүгінге дейінгі есептелгені + бонус − штраф − берілгені, қанша қарызбыз.</div>
 		<? endif ?>
 	</div>
 
@@ -506,6 +535,26 @@
 				<? foreach ($payouts as $r): ?>
 					<div class="zp_pay_i"><span class="zp_mut"><?=$dview($r['day'])?></span><b><?=htmlspecialchars($r['name'])?></b><span><?=clients::sum($r['amount'])?></span>
 						<button type="submit" name="payout_del" value="<?=(int)$r['id']?>" formnovalidate class="pm_lnk pm_del" data-ask-danger data-ask="<?=htmlspecialchars($r['name'])?> · <?=$dview($r['day'])?> берілгенін өшіреміз бе?" title="Өшіру"><i class="fal fa-trash-alt"></i></button></div>
+				<? endforeach ?>
+			<? endif ?>
+		</form>
+	</div>
+	<div class="zp_md" id="zp_md_adj" hidden>
+		<div class="zp_md_bg zp_md_x"></div>
+		<form class="zp_md_c" method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
+			<div class="zp_md_h"><b><i class="fal fa-balance-scale"></i> Бонус / Штраф</b><span class="zp_md_x" role="button" aria-label="Жабу"><i class="fal fa-times"></i></span></div>
+			<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
+			<div class="zp_adj_k"><label><input type="radio" name="kind" value="b"><span><i class="fal fa-plus-circle"></i> Бонус</span></label><label><input type="radio" name="kind" value="f" checked><span><i class="fal fa-minus-circle"></i> Штраф</span></label></div>
+			<label><span>Кімге</span><select name="name" class="cl_inp" id="zp_adj_n" required><option value="">— таңдаңыз —</option><? foreach ($grid as $g): ?><option value="<?=htmlspecialchars($g['n'])?>"><?=htmlspecialchars($g['n'])?></option><? endforeach ?></select></label>
+			<label><span>Сома</span><div class="lc_inp_w"><input type="number" name="amount" id="zp_adj_a" class="cl_inp" min="1" step="1" placeholder="0" required><span>₸</span></div></label>
+			<label><span>Себебі</span><input type="text" name="reason" class="cl_inp" maxlength="200" id="zp_adj_r" placeholder="мысалы: кешікті, ыдыс сынды"></label>
+			<label><span>Күні</span><input type="date" name="pday" class="cl_inp" value="<?=$today_bd?>" max="<?=$today_bd?>"></label>
+			<button type="submit" name="adj" value="1" class="cl_btn zp_adj_btn"><i class="fal fa-check"></i> <span>Жазу</span></button>
+			<? if ($adjs): ?>
+				<div class="zp_sec">Бонус пен штрафтар · <?=$title?></div>
+				<? foreach ($adjs as $r): $rb = $r['kind'] == 'b'; ?>
+					<div class="zp_pay_i zp_adj_i <?=($rb ? 'zp_adj_ib' : 'zp_adj_if')?>"><span class="zp_mut"><?=$dview($r['day'])?></span><b><?=htmlspecialchars($r['name'])?><? if ($r['reason'] !== null && $r['reason'] !== ''): ?><em><?=htmlspecialchars($r['reason'])?></em><? endif ?></b><span><?=($rb ? '+' : '−').clients::sum($r['amount'])?></span>
+						<button type="submit" name="adj_del" value="<?=(int)$r['id']?>" formnovalidate class="pm_lnk pm_del" data-ask-danger data-ask="<?=htmlspecialchars($r['name'])?> · <?=$dview($r['day'])?> <?=($rb ? 'бонусын' : 'штрафын')?> өшіреміз бе?" title="Өшіру"><i class="fal fa-trash-alt"></i></button></div>
 				<? endforeach ?>
 			<? endif ?>
 		</form>
@@ -619,7 +668,23 @@
 		$(document).on('click', '.zp_md_x', mdClose)
 		$(document).on('keydown', function (e) { if (e.key == 'Escape') mdClose() })
 		$(document).on('ajx:done', mdClose)
-		$(document).on('click', '.zp_payb', function () {
+		// Бонус / штраф: түрі таңдалып ашылады
+		var adjKind = function () {
+			var b = $('#zp_md_adj input[name=kind]:checked').val() == 'b'
+			$('#zp_md_adj').toggleClass('zp_adj_on_b', b)
+			$('.zp_adj_btn span').text(b ? 'Бонус жазу' : 'Штраф жазу')
+			$('#zp_adj_r').attr('placeholder', b ? 'мысалы: жоспар орындалды, қосымша смена' : 'мысалы: кешікті, ыдыс сынды')
+		}
+		$(document).on('change', '#zp_md_adj input[name=kind]', adjKind)
+		$(document).on('click', '.zp_adjb', function (e) {
+			e.stopImmediatePropagation()
+			var n = $(this).closest('tr').attr('data-n'), k = $(this).attr('data-k')
+			$('#zp_adj_n option').filter(function () { return this.value == n }).prop('selected', true)
+			$('#zp_md_adj input[name=kind][value=' + k + ']').prop('checked', true); adjKind()
+			$('#zp_adj_a').val('')
+			mdOpen('zp_md_adj'); setTimeout(function () { $('#zp_adj_a').focus() }, 0)
+		})
+		$(document).on('click', '.zp_payb:not(.zp_adjb)', function () {
 			var n = $(this).closest('tr').attr('data-n'), bal = Number($(this).attr('data-bal')) || 0
 			$('#zp_pay_n option').filter(function () { return this.value == n }).prop('selected', true)
 			$('#zp_pay_a').val(bal > 0 ? bal : '')

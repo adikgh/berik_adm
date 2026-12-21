@@ -192,10 +192,30 @@
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Жұмысшыларға берілген жалақы (жинақ: есептелді − берілді = қалдық)'");
 		}
 
+		// Бонус / штраф (user 2026-12-21): kind b = бонус (қосылады), f = штраф (ұсталады).
+		// row_key — ОПиУ-да сол күні өзгерген жалақы жолы ('' = ОПиУ-ға тимеген, мысалы курьер)
+		public static function adj_table() {
+			db::query("CREATE TABLE IF NOT EXISTS `company_staff_adj` (
+				`id` int(11) NOT NULL AUTO_INCREMENT,
+				`company_id` int(11) NOT NULL,
+				`kind` char(1) NOT NULL DEFAULT 'f' COMMENT 'b бонус, f штраф',
+				`name` varchar(80) NOT NULL COMMENT 'жұмысшының аты (company_staff_pay_tpl.name)',
+				`day` date NOT NULL,
+				`amount` bigint(20) NOT NULL DEFAULT 0,
+				`reason` varchar(200) DEFAULT NULL COMMENT 'себебі',
+				`row_key` varchar(40) NOT NULL DEFAULT '' COMMENT 'ОПиУ жолы, бос = тимеген',
+				`upd_by` int(11) DEFAULT NULL,
+				`ins_dt` datetime DEFAULT NULL,
+				PRIMARY KEY (`id`),
+				KEY `company_name` (`company_id`, `name`),
+				KEY `company_day` (`company_id`, `day`)
+			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Жұмысшылар бонусы мен штрафы (Қалдық = есептелді + бонус − штраф − берілді)'");
+		}
+
 		// Жинақ: [аты(кіші әріп) => ['acc' => осы айда есептелді, 'paid' => осы айда берілді, 'bal' => барлық уақыттағы қалдық]]
 		public static function balances($cmp, $m_start, $m_end, $today) {
 			$cmp = intval($cmp); $out = [];
-			$z = function ($n) use (&$out) { $n = mb_strtolower($n); if (!isset($out[$n])) $out[$n] = ['acc' => 0, 'paid' => 0, 'bal' => 0]; return $n; };
+			$z = function ($n) use (&$out) { $n = mb_strtolower($n); if (!isset($out[$n])) $out[$n] = ['acc' => 0, 'bonus' => 0, 'fine' => 0, 'paid' => 0, 'bal' => 0]; return $n; };
 			$q = db::query("select name, d_from, d_to, amount from company_staff_pay where company_id = '$cmp' and name is not null and name != '' and d_from <= '$today'");
 			while ($q && $r = mysqli_fetch_assoc($q)) {
 				$n = $z($r['name']);
@@ -209,6 +229,12 @@
 				$n = $z($r['name']);
 				$out[$n]['bal'] -= (int)$r['amount'];
 				if ($r['day'] >= $m_start && $r['day'] < $m_end) $out[$n]['paid'] += (int)$r['amount'];
+			}
+			$q = db::query("select kind, name, day, amount from company_staff_adj where company_id = '$cmp' and day <= '$today'");
+			while ($q && $r = mysqli_fetch_assoc($q)) {
+				$n = $z($r['name']); $f = $r['kind'] == 'f'; $a = (int)$r['amount'];
+				$out[$n]['bal'] += $f ? -$a : $a;
+				if ($r['day'] >= $m_start && $r['day'] < $m_end) $out[$n][$f ? 'fine' : 'bonus'] += $a;
 			}
 			return $out;
 		}
@@ -307,6 +333,16 @@
 					on duplicate key update amount = amount + VALUES(amount), upd_by = VALUES(upd_by), upd_dt = VALUES(upd_dt)");
 			}
 			if ($sign < 0) db::query("delete from company_pnl where company_id = '$cmp' and `plan` = 0 and row_key = '$k' and `day` >= '$from' and `day` <= '$to' and amount <= 0$bw");
+		}
+
+		// Бонус/штрафтың ОПиУ-дағы өзгерісі: бір күнге ± сома (жол 0-ден төмен түссе де өшірілмейді, кейін қайтару дәл болуы үшін)
+		public static function pnl_add($cmp, $has_b, $k, $d, $v, $uid) {
+			$cmp = intval($cmp); $v = intval($v); $uid = intval($uid); $now = date('Y-m-d H:i:s');
+			$k = preg_replace('/[^a-z_]/', '', $k); if ($k === '' || !$v) return;
+			$d = preg_replace('/[^0-9-]/', '', $d);
+			db::query("insert into company_pnl (company_id, ".($has_b ? "branch_id, " : "")."`day`, `plan`, row_key, amount, upd_by, upd_dt)
+				values ('$cmp', ".($has_b ? "'0', " : "")."'$d', 0, '$k', '$v', '$uid', '$now')
+				on duplicate key update amount = amount + VALUES(amount), upd_by = VALUES(upd_by), upd_dt = VALUES(upd_dt)");
 		}
 
 		// Кезең мәтіні: 20.12 · 14–20.12 · Желтоқсан 2026
