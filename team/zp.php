@@ -399,7 +399,7 @@
 		</div>
 		<div class="zp_shg">
 			<? foreach (zpay::shift_groups() as $gk => $gv): $slist = $shift[$gk] ?? []; if (!empty($gv[3]) && !$slist) continue; $n_on = 0; foreach ($slist as $x) if ($x['on']) $n_on++; ?>
-				<div class="zp_shc">
+				<div class="zp_shc zp_shc_<?=$gk?>">
 					<div class="zp_shc_h"><i class="fal <?=$gv[1]?>"></i> <?=$gv[0]?><b><?=$n_on?> / <?=count($slist)?></b>
 						</div>
 					<? if (!$slist): ?><div class="zp_mut zp_shc_e">Ешкім жоқ</div><? endif ?>
