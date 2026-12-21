@@ -1,5 +1,6 @@
 <? include "../config/core.php";
 	include "lib.php";
+	require_once "../config/ads.php";
 
 	//
 	if (!$user_id) { header('location: /'); exit(); }
@@ -65,6 +66,7 @@
 	// ---------- Қолмен жазылатындар: жарнама шығындары (ОПиУ-мен ортақ m_*), көрсетілім/клик/лид (rnp_*) ----------
 	$in_map = array_flip(rnp_in_map());
 	$in_map['rnp_target'] = 'tx'; // ескі таргет (жасырын, қосындыға кіреді)
+	$in_map += rnp_api_map(); // жарнама кабинетінен API (/ads/)
 	$keys = "'".implode("', '", array_keys($in_map))."'";
 	if ($fb) {
 		$shares = rnp_shares($company, $fb, $branches, $cols, $b_ord, $p_start, $p_to);
@@ -81,6 +83,8 @@
 		$companies = array_intersect_key($companies, $active);
 		$rows = rnp_rows_all($companies);
 	}
+	$rows = rnp_api_trim($rows, $val); // API жолдары — дерегі болса ғана
+	$ads_due = ads::due($company);
 
 
 	// site setting
@@ -109,6 +113,7 @@
 				<span><i class="rnp_lg rnp_lg_in"></i>сұр жолдарды күн сайын жазасыз: ұяшыққа тікелей не «Запис қосу» арқылы</span>
 				<span><i class="rnp_lg rnp_lg_link">⇄</i>жарнама шығындары ОПиУ-мен ортақ, бір жерде жазсаңыз екеуінде де көрінеді</span>
 				<span><i class="rnp_lg rnp_lg_calc">ƒ</i>қалған жолдар (%, бағалар, ДРР, ROMI) өзі есептеледі</span>
+				<span><i class="rnp_lg rnp_lg_auto"></i>«· API» жолдары жарнама кабинетінен өзі түседі: <a href="/ads/">Жарнама кабинеттері</a></span>
 				</div>
 			</div>
 			<div class="rnp_save" id="rnp_save"></div>
@@ -142,5 +147,6 @@
 			'title' => $title,
 		], JSON_UNESCAPED_UNICODE)?>;
 	</script>
+	<? if ($ads_due): include "../block/ads_sync.php"; endif ?>
 
 <? include "../block/footer.php"; ?>
