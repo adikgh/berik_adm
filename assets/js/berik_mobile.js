@@ -136,7 +136,7 @@ $(function () {
 	// «+ Қосу» тізімі (block/menu.php): «Тағы» ішінде сол үш батырма
 	else if ($('.head_qa').length) {
 		var abox = $('<div class="bm_comp"><div class="bm_comp_h"><i class="far fa-plus"></i> ' + w('Add', 'Қосу') + '</div><div class="bm_comp_c"></div></div>');
-		$('.head_qa .qa_i').each(function () { abox.find('.bm_comp_c').append($('<a class="bm_comp_i qa_i"></a>').attr({ href: '#', 'data-qa': this.getAttribute('data-qa') }).text($(this).text().trim())); });
+		$('.head_qa .qa_i').each(function () { abox.find('.bm_comp_c').append($('<a class="bm_comp_i qa_i"></a>').attr({ href: '#', 'data-qa': this.getAttribute('data-qa') }).text($(this).find('.qa_n').text().trim())); });
 		$('.acc_menu .acc_hd').after(abox);
 	}
 
