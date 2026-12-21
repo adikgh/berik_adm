@@ -341,7 +341,7 @@
 
 	// site setting
 	$menu_name = 'zp';
-	$page_name = 'Қызметкерлер ЗП';
+	$page_name = 'Жалақы';
 	$css = ['stats', 'opiu', 'clients', 'loyalty', 'promo', 'zp'];
 	$js = ['st_pick'];
 ?>

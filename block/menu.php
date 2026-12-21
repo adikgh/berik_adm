@@ -138,13 +138,13 @@
 										<a class="mp_dd_i <?=($menu_name=='opiu'?'mp_dd_i_act':'')?>" href="/opiu/"><i class="fal fa-table"></i><span><?=t::w('PnL report', 'ОПиУ')?></span></a>
 										<a class="mp_dd_i <?=($menu_name=='rnp'?'mp_dd_i_act':'')?>" href="/rnp/"><i class="fal fa-heartbeat"></i><span><?=t::w('Pulse report', 'РНП')?></span></a>
 										<!-- Қызметкерлер ЗП: повар, оператор, админ, маркетолог жалақысы (ОПиУ-мен ортақ), курьер фактімен -->
-										<a class="mp_dd_i <?=($menu_name=='zp'?'mp_dd_i_act':'')?>" href="/team/zp.php"><i class="fal fa-wallet"></i><span><?=t::w('Staff salary', 'Қызметкерлер ЗП')?></span></a>
+										<a class="mp_dd_i <?=($menu_name=='zp'?'mp_dd_i_act':'')?>" href="/team/zp.php"><i class="fal fa-wallet"></i><span><?=t::w('Salary', 'Жалақы')?></span></a>
 									</div>
 									<!-- телефондағы төменгі мәзір үшін -->
 									<a class="mp_topi mp_dd_m <?=($menu_name=='kassa'?'mp_topi_act':'')?>" href="/kassa/?time=<?=$time_sort?>"><i class="fal fa-cash-register"></i><span><?=t::w('Cashbox', 'Касса')?></span></a>
 									<a class="mp_topi mp_dd_m <?=($menu_name=='opiu'?'mp_topi_act':'')?>" href="/opiu/"><i class="fal fa-table"></i><span><?=t::w('PnL report', 'ОПиУ')?></span></a>
 									<a class="mp_topi mp_dd_m <?=($menu_name=='rnp'?'mp_topi_act':'')?>" href="/rnp/"><i class="fal fa-heartbeat"></i><span><?=t::w('Pulse report', 'РНП')?></span></a>
-									<a class="mp_topi mp_dd_m <?=($menu_name=='zp'?'mp_topi_act':'')?>" href="/team/zp.php"><i class="fal fa-wallet"></i><span><?=t::w('Staff salary', 'Қызметкерлер ЗП')?></span></a>
+									<a class="mp_topi mp_dd_m <?=($menu_name=='zp'?'mp_topi_act':'')?>" href="/team/zp.php"><i class="fal fa-wallet"></i><span><?=t::w('Salary', 'Жалақы')?></span></a>
 								</div>
 								<!-- Тағамдар: компьютерде бір батырма, ішінен бөлімдері ашылады (Аналитика сияқты) -->
 								<? $pm = @$pod_menu_name;
