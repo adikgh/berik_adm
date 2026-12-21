@@ -493,3 +493,27 @@ body .mp_topc .mp_dd_i_act i{ color: var(--bp-green); }
 	.tst_x:hover, .tst_x:active{ background: #f1f3f0; color: #1c1f1d; }
 	.tst_bar{ top: 0; bottom: auto; border-radius: 12px 12px 0 0; }
 }
+
+/* ---------- Шыны шапка + баяу қозғалатын фон (user 2026-12-21) ---------- */
+/* Бет жоғарыда тұрғанда шапка бұрынғыдай. Айналдырса (body.ah_scr, block/menu.php JS) астынан өткен мазмұн бұлдырап көрінеді */
+.aheader::before{ content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+	background: rgba(246,247,245,.55); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+	border-bottom: 1px solid rgba(255,255,255,.6); box-shadow: 0 8px 28px rgba(28,31,29,.06);
+	transition: opacity .3s var(--bp-ease); }
+body.ah_scr .aheader::before{ opacity: 1; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .aheader::before{ background: rgba(246,247,245,.94); } }
+
+/* Фон: жұмсақ жасыл дақтар өте баяу жылжиды (тек transform, жеңіл) */
+body::before{ content: ''; position: fixed; z-index: -1; inset: -20%; pointer-events: none;
+	background:
+		radial-gradient(38% 32% at 18% 22%, rgba(14,167,104,.10), transparent 70%),
+		radial-gradient(34% 30% at 82% 30%, rgba(120,200,160,.10), transparent 70%),
+		radial-gradient(40% 36% at 60% 85%, rgba(14,167,104,.07), transparent 70%),
+		radial-gradient(30% 28% at 25% 75%, rgba(250,214,150,.10), transparent 70%);
+	animation: bp_bg_drift 48s ease-in-out infinite alternate; will-change: transform; }
+@keyframes bp_bg_drift{
+	0%{ transform: translate3d(0,0,0) rotate(0deg) scale(1); }
+	50%{ transform: translate3d(4%,-3%,0) rotate(8deg) scale(1.06); }
+	100%{ transform: translate3d(-4%,3%,0) rotate(-6deg) scale(1.02); }
+}
+@media (prefers-reduced-motion: reduce){ body::before{ animation: none; } }

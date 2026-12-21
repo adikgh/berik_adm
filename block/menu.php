@@ -273,7 +273,7 @@
 			</div>
 		</div>
 	</div>
-	<script>/* жоғарғы мәзір биіктігі: бет атауы астынан басталуы үшін (berik_admin.css --ah-h) */(function(){var h=document.querySelector('.aheader');if(!h)return;var s=function(){document.documentElement.style.setProperty('--ah-h',h.offsetHeight+'px')};s();addEventListener('resize',s);addEventListener('load',s)})();</script>
+	<script>/* жоғарғы мәзір биіктігі: бет атауы астынан басталуы үшін (berik_admin.css --ah-h) */(function(){var h=document.querySelector('.aheader');if(!h)return;var s=function(){document.documentElement.style.setProperty('--ah-h',h.offsetHeight+'px')};s();addEventListener('resize',s);addEventListener('load',s);/* шыны шапка: айналдырғанда ғана (berik_admin.css body.ah_scr) */var g=function(){document.body.classList.toggle('ah_scr',(window.scrollY||document.documentElement.scrollTop)>4)};g();addEventListener('scroll',g,{passive:true})})();</script>
 <? endif ?>
 
 <!-- <? if ($site_set['menu']): ?>
