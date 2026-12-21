@@ -30,7 +30,7 @@
 	<script src="/assets/js/berik_admin.js?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/js/berik_admin.js')?>"></script>
 	<script src="/assets/js/berik_mobile.js?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/js/berik_mobile.js')?>"></script>
 	<? include __DIR__."/acc_pop.php"; // Аккаунт поп-апы ?>
-	<? include __DIR__."/comp_add.php"; // компания жоқ болса: «+ Қосу» поп-апы ?>
+	<script>/* шапкадағы «+ Қосу» тізімі (block/menu.php) */ $(document).on('click', '.qa_tg', function (e) { e.stopPropagation(); $(this).parent().toggleClass('qa_on') }); $(document).on('click', function (e) { if (!$(e.target).closest('.qa_dd').length) $('.head_qa').removeClass('qa_on') });</script>
 	<? include __DIR__."/onboard.php"; // «Жұмысты бастау» виджеті (config/onboard.php) ?>
 		
 </body>

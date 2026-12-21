@@ -277,6 +277,12 @@ function rnpInit() {
 		// Күн көрінісінде — сол күн (болашақ болса бүгін); Апта/Ай/Жылда — алдымен күн таңдалады
 		fab.onclick = function () { if (R.mode === 'd') openPop(R.days[0] > R.today_bd ? R.today_bd : R.days[0]); else pickDay(); };
 		document.body.appendChild(fab);
+		// шапкадағы «+ Қосу» ▸ Расход: /opiu/?add=1 — бүгінгі «Запис қосу» терезесі бірден ашылады (бір рет)
+		if (/[?&]add=1\b/.test(location.search) && !window.rnpAddDone) {
+			window.rnpAddDone = 1;
+			if (history.replaceState) history.replaceState(null, '', location.pathname + location.search.replace(/([?&])add=1&?/, '$1').replace(/[?&]$/, ''));
+			openPop(R.today_bd);
+		}
 	}
 
 	// «Факт» ұяшығы: айлық соманы күндерге тең бөлу
