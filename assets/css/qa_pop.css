@@ -100,3 +100,9 @@
 .qap_ai em{ font-style: normal; font-size: 12.5px; font-weight: 600; color: #6f8a7c; }
 .qap_ai.qap_wait{ opacity: .7; pointer-events: none; }
 .qap_unsure .qap_wbn{ border-color: #f0b45a; background: #fff9ef; }
+/* Смена поп-апы: топтар бір-бірінен бөлек (user 2026-12-21) */
+.qap_shg{ display: grid; gap: 12px; }
+.qap_shgr{ border: 1px solid #e6e8e4; border-radius: 14px; padding: 10px 10px 12px; background: #fff; gap: 8px; }
+.qap_shgr .qap_shl{ padding: 0 4px 6px; border-bottom: 1px solid #eef0ec; font-weight: 700; color: #1c1f1d; }
+.qap_shgr .qap_shl i{ color: #0EA768; }
+.qap_shgr .qap_empty{ padding: 4px; }
