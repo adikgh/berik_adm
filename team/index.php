@@ -14,10 +14,10 @@
 	if ($cmp && zpay::shift_can($cmp, $user_id, @$user_right['positions_id']) !== true) { header('location: /team/zp.php'); exit(); }
 	$wpos = zpay::w_pos();
 	$pos_ord = array_flip(array_keys($wpos));
-	$pos_icon = ['director' => 'fa-user-tie', 'admin' => 'fa-user-cog', 'marketer' => 'fa-bullhorn', 'manager' => 'fa-user-chart', 'cashier' => 'fa-cash-register',
-		'dist' => 'fa-concierge-bell', 'chef' => 'fa-hat-chef', 'sushi' => 'fa-fish', 'pizza' => 'fa-pizza-slice', 'prep' => 'fa-blender', 'cook' => 'fa-hat-chef', 'tech' => 'fa-broom', 'courier' => 'fa-car', 'supplier' => 'fa-truck'];
-	$pos_short = ['director' => 'Директор', 'admin' => 'Басқарушы', 'marketer' => 'Маркетолог', 'manager' => 'Менеджер', 'cashier' => 'Кассир',
-		'dist' => 'Раздача', 'chef' => 'Шеф-повар', 'sushi' => 'Суши повар', 'pizza' => 'Пицца повар', 'prep' => 'Заготовка', 'cook' => 'Повар', 'tech' => 'Тех персонал', 'courier' => 'Курьер', 'supplier' => 'Поставщик'];
+	// мамандар тізімінен (компанияның шаблоны, user 2026-12-21)
+	$roles = $cmp ? zpay::roles($cmp) : zpay::roles(0);
+	$pos_icon = []; $pos_short = []; foreach ($roles as $rk0 => $rv) { $pos_icon[$rk0] = $rv['icon']; $pos_short[$rk0] = $rv['name']; }
+	$wpos_on = zpay::w_pos_on($cmp);
 
 	// жүйедегі рөлдер (құрушы шықпайды), рет шкала бойынша
 	$db_kz = [2 => 'Директор', 3 => 'Басқарушы', 7 => 'Маркетолог', 4 => 'Менеджер', 5 => 'Кассир', 8 => 'Раздача', 9 => 'Аспазшы', 6 => 'Курьер', 10 => 'Поставщик'];
@@ -97,7 +97,10 @@
 					<h2>Жұмысшылар · <?=count($rows)?></h2>
 					<div class="tm_top_s"><?=$n_zp?> адамға ЗП беріледі · бір күнге <?=$sp($day_sum)?> · <a href="/team/zp.php?t=zp">ЗП жазу <i class="fal fa-arrow-right"></i></a></div>
 				</div>
-				<? if ($can_zp): ?><div class="btn btn_cl tm_add_pop"><i class="fal fa-user-plus"></i><span>Жұмысшы қосу</span></div><? endif ?>
+				<div class="tm_top_b">
+					<? if ($can_edit): ?><div class="btn btn_dd tm_rl_pop"><i class="fal fa-id-badge"></i><span>Мамандар</span></div><? endif ?>
+					<? if ($can_zp): ?><div class="btn btn_cl tm_add_pop"><i class="fal fa-user-plus"></i><span>Жұмысшы қосу</span></div><? endif ?>
+				</div>
 			</div>
 
 			<? if (!$rows): ?>
@@ -177,7 +180,7 @@
 					<div class="form_im">
 						<div class="form_span">Лауазымы:</div>
 						<div class="tm_chips tm_in_k">
-							<? foreach ($wpos as $k => $pv): ?><div class="tm_chip" data-val="<?=$k?>" data-pay="<?=(zpay::pos_rk($k) !== '' ? 1 : 0)?>" data-db="<?=zpay::pos_db($k)?>"><i class="fal <?=$pos_icon[$k]?>"></i> <?=$pos_short[$k]?></div><? endforeach ?>
+							<? foreach ($wpos_on as $k => $pv): ?><div class="tm_chip" data-val="<?=$k?>" data-pay="<?=(zpay::pos_rk($k) !== '' ? 1 : 0)?>" data-db="<?=zpay::pos_db($k)?>"><i class="fal <?=$pos_icon[$k]?>"></i> <?=$pos_short[$k]?></div><? endforeach ?>
 						</div>
 					</div>
 
@@ -242,6 +245,46 @@
 					<div class="btn btn_dd tm_arh_btn"><i class="fal fa-archive"></i><span>Архивке</span></div>
 					<div class="btn tm_save ctg_save"><i class="far fa-check"></i><span>Сақтау</span></div>
 				</div>
+			</div>
+		</div>
+	</div>
+	<? endif ?>
+
+	<? if ($cmp && $can_edit): $rl_cnt = []; foreach ($tpl as $t) if (empty($t['arh'])) $rl_cnt[$t['pos']] = ($rl_cnt[$t['pos']] ?? 0) + 1; ?>
+	<!-- Мамандар: жүйенің стандарт тізімі компанияға көшірілген, өз маманын қосады (user 2026-12-21) -->
+	<div class="pop_bl pop_bl2 tm_rl_block">
+		<div class="pop_bl_a tm_rl_back"></div>
+		<div class="pop_bl_c">
+			<div class="head_c">
+				<h4><i class="fal fa-id-badge"></i> Мамандар</h4>
+				<div class="btn btn_dd tm_rl_back"><i class="fal fa-times"></i></div>
+			</div>
+			<div class="pop_bl_cl">
+				<div class="tm_rl_note">Бұл жүйенің стандарт тізімі. Керек болса өз маманыңызды қосыңыз. «Түрі» маманның жалақысы ОПиУ-дың қай жолына түсетінін көрсетеді. «Смена» белгісі барлар Смена бетінде өз тобы болып шығады.</div>
+				<div class="tm_rl_l">
+					<div class="tm_rl_h"><span></span><span>Аты</span><span>Түрі</span><span>Смена</span><span></span></div>
+					<? $rl_on = array_filter($roles, function ($r) { return !(int)$r['arh']; }); $rl_off = array_filter($roles, function ($r) { return (int)$r['arh']; }); ?>
+					<? foreach ($rl_on as $r): ?>
+						<div class="tm_rl_r" data-id="<?=(int)$r['id']?>">
+							<span class="tm_rl_mv"><i class="fal fa-chevron-up" data-d="-1"></i><i class="fal fa-chevron-down" data-d="1"></i></span>
+							<label class="tm_rl_n"><i class="fal <?=$r['icon']?>"></i><input type="text" class="tm_rl_in" maxlength="60" value="<?=htmlspecialchars($r['name'])?>"><em><?=($rl_cnt[$r['k']] ?? 0)?> адам</em></label>
+							<select class="tm_rl_rk"><? foreach (zpay::$rk_types as $tk => $tn): ?><option value="<?=$tk?>"<?=($tk === (string)$r['rk'] ? ' selected' : '')?>><?=$tn?></option><? endforeach ?></select>
+							<label class="tm_rl_sh"><span class="zp_sw"><input type="checkbox" class="tm_rl_shi"<?=((int)$r['shift'] ? ' checked' : '')?>><i></i></span></label>
+							<span class="tm_rl_a" title="Архивке"><i class="fal fa-archive"></i></span>
+						</div>
+					<? endforeach ?>
+				</div>
+				<div class="tm_rl_add">
+					<input type="text" class="tm_rl_add_n" maxlength="60" placeholder="Жаңа маман, мысалы: Бармен">
+					<select class="tm_rl_add_rk"><? foreach (zpay::$rk_types as $tk => $tn): ?><option value="<?=$tk?>"<?=($tk === 'st_kitchen' ? ' selected' : '')?>><?=$tn?></option><? endforeach ?></select>
+					<label class="tm_rl_sh" title="Сменада"><span class="zp_sw"><input type="checkbox" class="tm_rl_add_sh" checked><i></i></span></label>
+					<div class="btn btn_cl tm_rl_add_b"><i class="fal fa-plus"></i><span>Қосу</span></div>
+				</div>
+				<? if ($rl_off): ?>
+				<details class="tm_arh tm_rl_arh"><summary><i class="fal fa-archive"></i> Архивтегі мамандар · <?=count($rl_off)?></summary>
+					<? foreach ($rl_off as $r): ?><div class="tm_arh_i" data-id="<?=(int)$r['id']?>"><b><?=htmlspecialchars($r['name'])?></b><span class="tm_mut"><?=zpay::$rk_types[(string)$r['rk']] ?? ''?></span><div class="btn btn_dd tm_rl_back_arh"><i class="fal fa-undo"></i> Қайтару</div></div><? endforeach ?>
+				</details>
+				<? endif ?>
 			</div>
 		</div>
 	</div>
