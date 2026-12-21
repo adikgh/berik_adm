@@ -50,6 +50,7 @@ a.wb_tr:hover{ background: #f6f7f5; color: #1c1f1d; }
 .wb_name{ display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1c1f1d; }
 .wb_st{ display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; vertical-align: middle; }
 .wb_st_ok{ background: #e3f5ec; color: var(--g); }
+.wb_st_cost{ background: #e8efff; color: #3b5bdb; }
 .wb_st_draft{ background: #fff3d6; color: #b07800; }
 .wb_empty{ display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 20px; text-align: center; color: var(--mut); font-weight: 600; }
 .wb_empty > i{ font-size: 34px; }

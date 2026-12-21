@@ -200,6 +200,7 @@
 			<? else: ?>
 				<a class="wb_btn" target="_blank" href="/waybill/print.php?id=<?=$w['id']?>"><i class="fal fa-print"></i> Басып шығару</a>
 				<? if (empty($ktc)): ?>
+				<? if (wb::cost_ready()): ?><? if (empty($w['cost_on'])): ?><div class="wb_btn wb_btn_green wb_cost" data-on="1"><i class="fal fa-calculator"></i> Себеске қосу</div><div class="wb_small">Шикізат бағасы (Себес) тек себеске қосылған накладнойдан алынады.</div><? else: ?><div class="wb_btn wb_btn_light wb_cost" data-on="0"><i class="fal fa-calculator"></i> Себестен алу</div><? endif ?><? endif ?>
 				<div class="wb_btn wb_btn_light wb_unpost"><i class="fal fa-undo"></i> Қабылдауды болдырмау</div>
 				<div class="wb_small">Өзгерту үшін алдымен қабылдауды болдырмаңыз, қалдық қайта азаяды.</div>
 				<? endif ?>

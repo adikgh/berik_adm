@@ -83,7 +83,7 @@ class c2type {
 		$t = sch::q("show tables like 'waybill_item'");
 		if ($t && mysqli_num_rows($t)) {
 			$q = db::query("select i.raw_id, i.quantity, i.price, i.unit iu, w.id wid".($hasf ? ', i.factor' : '').", w.doc_date, s.name sname, r.type_id from waybill_item i join waybill w on w.id = i.waybill_id
-				join product_raw r on r.id = i.raw_id left join supplier s on s.id = w.supplier_id where w.company_id = '$cmp' and r.type_id in ($ids) and i.quantity > 0 and i.price > 0 order by w.doc_date, w.id, i.id");
+				join product_raw r on r.id = i.raw_id left join supplier s on s.id = w.supplier_id where w.company_id = '$cmp' and r.type_id in ($ids) and i.quantity > 0 and i.price > 0".self::wb_where('w')." order by w.doc_date, w.id, i.id");
 			while ($q && $i = mysqli_fetch_assoc($q)) {
 				$t = (int)$i['type_id']; if (!isset($out[$t]['vars'][(int)$i['raw_id']])) continue;
 				$v = &$out[$t]['vars'][(int)$i['raw_id']];
@@ -123,6 +123,8 @@ class c2type {
 		return self::$cache[$cmp] = $out;
 	}
 	// cost::comps үшін: [raw_id => брендтің өз өлшеміне шаққандағы стандарт бағасы] (стандарт бағасы × k)
+	// бағаға кіретін накладной: қабылданған (status 1) және, баған бар болса, «Себеске қосылды» (waybill.cost_on = 1)
+	public static function wb_where($a = 'w') { return " and $a.status = 1".(fun::has_col('waybill', 'cost_on') ? " and $a.cost_on = 1" : ""); }
 	public static function raw_prices($cmp) {
 		$out = [];
 		foreach (self::all($cmp) as $t) if ($t['price'] > 0) foreach ($t['vars'] as $v) $out[$v['id']] = $t['price'] * self::rk($v, $t['unit']);

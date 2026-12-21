@@ -23,7 +23,8 @@
 	$where = "w.company_id = '$cmp' and w.doc_date between '$pf' and '$pt'";
 	if ($sup) $where .= " and w.supplier_id = '$sup'";
 	if ($st === 'draft') $where .= " and w.status = 0";
-	if ($st === 'ok') $where .= " and w.status = 1";
+	if ($st === 'ok') $where .= " and w.status = 1".(wb::cost_ready() ? " and w.cost_on = 0" : "");
+	if ($st === 'cost' && wb::cost_ready()) $where .= " and w.status = 1 and w.cost_on = 1";
 	if ($st === 'debt') $where .= " and w.status = 1 and w.total > w.paid";
 	if ($q !== '') {
 		$qs = wb::esc($q);
@@ -52,7 +53,7 @@
 	// кезең ауыстырғышы басқан кезде сүзгі сақталады
 	$per_q = http_build_query(array_filter(['s' => $sup ?: '', 'st' => (string)$st, 'q' => $q], 'strlen'));
 	$per_q = $per_q ? '&'.$per_q : '';
-	$st_names = ['' => 'Барлығы', 'ok' => 'Қабылданған', 'draft' => 'Жоба', 'debt' => 'Қарызы бар'];
+	$st_names = ['' => 'Барлығы', 'draft' => 'Жоба', 'ok' => 'Қабылданған'] + (wb::cost_ready() ? ['cost' => 'Себеске қосылған'] : []) + ['debt' => 'Қарызы бар'];
 
 	// site setting
 	$menu_name = 'waybill';

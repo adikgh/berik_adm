@@ -70,7 +70,7 @@
 		if ($t && mysqli_num_rows($t)) {
 			$hasf = mysqli_num_rows(sch::q("show columns from waybill_item like 'factor'")) > 0;
 			$q = db::query("select i.raw_id, i.price".($hasf ? ", i.factor" : "").", w.doc_date, s.name sname from waybill_item i join waybill w on w.id = i.waybill_id
-				left join supplier s on s.id = w.supplier_id where w.company_id = '$cmp' and i.raw_id > 0 order by w.doc_date, w.id, i.id");
+				left join supplier s on s.id = w.supplier_id where w.company_id = '$cmp' and i.raw_id > 0".c2type::wb_where('w')." order by w.doc_date, w.id, i.id");
 			while ($q && $i = mysqli_fetch_assoc($q)) {
 				$k = (int)$i['raw_id']; if (!isset($raw[$k])) continue;
 				$fc = $hasf && (float)$i['factor'] > 0 ? (float)$i['factor'] : 1;
