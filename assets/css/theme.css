@@ -93,10 +93,11 @@ html.bp-winter.bp-dark .mp_topc::before, html.bp-winter.bp-dark .ub1_lt::before,
 @media (max-width: 768px){ html.bp-winter .mp_topc::before, html.bp-winter .ub1_lt::before, html.bp-winter .head_rk::before{ display: none; } }
 
 /* ---------- Футерге жиналған қар + кейіпкерлер (assets/js/snow_pile.js) ---------- */
-footer.bp_piled{ position: relative; padding-bottom: var(--bp-pile, 0px); overflow: visible; }
-html:not(.bp-pile) footer.bp_piled{ padding-bottom: 0; }
-#bp_pile{ position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 1; }
-#bp_pile.bp_pile_fixed{ position: fixed; z-index: 9980; }
+/* қар футер блогының ҮСТІНДЕ жатады (user 2026-12-21): негізі футердің жоғарғы шетінде, жоғары қарай өседі; мазмұнды жаппасын деп футер төмен ығысады */
+footer.bp_piled{ position: relative; margin-top: var(--bp-pile, 0px); overflow: visible; }
+html:not(.bp-pile) footer.bp_piled{ margin-top: 0; }
+#bp_pile{ position: absolute; left: 0; right: 0; bottom: 100%; pointer-events: none; z-index: 1; }
+#bp_pile.bp_pile_fixed{ position: fixed; bottom: 0; z-index: 9980; }
 #bp_pile canvas{ position: absolute; left: 0; bottom: 0; width: 100%; display: block; }
 .bp_kid{ position: absolute; bottom: 18%; display: none; }
 .bpk_sh{ filter: drop-shadow(0 3px 4px rgba(40,70,100,.22)); }
@@ -144,4 +145,4 @@ html.bp-dark .bp_kid{ filter: brightness(.86); }
 .bpk_ball{ transform-origin: 186px 124px; animation: bpk_ball 3.2s ease-in-out infinite alternate; }
 @keyframes bpk_ball{ from{ transform: translateX(-6px) rotate(-60deg); } to{ transform: translateX(10px) rotate(90deg); } }
 @media (prefers-reduced-motion: reduce){ .bpk_sled_go, .bpk_puff, .bpk_head, .bpk_arm, .bpk_kid2, .bpk_ball{ animation: none; } .bpk_puff{ opacity: 0; } }
-@media (max-width: 768px){ #bp_pile{ display: none !important; } html.bp-pile footer.bp_piled{ padding-bottom: 0; } }
+@media (max-width: 768px){ #bp_pile{ display: none !important; } html.bp-pile footer.bp_piled{ margin-top: 0; } }
