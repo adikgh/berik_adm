@@ -133,6 +133,12 @@ $(function () {
 		});
 		$('.acc_menu .acc_hd').after(cbox);
 	}
+	// компания жоқ: «Тағы» ішінде «+ Қосу» (block/comp_add.php поп-апын ашады)
+	else if ($('.head_add').length) {
+		var abox = $('<div class="bm_comp"><div class="bm_comp_h"><i class="fal fa-building"></i> ' + w('Company', 'Компания') + '</div><div class="bm_comp_c"></div></div>');
+		abox.find('.bm_comp_c').append($('<div class="bm_comp_i bm_comp_act cadd_open"></div>').html('<i class="far fa-plus"></i> ').append(document.createTextNode(w('Add', 'Қосу'))));
+		$('.acc_menu .acc_hd').after(abox);
+	}
 
 	// беттің жоғарғы табтары (Тағамдар / Құрамы / Оператор) Аналитика мәзірінде бар болса, телефонда қайталамаймыз
 	var ddFiles = $('.mp_dd_c .mp_dd_i').map(function () { return (this.pathname || '').split('/').pop(); }).get();

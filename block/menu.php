@@ -37,6 +37,10 @@
 								<? endforeach ?>
 							</select>
 						</div>
+					<? elseif (@$user_id && !$my_companies): // компания жоқ: таңдағыштың орнында «+ Қосу» (block/comp_add.php поп-апы), 2026-12-21 ?>
+						<div class="head_rk">
+							<button type="button" class="head_add cadd_open"><i class="far fa-plus"></i><span><?=t::w('Add', 'Қосу')?></span></button>
+						</div>
 					<? endif ?>
 					<div class="mp_top">
 						<div class="mp_topc">
