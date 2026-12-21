@@ -4,7 +4,7 @@
 	if (window.qapReady) return; window.qapReady = 1;
 	var $p, CSRF = '';
 	function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-	function money(v) { return String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₸'; }
+	function money(v) { return String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + '\u00a0₸'; }
 	function num(v) { var n = parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; }
 	function ymd(t) { var z = function (n) { return (n < 10 ? '0' : '') + n; }; return t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()); }
 	function addDays(d, n) { var t = new Date(d + 'T00:00:00'); t.setDate(t.getDate() + n); return ymd(t); }
@@ -194,9 +194,9 @@
 				var s = '', any = 0;
 				r.groups.forEach(function (g) {
 					var n = g.p.filter(function (x) { return x.on; }).length;
-					s += '<div class="qap_f"><div class="qap_l qap_shl"><span><i class="fal ' + g.ic + '"></i> ' + esc(g.n) + '</span><em>' + n + ' / ' + g.p.length + ' жұмыста</em></div><div class="qap_shc">';
+					s += '<div class="qap_f qap_shgr"><div class="qap_l qap_shl"><span><i class="fal ' + g.ic + '"></i> ' + esc(g.n) + '</span><em>' + n + ' / ' + g.p.length + ' жұмыста</em></div><div class="qap_shc">';
 					if (!g.p.length) s += '<div class="qap_empty">Бұл топта жұмысшы жоқ</div>';
-					g.p.forEach(function (x) { any = 1; s += '<div class="qap_sh' + (x.on ? ' qap_on' : '') + '" data-n="' + esc(x.n) + '" data-p="' + x.p + '"><i class="far ' + (x.on ? 'fa-check-circle' : 'fa-circle') + '"></i><span><b>' + esc(x.n) + '</b><em>' + esc(x.pn) + (x.on && x.a ? ' · ' + money(x.a) : (!x.on && x.r ? ' · ставка ' + money(x.r) : '')) + '</em></span></div>'; });
+					g.p.forEach(function (x) { any = 1; s += '<div class="qap_sh' + (x.on ? ' qap_on' : '') + '" data-n="' + esc(x.n) + '" data-p="' + x.p + '"><i class="far ' + (x.on ? 'fa-check-circle' : 'fa-circle') + '"></i><span><b>' + esc(x.n) + '</b><em>' + (x.on && x.a ? money(x.a) : (!x.on && x.r ? 'ставка ' + money(x.r) : esc(x.pn))) + '</em></span></div>'; });
 					s += '</div></div>';
 				});
 				if (!any) s += '<div class="qap_empty">Жұмысшылар тізімі бос. Алдымен «Жұмысшылар» бетінде қосыңыз.</div>';
