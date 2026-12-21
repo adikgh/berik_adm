@@ -91,3 +91,12 @@
 .qap_sh.qap_wait{ opacity: .5; pointer-events: none; }
 .qap_hint{ font-size: 12px; color: #9aa09c; font-weight: 600; }
 .qap_td{ display: block; font-style: normal; font-size: 13px; font-weight: 600; color: #0EA768; margin-top: 2px; }
+/* Накладной: ЖИ оқу */
+.qap_ai{ display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1.5px dashed #9fd9bd; border-radius: 14px; background: #f3fbf7; cursor: pointer; margin: 0; }
+.qap_ai:hover{ background: #e8f7ef; border-color: #0EA768; }
+.qap_ai > i{ width: 44px; height: 44px; border-radius: 12px; background: #0EA768; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 19px; flex: none; }
+.qap_ai span{ display: grid; gap: 2px; }
+.qap_ai b{ font-size: 15px; font-weight: 700; color: #08794b; }
+.qap_ai em{ font-style: normal; font-size: 12.5px; font-weight: 600; color: #6f8a7c; }
+.qap_ai.qap_wait{ opacity: .7; pointer-events: none; }
+.qap_unsure .qap_wbn{ border-color: #f0b45a; background: #fff9ef; }
