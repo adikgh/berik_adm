@@ -1,0 +1,5 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark td{ border: 1px solid rgba(198,198,198,.5); }
+html.bp-dark table{ border: 1px solid #4e4e4e; }
+}

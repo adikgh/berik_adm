@@ -1,0 +1,90 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .user_pl .up_lt{ border: 0 !important; }
+html.bp-dark .user_snsi{ background: rgba(198,198,198,.1); }
+html.bp-dark .user_sni{ background: rgba(198,198,198,.1); }
+html.bp-dark .user_snl{ border-bottom: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .user_snli{ border-bottom: 1px solid var(--tr); }
+html.bp-dark .user_snli:hover{ border-bottom-color: #4e4e4e; }
+html.bp-dark .user_snli_act{ border-bottom-color: #d9d9d9; }
+html.bp-dark .up_logo_c{ color: #C6C6C6; background: rgba(198,198,198,.1); }
+html.bp-dark .up_logo_upd{ background: #cc420c; border: 2px solid #2a322d; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); color: #fff; }
+html.bp-dark .up_lt{ border-bottom: 1px solid rgba(198,198,198,.1); }
+html.bp-dark .up_lt:first-child{ border-top: 1px solid rgba(198,198,198,.1); }
+html.bp-dark .up_lt > span{ color: #C6C6C6; }
+html.bp-dark .up_cg{ border-top-color: rgba(198,198,198,.1); }
+html.bp-dark .uitemci_r{ background: #171c19; }
+html.bp-dark .uitemci_l{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+@media (max-width: 500px){
+html.bp-dark .uitemci_l{ background: var(--tr); -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0); box-shadow: 4px 10px 84px rgba(0,0,0,0); }
+}
+html.bp-dark .uitemci_c{ color: #e6784c; }
+html.bp-dark .itemci_lsic{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); color: #4ce6a7; }
+html.bp-dark .itemci_lsin span{ color: rgba(255,255,255,0.5); }
+html.bp-dark .uitemci_time_b{ background: rgba(204,66,12,.1); }
+html.bp-dark .uitemci_time_b2{ background: #cc420c; }
+html.bp-dark .uitemci_l .bq3_ci_book, html.bp-dark .uitemci_lri{ background: rgba(204,66,12,.1); -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+@media (max-width: 500px){
+html.bp-dark .uitemci_l .bq3_ci_book{ background: #171c19; }
+}
+html.bp-dark .uitemc_u{ background: #171c19; }
+html.bp-dark .uitemc_um{ border: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .uitemc_u_act .uitemc_um{ border-color: var(--tr); border-bottom-color: rgba(198,198,198,.3); }
+html.bp-dark .uitemc_umi, html.bp-dark .uitemc_umid{ color: #d9d9d9; border-bottom: 1px solid var(--tr); }
+html.bp-dark .uitemc_umi:hover, html.bp-dark .uitemc_umid:hover{ color: #e6784c; }
+html.bp-dark .uitemc_umi_act{ border-bottom-color: #cc420c; color: #e6784c; }
+html.bp-dark .uitemc_umi p{ background: #cc420c; color: #fff; }
+html.bp-dark .uitemc_umidc{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .uitemc_umidc::after{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .uitemc_umidcs{ background: #171c19; }
+html.bp-dark .uitemc_umidc .uitemc_umi{ border-bottom: 1px solid rgba(198,198,198,.1); }
+html.bp-dark .uitemc_umidc .uitemc_umi:last-child{ border-bottom: 0; }
+html.bp-dark .uitemc_umidc .uitemc_umi:hover{ background: rgba(204,66,12,.1); color: #d9d9d9; }
+html.bp-dark .ucours_tm{ background: #171c19; }
+html.bp-dark .ucours_tm_i{ background: rgba(204,66,12,.1); border: 1px solid var(--tr); }
+html.bp-dark .ucours_tm_act{ color: #fff; background: #cc420c; }
+html.bp-dark .ucours_tm_i:hover{ border-color: #cc420c; }
+html.bp-dark .ucours_tm_act:hover{ border-color: var(--tr); }
+html.bp-dark .swiper_catalog2 .swiper-button-next2{ color: #4ce6a7; background: -webkit-linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, #171c19 50%); background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, #171c19 50%); }
+@media (max-width: 500px){
+html.bp-dark .uhwa_bc::after{ background: linear-gradient(180deg, rgba(255,255,255,.0) 0%, #171c19 30%); }
+}
+html.bp-dark .uhwa_bca_a{ background: #171c19; }
+html.bp-dark .uhwa_bcac{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .uhwa_bcacci{ background: rgba(204,66,12,.1); }
+html.bp-dark .uhwa_bcacci_act{ background: #cc420c; color: #fff; }
+html.bp-dark .uitem_t1_ic{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .uitem_t1_if1{ color: #d9d9d9; }
+html.bp-dark .uitem_t1_if2{ color: rgba(255,255,255,0.5); }
+html.bp-dark .uacc_in{ color: rgba(255,255,255,0.7); }
+html.bp-dark .uacc_ic .form_im_txt{ border: 0; border-bottom: 1px solid rgba(198,198,198,.5); }
+html.bp-dark .uacc_ic .form_im_txt:hover, html.bp-dark .uacc_ic .form_im_txt:focus{ background: var(--tr); border-bottom-color: #cc420c; }
+html.bp-dark .uacc_ic .form_im_txt:focus + .form_icon_sel, html.bp-dark .uacc_ic .form_im_txt:hover + .form_icon_sel{ color: #e6784c; }
+html.bp-dark .upl_logo_img{ background-color: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .upl_logo_c{ color: #4ce6a7; }
+html.bp-dark .cours_ls{ border: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .coursls_i{ border-bottom: 1px solid rgba(198,198,198,.1); }
+html.bp-dark .coursls_i:hover{ background: rgba(204,66,12,.1); }
+html.bp-dark .coursls_i:first-child{ border-top: 0; }
+html.bp-dark .coursls_i:last-child{ border-bottom: 0; }
+html.bp-dark .coursls_ipi::after{ background: #3a433e; }
+html.bp-dark .coursls_il{ background: rgba(204,66,12,.1); }
+html.bp-dark .coursls_il:hover{ background: rgba(14,167,104,.1); }
+html.bp-dark .ds_nr i{ color: #C6C6C6; }
+html.bp-dark .ublock_cn{ border: 1px solid rgba(198,198,198,.3); }
+@media (max-width: 500px){
+html.bp-dark .ublock_cn{ border: 0; }
+}
+html.bp-dark .ublock_i{ border-bottom: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .ublock_i:last-child{ border: 0; }
+html.bp-dark .ublock_i:hover{ background: rgba(204,66,12,.1); }
+@media(max-width:500px){
+html.bp-dark .ublock_i:first-child{ border-top: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .ublock_i:last-child{ border-bottom: 1px solid rgba(198,198,198,.3); }
+}
+html.bp-dark .ublock_im{ background: rgba(204,66,12,.1); }
+html.bp-dark .ublock_ictp div::after{ background: #393939; }
+html.bp-dark .ublock_icp{ background: #cc420c; color: #fff; }
+html.bp-dark .ublock_inxt::after{ border: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .ublock_inxt:hover::after{ background: rgba(204,66,12,.4); }
+}

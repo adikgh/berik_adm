@@ -1,0 +1,9 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .pph{ color: #fff; }
+html.bp-dark .pph .pph_img{ background: #171c19; }
+html.bp-dark .pph .pph_ic{ background: rgba(0,0,0,.38); color: #fff; }
+html.bp-dark .pph .pph_del{ background: rgba(23,28,25,0.92); color: #dc2626; box-shadow: 0 1px 3px rgba(0,0,0,0.44); }
+html.bp-dark .pph .pph_del.pph_del_ask{ background: #dc2626; color: #fff; }
+html.bp-dark .pph_hint{ color: #8c958f; }
+}

@@ -1,0 +1,30 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .pay_page .cl_box_h i{ color: var(--g); }
+html.bp-dark .pay_mut{ color: var(--mut); }
+html.bp-dark .pay_badge{ background: #173123; color: var(--g); }
+html.bp-dark .pay_st_warn .pay_badge{ background: #3a3016; color: #e7ba55; }
+html.bp-dark .pay_st_grace .pay_badge, html.bp-dark .pay_st_expired .pay_badge{ background: #361414; color: #da5858; }
+html.bp-dark .pay_st_none .pay_badge{ background: #212121; color: #a6a6a6; }
+html.bp-dark .pay_kpi div{ border: 1px solid var(--line); }
+html.bp-dark .pay_kpi small{ color: var(--mut); }
+html.bp-dark .pay_kpi b{ color: #e7ebe8; }
+html.bp-dark .pay_tar{ border: 1px solid var(--line); }
+html.bp-dark .pay_tar_cur{ border: 2px solid var(--g); }
+html.bp-dark .pay_price{ color: #e7ebe8; }
+html.bp-dark .pay_price small{ color: var(--mut); }
+html.bp-dark .pay_lims span{ background: #212824; color: #b4bcb7; }
+html.bp-dark .pay_lims b{ color: #e7ebe8; }
+html.bp-dark .pay_mods li.on i{ color: var(--g); }
+html.bp-dark .pay_mods li.off{ color: #b3b6bb; }
+html.bp-dark .pay_ph{ border: 1px solid var(--line); background: #171c19; }
+html.bp-dark .pay_ph{ color: var(--mut); }
+html.bp-dark .pay_info p{ color: #cccccc; }
+html.bp-dark .pay_wa{ background: #14341e; }
+html.bp-dark .pay_wa_btn{ background: #25D366; }
+html.bp-dark .pay_qr img{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .pay_kaspi{ background: #f14635; }
+html.bp-dark .pay_pop{ background: #3a3016; color: #e7ba55; }
+html.bp-dark .pay_tar_pop{ border-color: #947c31; box-shadow: 0 6px 18px rgba(242,201,76,.18); }
+html.bp-dark .pay_usd{ color: var(--mut); }
+}

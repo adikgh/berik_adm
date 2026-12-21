@@ -1,0 +1,19 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .cr_row:hover{ box-shadow: 0 0 0 2px #255e42; }
+html.bp-dark .cr_ic_p{ background: #14301f !important; color: var(--bp-green, #4ce6a7) !important; }
+html.bp-dark .cr_sub{ color: #8a94a6; }
+html.bp-dark .cr_sub .cr_off{ color: #b0b6c0; }
+html.bp-dark .cr_menu{ color: var(--bp-blue, #4ce6a6); }
+html.bp-dark .cr_grp small{ color: #8a94a6; }
+html.bp-dark .cr_grp span{ color: #8a94a6; }
+html.bp-dark .cr_ic{ background: #152433; color: #4ce6a6; }
+html.bp-dark .cr_row .ctg_cnt{ color: #d7d9dc; }
+html.bp-dark .cr_row .ctg_cnt m{ color: #dc2626; }
+html.bp-dark .cat_pick .cp_i{ border: 1px solid var(--bp-line, #30394b); background: #171c19; }
+html.bp-dark .cat_pick .cp_i.k_br_act{ border-color: transparent; }
+html.bp-dark .cr_sfx{ color: #8a94a6; }
+html.bp-dark .cr_hint{ color: #8a94a6; }
+html.bp-dark .cr_save{ border: 0; color: #fff; background: var(--bp-green, #0EA768) !important; }
+html.bp-dark .cr_save:hover{ background: var(--bp-green-h, #0c8f59) !important; }
+}

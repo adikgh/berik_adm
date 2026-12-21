@@ -1,0 +1,61 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .lc_msg{ background: rgba(40,167,69,.12); color: #5ad877; }
+html.bp-dark .lc_stamp{ border: 2px dashed rgba(255,255,255,0.24); }
+html.bp-dark .lc_stamp_on{ border: 2px solid #0EA768; background: rgba(40,167,69,.15); }
+html.bp-dark .lc_stamp_gift{ border-color: #f0ad00; color: #e6bb4c; }
+html.bp-dark .lc_del{ color: #dc2626; }
+html.bp-dark .lc_adj{ border-top: 1px dashed rgba(198,198,198,.2); }
+html.bp-dark .lc_adj_msg{ color: #dc2626; }
+html.bp-dark .lc_adj_ok{ color: #4ce6a7; }
+html.bp-dark .lc_stamp{ color: rgba(255,255,255,0.35); }
+html.bp-dark .lc_stamp_on{ background: #0EA768; border: 2px solid #0EA768; color: #fff; }
+html.bp-dark .lc_stamp_due{ background: #f0ad00; color: #fff; }
+html.bp-dark .lc_gift_now{ background: rgba(255,184,0,.14); }
+html.bp-dark .lc_stamp_gift small{ color: #e6bb4c; }
+html.bp-dark .lc_stamp_gift.lc_stamp_on{ background: #0EA768; border-color: #0EA768; color: #fff; }
+html.bp-dark .lc_stamp_got::after{ background: #171c19; color: #4ce6a7; border: 1.5px solid #0EA768; }
+html.bp-dark .lc_mv_total{ border-top: 2px solid rgba(198,198,198,.2); }
+html.bp-dark .lc_tier .lc_t_ord{ color: #b4bcb7; }
+html.bp-dark .lc_tier .cl_inp:disabled{ background: #202020; color: #aaa; border-color: #363636; }
+html.bp-dark .lc_tier_new{ border: 1px dashed #384856; background: #12202e; }
+html.bp-dark .lc_tier_cap{ color: var(--b); }
+html.bp-dark .lc_help{ background: #1a1f29; color: #b4bcb7; }
+html.bp-dark .lc_mnav a{ background: #1a242d; color: #cccccc; }
+html.bp-dark .lc_bad small, html.bp-dark .lc_paid .cl_td small{ color: #888; }
+html.bp-dark .lc_page .cl_small{ color: var(--mut); }
+html.bp-dark .lc_sw{ color: var(--mut); }
+html.bp-dark .lc_sw i{ background: #2a2e32; }
+html.bp-dark .lc_sw i::after{ background: #171c19; box-shadow: 0 1px 3px rgba(0,0,0,0.55); }
+html.bp-dark .lc_sw input:checked + i{ background: var(--g); }
+html.bp-dark .lc_sw input:checked ~ .lc_sw_t{ color: var(--g); }
+html.bp-dark .lc_sw input:focus-visible + i{ outline: 2px solid var(--b); }
+html.bp-dark .lc_body{ border-top: 1px solid var(--line); }
+html.bp-dark .lc_off_note{ color: var(--mut); }
+html.bp-dark .lc_num span{ color: var(--mut); }
+html.bp-dark .lc_page .lc_step > span{ color: var(--mut); }
+html.bp-dark .lc_page .lc_step > i{ color: var(--mut); }
+html.bp-dark .lc_chip{ border: 1px solid var(--line); background: #171c19; color: #cccccc; }
+html.bp-dark .lc_chip:hover{ border-color: var(--g); }
+html.bp-dark .lc_chip_on, html.bp-dark .lc_chip_on:hover{ background: var(--g); border-color: var(--g); color: #fff; }
+html.bp-dark .lc_page .lc_save{ border-top: 1px solid var(--line); }
+html.bp-dark .lc_page .lc_tier_h{ color: var(--mut); }
+html.bp-dark .lc_page .lc_del:hover{ background: #331317; }
+html.bp-dark .lc_page .lc_help{ color: var(--mut); }
+html.bp-dark .lc_page .lc_tbl .cl_td small{ color: var(--mut); }
+html.bp-dark .lc_tg_sm .lc_body{ border-top: 0; }
+html.bp-dark .lc_sw_sm{ color: var(--mut); }
+html.bp-dark .lc_sw_sm input:checked ~ span{ color: #e7ebe8; }
+html.bp-dark .lc_q{ background: #1d252d; color: #b4bcb7; }
+html.bp-dark .lc_q > span{ background: #3a433e; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,0.44); }
+html.bp-dark .lc_page .lc_tier .cl_inp:disabled{ background: #1c1e20; color: #b5b9be; border-color: #303439; }
+html.bp-dark .lc_page .lc_tier .cl_inp::placeholder{ color: #b5b9be; }
+html.bp-dark .lc_page button.lc_del{ border: 0; background: none; color: #a0a5ab; }
+html.bp-dark .lc_page button.lc_del:hover{ background: #331317; color: #dc2626; }
+html.bp-dark .lc_del_note{ color: #dc2626; }
+html.bp-dark .lc_del_note a{ color: var(--b); }
+@media (max-width:900px){
+html.bp-dark .lc_page .lc_tier:not(.lc_tier_h){ border: 1px solid var(--line); background: #171c19; }
+}
+html.bp-dark .cl_page.lc_page .lc_tier_new{ border: 0; border-top: 1px dashed var(--line); background: none; }
+}

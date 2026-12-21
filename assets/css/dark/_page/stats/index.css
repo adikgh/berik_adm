@@ -1,0 +1,9 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .st_kpis .st_kpi:hover{ box-shadow: 0 2px 10px rgba(0,0,0,0.176); }
+html.bp-dark .st_kpis .st_kpi_act{ box-shadow: 0 0 0 2px #0c8f59 inset; }
+html.bp-dark .st_kpis3 .st_kpi:hover{ box-shadow: 0 2px 10px rgba(0,0,0,0.176); }
+html.bp-dark .st_kpi_net .st_kpi_v{ color: var(--st-green); }
+html.bp-dark .st_kpi_neg .st_kpi_v{ color: #dc2626; }
+html.bp-dark .st_chart_otk .st_col_f{ background: #e5484d; }
+}

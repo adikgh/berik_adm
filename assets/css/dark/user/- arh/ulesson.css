@@ -1,0 +1,40 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .utm1_b{ border: 1px solid rgba(198,198,198,.3); border-top: 0; }
+@media(max-width:500px){
+html.bp-dark .utm1_b{ border: 0; }
+}
+html.bp-dark .utm1_bt{ color: rgba(255,255,255,0.7); }
+html.bp-dark .utm1_b .uitemci_ad{ border-top: 1px solid rgba(198,198,198,.2); }
+@media(max-width:500px){
+html.bp-dark .utm1_b .uitemci_ad{ border-top: 0; }
+}
+@media (max-width: 500px){
+html.bp-dark .lsb_i{ border-bottom: 1px solid rgba(198,198,198,.3); }
+}
+html.bp-dark .lsb_ic{ border: 1px solid rgba(198,198,198,.3); }
+@media (max-width: 500px){
+html.bp-dark .lsb_ic{ border: 0; }
+}
+html.bp-dark .lsb_ih, html.bp-dark .lsb_ih2{ color: #e6784c; }
+html.bp-dark .lsb_it_name2{ color: #e6784c; }
+html.bp-dark .lsbi_video{ -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .plyr--video, html.bp-dark .plyr__video-wrapper{ background: linear-gradient(-45deg, #cc420c, #171c19, #cc420c); }
+html.bp-dark .lsb_i2_l{ background: rgba(204,66,12,.1); color: #d9d9d9; }
+html.bp-dark .prd_txt_warning{ color: #e64c4c; }
+html.bp-dark .prd_txt a{ color: #e64c4c; }
+html.bp-dark .lsb_i_home{ border-bottom: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .lsb_i_home_i{ border-bottom: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .lsb_i_home_i:last-child{ border-bottom: 0; }
+html.bp-dark .lsb_i_home_id div{ color: rgba(255,255,255,0.7); }
+html.bp-dark .lsb_i_home_id div::after{ background: #393939; }
+html.bp-dark .lsb_crv_u{ border: 1px solid rgba(198,198,198,.3); }
+@media (max-width: 500px){
+html.bp-dark .lsb_crv_u{ border: 0; border-bottom: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .lsb_crv_u:last-child{ border-bottom: 0; }
+}
+html.bp-dark .lsb_crv_im{ background: rgba(204,66,12,.1); }
+html.bp-dark .lsb_crv_ictp div{ color: #d9d9d9; }
+html.bp-dark .lsb_crv_ictp div::after{ background: rgba(34,34,34,.5); }
+html.bp-dark .lsb_crv_ictd{ color: #e64c4c; }
+}

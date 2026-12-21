@@ -1,0 +1,6 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .navh{ border-top: 0; }
+html.bp-dark .usign_l{ background: #0EA768; }
+html.bp-dark .usign_l::after{ background: #0EA768; }
+}

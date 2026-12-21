@@ -1,0 +1,10 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .ks_saved, html.bp-dark .ks_live, html.bp-dark .ks_chg, html.bp-dark .ks_resave{ background: #171c19; border: 1px solid var(--bp-line, #2a322d); color: var(--bp-text2, #b4bcb7); }
+html.bp-dark .ks_saved{ background: var(--bp-green-bg, #14301f); border-color: transparent; color: var(--bp-green-ink, #3fd08f); }
+html.bp-dark .ks_live .fa-circle{ background: var(--bp-green, #0EA768); }
+html.bp-dark .ks_live .fa-database{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .ks_chg{ background: #352b14; border-color: transparent; color: #e7b455; }
+html.bp-dark .ks_resave{ color: var(--bp-green-ink, #3fd08f); }
+html.bp-dark .ks_resave:hover{ background: var(--bp-pill, #212824); }
+}

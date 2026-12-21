@@ -1,0 +1,19 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .ad_lead .cl_small{ color: var(--mut); }
+html.bp-dark .ad_page label > span{ color: var(--mut); }
+html.bp-dark .ad_on{ box-shadow: inset 0 0 0 2px #0EA76833; }
+html.bp-dark .ad_st{ color: var(--mut); }
+html.bp-dark .ad_st code{ background: #1e221d; }
+html.bp-dark .ad_err{ color: #dc2626; }
+html.bp-dark .ad_seg_warn{ background: #382d15; color: #e1a651; }
+html.bp-dark .ad_btns .pm_lnk{ background: none; border: 0; color: var(--b); }
+html.bp-dark .ad_del{ color: #dc2626 !important; }
+html.bp-dark .ad_tb th{ color: var(--mut); border-bottom: 1px solid #262d29; }
+html.bp-dark .ad_tb td{ border-bottom: 1px solid #34362e; }
+html.bp-dark .ad_tb small{ color: var(--mut); }
+html.bp-dark .ad_0{ color: #c8ccc4; }
+html.bp-dark .ad_help details{ border-top: 1px solid #262d29; }
+html.bp-dark .ad_help details:first-of-type{ border-top: 0; }
+html.bp-dark .ad_help a{ color: var(--b); }
+}

@@ -1,0 +1,6 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .item_img_ppe{ background: rgba(14,167,104,.1); color: #4ce6a7; }
+html.bp-dark .item_cn_yyic{ background: rgba(198,198,198,.1); }
+html.bp-dark .swiper-button-next, html.bp-dark .swiper-button-prev{ color: #d9d9d9; }
+}

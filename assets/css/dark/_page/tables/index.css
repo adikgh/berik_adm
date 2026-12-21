@@ -1,0 +1,10 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .tb_f label{ color: var(--mut); }
+html.bp-dark .tb_zone{ color: #b4bcb7; }
+html.bp-dark .tb_row{ border-bottom: 1px solid var(--line); }
+html.bp-dark .tb_row:last-child{ border-bottom: 0; }
+html.bp-dark .tb_hd{ color: var(--mut); border-bottom: 0; }
+html.bp-dark .tb_warn{ background: #352b14; color: #e6c056; }
+html.bp-dark .tb_old summary{ color: #b4bcb7; }
+}

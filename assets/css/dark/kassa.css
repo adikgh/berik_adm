@@ -1,0 +1,11 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark td{ border-top: 1px solid rgba(198,198,198,.5); }
+html.bp-dark thead tr:first-child td{ border-top: 0; }
+html.bp-dark .table4{ background: #171c19; box-shadow: var(--bx1); }
+html.bp-dark .uc_ui69{ background: none; }
+html.bp-dark .k_cr_tb td + td{ border-left: 1px solid #2a322d; }
+html.bp-dark .k_fmt_tb .kf_s{ border-left: 1px solid #394037; }
+html.bp-dark .k_fmt_tb .kf_h{ color: #8a908c; }
+html.bp-dark .k_fmt_tb .kf_sub td{ color: #8a908c; }
+}

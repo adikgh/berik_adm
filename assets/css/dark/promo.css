@@ -1,0 +1,11 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .pm_row label > span{ color: var(--mut); }
+html.bp-dark .pm_new .cl_small{ color: var(--mut); }
+html.bp-dark .pm_item{ border-top: 1px solid #262d29; }
+html.bp-dark .pm_item:first-of-type{ border-top: 0; }
+html.bp-dark .pm_use{ color: var(--mut); }
+html.bp-dark .pm_lnk{ background: none; border: 0; color: var(--b); }
+html.bp-dark .pm_del{ color: #dc2626; }
+html.bp-dark .pm_seg_wait{ background: #382d15; color: #e1a651; }
+}

@@ -1,0 +1,7 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .dz_f span{ color: var(--mut); }
+html.bp-dark .dz_ib{ border: 0; background: #212824; color: #dde2de; }
+html.bp-dark .dz_ib:hover{ background: #152a1e; color: var(--b); }
+html.bp-dark .dz_del:hover{ background: #3a1c1c; color: #dc2626; }
+}

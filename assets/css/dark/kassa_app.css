@@ -1,0 +1,36 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .ka_intro{ color: var(--bp-text2, #b4bcb7); }
+html.bp-dark .ka_card{ background: var(--bp-card, #171c19); box-shadow: var(--bp-shadow, 0 0 0 1px rgba(255,255,255,0.072)); }
+html.bp-dark .ka_card_main{ box-shadow: 0 0 0 2px var(--bp-green, #0EA768); }
+html.bp-dark .ka_ic{ background: var(--bp-pill, #212824); color: var(--bp-text2, #b4bcb7); }
+html.bp-dark .ka_ic_g{ background: var(--bp-green-bg, #14301f); color: var(--bp-green, #4ce6a7); }
+html.bp-dark .ka_ct{ color: var(--bp-text, #e7ebe8); }
+html.bp-dark .ka_cd{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .ka_meta{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .ka_btn{ border: 0; background: var(--bp-text, #3a433e); color: #fff; }
+html.bp-dark .ka_btn:hover{ color: #fff; }
+html.bp-dark .ka_btn_line{ background: var(--bp-pill, #212824); color: var(--bp-text, #e7ebe8); }
+html.bp-dark .ka_btn_line:hover{ color: var(--bp-text, #e7ebe8); background: #252923; }
+html.bp-dark .ka_code{ background: var(--bp-card, #171c19); box-shadow: var(--bp-shadow, 0 0 0 1px rgba(255,255,255,0.072)); }
+html.bp-dark .ka_code_h{ color: var(--bp-text, #e7ebe8); }
+html.bp-dark .ka_code_d{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .ka_code_v{ color: var(--bp-text, #e7ebe8); }
+html.bp-dark .ka_copy{ border: 0; background: var(--bp-pill, #212824); color: var(--bp-text2, #b4bcb7); }
+html.bp-dark .ka_copy:hover{ background: #252923; }
+html.bp-dark .ka_copy_ok, html.bp-dark .ka_copy_ok:hover{ background: var(--bp-green-bg, #14301f); color: var(--bp-green-ink, #3fd08f); }
+html.bp-dark .ka_box{ background: var(--bp-card, #171c19); box-shadow: var(--bp-shadow, 0 0 0 1px rgba(255,255,255,0.072)); }
+html.bp-dark .ka_h2{ color: var(--bp-text, #e7ebe8); }
+html.bp-dark .ka_st{ border-top: 1px solid var(--bp-line, #2a322d); }
+html.bp-dark .ka_st:first-child{ border-top: 0; }
+html.bp-dark .ka_n{ background: var(--bp-green, #0EA768); color: #fff; }
+html.bp-dark .ka_stn{ color: var(--bp-text, #e7ebe8); }
+html.bp-dark .ka_std{ color: var(--bp-text2, #b4bcb7); }
+html.bp-dark .ka_note{ background: var(--bp-pill, #212824); color: var(--bp-text2, #b4bcb7); }
+html.bp-dark .ka_note i{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .ka_lnk{ background: var(--bp-pill, #212824); color: var(--bp-green-ink, #3fd08f); }
+html.bp-dark .ka_lnk:hover{ background: var(--bp-green-bg, #14301f); }
+html.bp-dark .ka_help{ background: var(--bp-pill, #212824); }
+html.bp-dark .ka_help_h{ color: var(--bp-text, #e7ebe8); }
+html.bp-dark .ka_help_h i{ color: var(--bp-muted, #8c958f); }
+}

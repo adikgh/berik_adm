@@ -49,6 +49,31 @@
 <? foreach ($css as $i): ?> <link rel="stylesheet" type="text/css" href="/assets/css/<?=$i?>.css?v=<?=$ver?>.<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/css/'.$i.'.css')?>" /> <? endforeach ?>
 <link rel="stylesheet" type="text/css" href="/assets/css/berik_admin.css?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/css/berik_admin.css')?>" />
 <link rel="stylesheet" type="text/css" href="/assets/css/berik_mobile.css?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/css/berik_mobile.css')?>" />
+<? // Тема: қараңғы режим мен қар (config/theme.php, dev ▸ Тема). Класс бет салынбай тұрып қойылады, жыпылықтамайды
+	require_once $_SERVER['DOCUMENT_ROOT'].'/config/theme.php'; $bp_th = adm_theme();
+	// қараңғы жұптар (tools/dark_css.py): тек осы бет жүктейтін CSS-тердікі, басқа беттің ережесі араласпайды
+	$bp_dark_css = [];
+	if ($bp_th['dark']) {
+		$bp_dd = $_SERVER['DOCUMENT_ROOT'].'/assets/css/dark/';
+		$bp_pg = '_page'.preg_replace('~\.php$~', '', (string)@$_SERVER['SCRIPT_NAME']);
+		foreach (array_merge($scss, $css, ['_base', $bp_pg]) as $i) {
+			$i = str_replace('..', '', (string)$i);
+			if (is_file($bp_dd.$i.'.css')) $bp_dark_css[] = '/assets/css/dark/'.$i.'.css?v='.filemtime($bp_dd.$i.'.css');
+		}
+	} ?>
+<link rel="stylesheet" type="text/css" href="/assets/css/theme.css?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/css/theme.css')?>" />
+<script>(function () {
+	var T = window.BP_THEME = <?=json_encode($bp_th)?>, d = document.documentElement, m = null, s = null;
+	try { m = localStorage.getItem('bp_theme'); s = localStorage.getItem('bp_snow'); } catch (e) {}
+	if (!T.dark) m = 'light'; else if (m !== 'light' && m !== 'dark' && m !== 'auto') m = T.def;
+	T.mode = m;
+	var dk = m === 'dark' || (m === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+	if (dk) d.classList.add('bp-dark');
+	if (T.snow && s !== '0') { d.classList.add('bp-snow'); if (T.snow_cap) d.classList.add('bp-winter'); }
+	var L = <?=json_encode($bp_dark_css, JSON_UNESCAPED_SLASHES)?>;
+	for (var i = 0; i < L.length; i++) document.write('<link rel="stylesheet" class="bp_dark_css" href="' + L[i] + '"' + (dk ? '' : ' media="not all"') + ' />');
+	if (dk) { var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = '#0f1311'; }
+})();</script>
 
 
 <!-- js -->

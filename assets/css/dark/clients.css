@@ -1,0 +1,64 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .cl_tabs{ background: #171c19; box-shadow: var(--sh); }
+html.bp-dark .cl_tab{ color: #e7ebe8; }
+html.bp-dark .cl_tab:hover{ background: #212824; }
+html.bp-dark .cl_tab_act, html.bp-dark .cl_tab_act:hover{ background: #14301f; color: var(--g); }
+html.bp-dark .cl_inp{ background: #171c19; border: 1px solid var(--line); color: #e7ebe8; outline: none; }
+html.bp-dark .cl_inp:focus{ border-color: var(--b); }
+html.bp-dark .cl_btn{ border: 0; background: var(--b); color: #fff; }
+html.bp-dark .cl_btn_green{ background: var(--g); }
+html.bp-dark .cl_btn_light{ background: #212824; color: #e7ebe8; }
+html.bp-dark .cl_sub{ color: var(--mut); }
+html.bp-dark .cl_card{ background: #171c19; box-shadow: var(--sh); color: #e7ebe8; }
+html.bp-dark .cl_card_link:hover{ outline: 2px solid #602020; }
+html.bp-dark .cl_card_h{ color: var(--mut); }
+html.bp-dark .cl_card_s{ color: var(--mut); }
+html.bp-dark .cl_c_green{ color: var(--g); }
+html.bp-dark .cl_c_blue{ color: var(--b); }
+html.bp-dark .cl_c_red{ color: #dc2626; }
+html.bp-dark .cl_box{ background: #171c19; box-shadow: var(--sh); }
+html.bp-dark .cl_box_h{ color: #e7ebe8; }
+html.bp-dark .cl_legend{ color: var(--mut); }
+html.bp-dark .cl_lg_new{ background: var(--g); }
+html.bp-dark .cl_lg_back{ background: var(--b); }
+html.bp-dark .cl_col_v{ color: var(--mut); }
+html.bp-dark .cl_col_bar{ background: #1c2028; }
+html.bp-dark .cl_col_new{ background: var(--g); }
+html.bp-dark .cl_col_back{ background: var(--b); }
+html.bp-dark .cl_col_m{ color: var(--mut); }
+html.bp-dark .cl_tr{ border-top: 1px solid #262d29; color: #e7ebe8; }
+html.bp-dark a.cl_tr:hover{ background: #0f1311; }
+html.bp-dark .cl_th{ border-top: 0; color: var(--mut); }
+html.bp-dark .cl_td_n{ color: var(--mut); }
+html.bp-dark .cl_small{ color: var(--mut); }
+html.bp-dark .cl_seg{ background: #212824; color: #b4bcb7; }
+html.bp-dark .cl_seg_new{ background: #14301f; color: var(--g); }
+html.bp-dark .cl_seg_back{ background: #152a1e; color: var(--b); }
+html.bp-dark .cl_seg_loyal{ background: #3a2f16; color: #e6b54c; }
+html.bp-dark .cl_seg_sleep{ background: #3a1c1c; color: #dc2626; }
+html.bp-dark .cl_empty{ color: var(--mut); }
+html.bp-dark .cl_pg{ background: #171c19; box-shadow: var(--sh); color: #e7ebe8; }
+html.bp-dark .cl_pg_act{ background: var(--g); color: #fff; }
+html.bp-dark .cl_back{ color: var(--b); }
+html.bp-dark .cl_avatar{ background: #212824; color: var(--mut); }
+html.bp-dark .cl_pf_phone{ color: var(--b); }
+html.bp-dark .cl_lbl{ color: var(--mut); }
+html.bp-dark .cl_li{ border-top: 1px solid #262d29; }
+html.bp-dark .cl_li:first-of-type{ border-top: 0; }
+@media (max-width: 768px){
+html.bp-dark .cl_td[data-h]::before{ color: var(--mut); }
+}
+html.bp-dark .cl_nav{ background: #171c19; box-shadow: var(--sh); }
+html.bp-dark .cl_nav_b{ color: #e7ebe8; }
+html.bp-dark .cl_nav_b:hover{ background: #212824; }
+html.bp-dark .cl_nav_off, html.bp-dark .cl_nav_off:hover{ color: #ccc; background: none; }
+html.bp-dark .cl_go{ background: #171c19; border: 1px solid #735a26; box-shadow: var(--sh); color: #e7ebe8; }
+html.bp-dark .cl_go .fa-gift, html.bp-dark .cl_go .fa-coins{ color: #e6ab4c; }
+html.bp-dark .cl_go_ar{ color: #999; }
+html.bp-dark .cl_go:hover{ background: #342a14; border-color: #e8b04a; }
+html.bp-dark .cl_go:hover .cl_go_ar{ color: #e6ab4c; }
+html.bp-dark .head_back{ background: #171c19; box-shadow: var(--sh); color: var(--b); }
+html.bp-dark .head_back:hover{ background: #132533; }
+html.bp-dark .cl_lazy{ color: #9aa3ad; }
+}

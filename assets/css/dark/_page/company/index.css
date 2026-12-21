@@ -1,0 +1,65 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .cmp_cats{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .cmp_cats a{ color: #b4bcb7; border: 0; outline: none; }
+html.bp-dark .cmp_cats a i{ color: #8c958f; }
+html.bp-dark .cmp_cats a:hover{ background: #212824; color: #e7ebe8; }
+html.bp-dark .cmp_cats a.on{ background: #163626; color: #3fd08f; }
+html.bp-dark .cmp_cats a.on i{ color: #4ce6a6; }
+html.bp-dark .cmp_cats a:focus-visible{ box-shadow: 0 0 0 2px #0c8f59 inset; }
+@media (max-width:760px){
+html.bp-dark .cmp_cats{ border-left: 0; border-right: 0; }
+}
+html.bp-dark .bt_cur{ color: #8c958f; }
+html.bp-dark .bt_cur b{ color: #e7ebe8; }
+html.bp-dark .bt_card{ border: 1px solid #2a322d; background: #171c19; }
+html.bp-dark .bt_card:hover{ border-color: #494e47; }
+html.bp-dark .bt_card.bt_sel{ border-color: #0c8f59; background: #143120; box-shadow: 0 0 0 1px #0c8f59 inset; }
+html.bp-dark .bt_card:focus-within{ box-shadow: 0 0 0 2px #0c8f59; }
+html.bp-dark .bt_card_cur::after{ background: #0c8f59; }
+html.bp-dark .bt_ic{ background: #212824; }
+html.bp-dark .bt_tx b{ color: #e7ebe8; }
+html.bp-dark .bt_tx small{ color: #8c958f; }
+html.bp-dark .bt_diff{ background: #0f1311; }
+html.bp-dark .bt_dh{ color: #e7ebe8; }
+html.bp-dark .bt_dl li{ border-bottom: 1px solid #2a322d; }
+html.bp-dark .bt_dl li:last-child{ border-bottom: 0; }
+html.bp-dark .bt_dl span{ color: #b4bcb7; }
+html.bp-dark .bt_dl s{ color: #9a9f9b; }
+html.bp-dark .bt_dl i{ color: #9a9f9b; }
+html.bp-dark .bt_dl b{ color: #3fd08f; }
+html.bp-dark .bt_hint{ color: #b4bcb7; }
+html.bp-dark .bt_hint small{ color: #9a9f9b; }
+html.bp-dark .bt_hint a{ color: #3fd08f; }
+html.bp-dark .bt_fit{ background: #163626; color: #3fd08f; }
+html.bp-dark .bt_tip{ background: #352b14; color: #e6c056; }
+html.bp-dark .bt_main{ color: #3fd08f; }
+html.bp-dark .cmp_sh{ color: #e7ebe8; }
+html.bp-dark .cmp_sh i{ color: #8c958f; }
+html.bp-dark .cmp_br>form+form, html.bp-dark .cmp_br>.bt_box+form{ border-top: 1px solid #2a322d; }
+html.bp-dark .bt_lbl{ color: #e7ebe8; }
+html.bp-dark .bt_lbl i{ color: #8c958f; }
+html.bp-dark .bt_src{ background: #212824; color: #b4bcb7; }
+html.bp-dark .bt_src_m{ background: #163626; color: #3fd08f; }
+html.bp-dark .bt_badge{ background: #163626; color: #3fd08f; }
+html.bp-dark .cmp_lead{ color: #8c958f; }
+html.bp-dark .cmp_more{ border-top: 1px solid #2a322d; }
+html.bp-dark .cmp_more>summary{ color: #b4bcb7; }
+html.bp-dark .cmp_more>summary::before{ color: #4ce6a6; }
+html.bp-dark .cmp_addr p{ color: #b4bcb7; }
+html.bp-dark .cmp_lim{ color: #e6c056; }
+html.bp-dark .cmp_lim a{ color: #3fd08f; }
+html.bp-dark .cmp_del{ border-top: 1px solid #2a322d; }
+html.bp-dark .cmp_del small{ color: #8c958f; }
+html.bp-dark .cmp_del_b{ border: 1px solid #632821; background: #171c19; color: #e25850; }
+html.bp-dark .cmp_del_b:hover{ background: #321513; }
+html.bp-dark .cmp_pop{ border: 0; background: #171c19; color: #e7ebe8; box-shadow: 0 20px 60px rgba(0,0,0,0.55); }
+html.bp-dark .cmp_pop::backdrop{ background: rgba(28,31,29,.45); }
+html.bp-dark .cmp_pop_x{ border: 0; background: #212824; color: #b4bcb7; }
+html.bp-dark .cmp_pop_n{ color: #b4bcb7; }
+html.bp-dark .cmp_kinds{ border: 0; }
+html.bp-dark .cmp_kind{ border: 1px solid #2a322d; }
+html.bp-dark .cmp_kind small{ color: #8c958f; }
+html.bp-dark .cmp_kind:has(input:checked){ border-color: #0c8f59; background: #143120; }
+html.bp-dark .cmp_hall_sub{ border-left: 2px solid #2a322d; }
+}

@@ -1,0 +1,32 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark body:has(.u_sign){ background: #0f1311; }
+html.bp-dark .lg_wrap{ background: #171c19; box-shadow: 0 8px 24px rgba(0,0,0,0.132), 0 0 0 1px rgba(255,255,255,0.072); }
+html.bp-dark .lg_side{ color: #fff; background: #0EA768; }
+html.bp-dark .lg_logo{ background: #171c19; }
+html.bp-dark .lg_name b{ color: #d8ffe9; }
+html.bp-dark .lg_slogan{ color: #fff; }
+html.bp-dark .lg_feats li{ color: rgba(255,255,255,.95); }
+html.bp-dark .lg_feats i{ background: rgba(255,255,255,.16); }
+html.bp-dark .lg_side_f{ color: rgba(255,255,255,.7); }
+html.bp-dark .lg_badge{ background: #14301f; color: #4ce6a7; }
+html.bp-dark .lg_h{ color: #e7ebe8; }
+html.bp-dark .lg_p{ color: #b4bcb7; }
+html.bp-dark .u_sign .form_im .form_txt{ background: #0f1311; border-color: #2a322d; }
+html.bp-dark .u_sign .form_im .form_txt:hover{ background: #171c19; border-color: #3a433e; }
+html.bp-dark .u_sign .form_im .form_txt:focus{ background: #171c19; border-color: #0EA768; box-shadow: 0 0 0 4px rgba(14,167,104,.14); }
+html.bp-dark .u_sign .form_im:focus-within .form_icon{ color: #4ce6a7; }
+html.bp-dark .u_sign .sg_box .btn.sg_btn{ background: #0EA768; color: #fff; box-shadow: none; }
+html.bp-dark .u_sign .sg_box .btn.sg_btn:hover, html.bp-dark .u_sign .sg_box .btn.sg_btn:focus-visible{ background: #0c8f59; color: #fff; }
+html.bp-dark .u_sign .sg_forgot{ color: #b4bcb7; }
+html.bp-dark .u_sign .sg_forgot:hover{ color: #4ce6a7; background: transparent; }
+html.bp-dark .lg_made{ color: #8c958f; }
+html.bp-dark .gprog_bl.gp_made{ color: #8c958f; }
+html.bp-dark .gprog_bl.gp_made:hover{ color: #4ce6a7; }
+html.bp-dark .gprog_bl.gp_made .gprog_heart{ color: #e5484d; }
+html.bp-dark .gprog_bl.gp_made .gprog_heart svg{ fill: currentColor; }
+@media (max-width: 500px){
+html.bp-dark .lg_wrap{ box-shadow: none; background: #171c19; }
+html.bp-dark .lg_main{ background: #171c19; }
+}
+}

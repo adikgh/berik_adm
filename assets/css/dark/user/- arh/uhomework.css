@@ -1,0 +1,28 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .uhwa_lpi{ border: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .uhwa_lpi_act{ border-color: #cc420c; color: #e6784c; }
+html.bp-dark .uhwa_lpi:hover{ -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); border-color: var(--tr); }
+html.bp-dark .uhwa_lpi_de:hover{ -webkit-box-shadow: none; box-shadow: none; border-color: rgba(198,198,198,.3); }
+html.bp-dark .uhwa_lpi span, html.bp-dark .uhwa_lpi_act span{ color: #d9d9d9; }
+html.bp-dark .uhwa_cb{ border: 1px solid rgba(198,198,198,.3); }
+@media (max-width: 500px){
+html.bp-dark .uhwa_cb{ border: 0; }
+}
+html.bp-dark .uhwa_p{ background: #171c19; border: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .uhwa_ph span{ color: rgba(255,255,255,0.6); }
+html.bp-dark .uhwa_psi2{ border: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .uhwa_i{ background: #171c19; border: 1px solid rgba(198,198,198,.3); border: 0; border-bottom: 1px solid rgba(198,198,198,.3); background: var(--tr); }
+html.bp-dark .uhwa_i:last-child{ border: 0; }
+html.bp-dark .uhwa_i:hover{ -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); border-color: var(--tr); -webkit-box-shadow: none; box-shadow: none; border-bottom-color: rgba(198,198,198,.3); }
+@media(max-width:500px){
+html.bp-dark .uhwa_i, html.bp-dark .uhwa_i:last-child{ box-shadow: none; border: 0; border-bottom: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .uhwa_i:first-child{ border-top: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .uhwa_i:hover{ -webkit-box-shadow: none; box-shadow: none; background: rgba(204,66,12,.1); }
+}
+html.bp-dark .uhwa_itm{ background: rgba(204,66,12,.1); }
+html.bp-dark .uhwa_itcp div::after{ background: #393939; }
+html.bp-dark .uhwa_r{ border-left: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .uhwa_iby, html.bp-dark .uhwa_ibx{ background: rgba(204,66,12,.1); color: #d9d9d9; }
+html.bp-dark .uhwa_ibx{ background: rgba(185,0,0,.1); color: #d9d9d9; }
+}

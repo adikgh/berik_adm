@@ -1,0 +1,11 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .xp_seg{ background: #1f2521; }
+html.bp-dark .xp_seg a{ color: #bdc5c2; }
+html.bp-dark .xp_seg a.on{ background: var(--green,#0EA768); color: #fff; }
+html.bp-dark .xp_nav a{ background: #171c19; border: 1px solid #363d38; color: #bdc5c2; }
+html.bp-dark .xp_sum div{ background: #171c19; border: 1px solid #363d38; }
+html.bp-dark .xp_sum span{ color: #9aa39e; }
+html.bp-dark .xp_tb th{ color: #9aa39e; border-bottom: 1px solid #303933; }
+html.bp-dark .xp_tb td{ border-bottom: 1px solid #2f3733; }
+}

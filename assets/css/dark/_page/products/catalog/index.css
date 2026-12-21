@@ -1,0 +1,12 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .ctg_brf .pr_seg{ background: var(--bp-pill, #1d2320); }
+html.bp-dark .ctg_brf .pr_seg_b{ color: #a0a4ab; }
+html.bp-dark .ctg_brf .pr_seg_on{ background: #171c19; color: var(--bp-green, #4ce6a7); box-shadow: 0 1px 3px rgba(0,0,0,0.176); }
+html.bp-dark .ctg_brf .pr_lbl{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .ctg_brb{ background: #131e32; color: #2f5bd3; }
+html.bp-dark .ctg_brb_all{ background: #143424; color: #3fd08f; }
+html.bp-dark .ctg_c .ctg_gh{ background: #131e32; color: #2f5bd3; }
+html.bp-dark .ctg_c .ctg_gh i{ color: #2f5bd3; }
+html.bp-dark .ctg_gh small{ color: #8a93a0; }
+}

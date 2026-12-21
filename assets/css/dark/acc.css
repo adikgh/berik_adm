@@ -1,0 +1,26 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .up_top::after{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .up_logo{ -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .up_logo_icons, html.bp-dark .up_logo_c{ color: #4ce6a7; background-color: #171c19; }
+html.bp-dark .up_logo_upd{ background: #cc420c; border: 2px solid #2a322d; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); color: #fff; }
+html.bp-dark .up_lt{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .up_li{ border-bottom: 1px solid rgba(198,198,198,.1); }
+html.bp-dark .up_li:last-child{ border-bottom: 0; }
+html.bp-dark .up_li::after{ border: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .up_cg .gprog_bl{ color: #d9d9d9; }
+html.bp-dark .uitemci_r{ background: #171c19; }
+html.bp-dark .uitemci_l{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+@media (max-width: 500px){
+html.bp-dark .uitemci_l{ background: var(--tr); -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0); box-shadow: 4px 10px 84px rgba(0,0,0,0); }
+}
+html.bp-dark .uitemci_c{ color: #e6784c; }
+html.bp-dark .itemci_lsic{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); color: #4ce6a7; }
+html.bp-dark .itemci_lsin span{ color: rgba(255,255,255,0.5); }
+html.bp-dark .uitemci_time_b{ background: rgba(204,66,12,.1); }
+html.bp-dark .uitemci_time_b2{ background: #cc420c; }
+html.bp-dark .uitemci_l .bq3_ci_book, html.bp-dark .uitemci_lri{ background: rgba(204,66,12,.1); -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+@media (max-width: 500px){
+html.bp-dark .uitemci_l .bq3_ci_book{ background: #171c19; }
+}
+}

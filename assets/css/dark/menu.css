@@ -1,0 +1,35 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .aheader{ background: #0EA768; }
+html.bp-dark .alogo{ color: #fff; }
+html.bp-dark .alogo div{ border-right: 1px solid rgba(255,255,255,.2); }
+html.bp-dark .mp_top{ border-bottom: 0; }
+html.bp-dark .mp_topi{ background: var(--tr); color: #fff; }
+html.bp-dark .mp_topi_act{ background: #171c19; color: #d9d9d9; }
+html.bp-dark .ub1_ltf div{ color: #fff; }
+html.bp-dark .ub1_ltf span{ color: #C6C6C6; }
+html.bp-dark .ub1_lti{ background-color: #171c19; }
+html.bp-dark .menu:hover .menu_bars{ background: rgba(204,66,12,.1); }
+html.bp-dark .menu_bars_i, html.bp-dark .menu_bars_i::before, html.bp-dark .menu_bars_i::after{ background-color: #0EA768; }
+html.bp-dark .menu_c{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .menu_c::before{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .menu_ci{ border-bottom: 1px solid rgba(198,198,198,.05); }
+html.bp-dark .menu_ci:last-child{ border-bottom: 0; }
+html.bp-dark .menu_ci:hover{ background: rgba(14,167,104,.1); border-bottom-color: var(--tr); }
+html.bp-dark .menu_cih span{ background: #cc420c; color: #fff; }
+html.bp-dark .ub1_l{ border-right: 1px solid rgba(198,198,198,.2); background: #171c19; }
+html.bp-dark .ub1_l::-webkit-scrollbar-thumb{ border: 0; background: #3a433e; }
+html.bp-dark .ub1_ly{ border-bottom: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .ub1_ly div{ background-color: #171c19; }
+html.bp-dark .umenu_co{ color: #C6C6C6; }
+html.bp-dark .umenu_ci{ color: #d9d9d9; }
+html.bp-dark .umenu_ci:hover{ background: rgba(14,167,104,.1); }
+html.bp-dark .umenu_ci::after{ background: #3a433e; }
+html.bp-dark .umenu_ci::before{ background: linear-gradient(90deg, rgba(255,255,255,.0) 0%, rgba(198,198,198,.1) 100%); }
+html.bp-dark .umenu_cih span{ background: #cc420c; color: #fff; }
+html.bp-dark .umenu_cia{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .umenu_cia::before{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .umenu_cia .umenu_ci{ border-bottom: 1px solid rgba(198,198,198,.05); }
+html.bp-dark .umenu_cia .umenu_ci:last-child{ border-bottom: 0; }
+html.bp-dark .ub1_lb .footer_br a{ color: #d9d9d9; }
+}
