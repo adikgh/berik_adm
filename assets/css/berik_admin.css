@@ -68,7 +68,7 @@ body{ background: var(--bp-bg); }
 .head_qa{ position: relative; }
 .qa_dd{ display: none; position: absolute; top: calc(100% + 8px); right: 0; z-index: 7000; min-width: 220px; padding: 6px; background: #fff; border-radius: 14px; box-shadow: var(--bp-pop, 0 12px 32px rgba(0,0,0,.14)); }
 .qa_on .qa_dd{ display: grid; gap: 2px; }
-.qa_i{ height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--bp-text, #1c1f1d); }
+.qa_i{ text-decoration: none; height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--bp-text, #1c1f1d); }
 .qa_i:hover{ background: var(--bp-pill, #f1f3f0); }
 .qa_i i{ width: 20px; text-align: center; color: var(--bp-green, #0EA768); font-size: 17px; }
 
