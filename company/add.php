@@ -1,6 +1,6 @@
 <? include "../config/core.php";
 
-	// Компания жоқ адам өзі компания ашады (шапкадағы «+ Қосу», block/comp_add.php), 2026-12-21.
+	// Компаниясыз адам не Директор жаңа компания ашады (шапкадағы «+ Қосу», block/comp_add.php), 2026-12-21.
 	// Сайттағы тіркеумен бірдей (berik.c config/reg.php): компания + 1-точка + Директор + Менеджер (PIN) + 14 күн сынақ.
 	header('Content-Type: application/json; charset=utf-8');
 	function ca_out($ok, $msg, $x = []) { exit(json_encode(['ok' => $ok, 'msg' => $msg] + $x, JSON_UNESCAPED_UNICODE)); }
@@ -9,7 +9,8 @@
 
 	if (!$user_id) ca_out(false, 'Қайта кіріңіз');
 	if ($_SERVER['REQUEST_METHOD'] != 'POST' || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], (string)@$_POST['csrf'])) ca_out(false, 'Бетті жаңартып, қайта көріңіз');
-	if (!empty($my_companies)) ca_out(false, 'Сізде компания бар');
+	// компаниясыз адам не Директор ғана (жаңа компанияда да Директор болады)
+	if (!empty($my_companies) && @$user_right['positions_id'] != 2) ca_out(false, 'Компанияны тек Директор аша алады');
 	$uid = (int)$user_id;
 	$rk = 'compadd|' . $uid;
 	if (function_exists('rl_over') && rl_over($rk, 3, 3600)) ca_out(false, 'Тым көп әрекет. Кейінірек қайта көріңіз');

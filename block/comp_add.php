@@ -1,4 +1,4 @@
-<? if (!@$user_id || !empty($my_companies)) return; // Компания жоқ адамға: шапкадағы «+ Қосу» басқанда ашылады, компания ашады (company/add.php), 2026-12-21
+<? if (!@$user_id || count($my_companies ?: []) > 1 || ($my_companies && @$user_right['positions_id'] != 2)) return; // Компаниясыз адам не 1 компанияның Директоры: шапкадағы «+ Қосу» басқанда ашылады, жаңа компания ашады (company/add.php), 2026-12-21
 	if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 ?>
 <style>
