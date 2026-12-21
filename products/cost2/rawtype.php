@@ -93,6 +93,8 @@ class c2type {
 				// накладной жолының өлшемі стандартпен сай болса (кг, г, л, мл) — тікелей; factor бар болса (қап 1/25 → 25), саны × factor
 				// базалық өлшемде (кг), бренд k-сы қайта көбейтілмейді; қалған жағдайда бренд k
 				if ($f != 1) { $c = self::conv($v['unit'], $tu); $sq = (float)$i['quantity'] * $f * ($c ?: 1); if (!$c && !$v['kset']) $v['fx'] = 1; }
+				// шт → шт: накладнойдағы 1 шт — бума / пачка болуы мүмкін (1 пачка = 500 соусник), онда k
+				elseif (fun::unit_norm($tu) == 'шт' && in_array(fun::unit_norm($i['iu']), ['шт', ''], true) && (float)$v['k'] > 1) $sq = (float)$i['quantity'] * (float)$v['k'];
 				elseif ($c = self::conv($i['iu'], $tu)) $sq = (float)$i['quantity'] * $c;
 				else $sq = (float)$i['quantity'] * ($v['k'] ?: 1);
 				$v['pstd'] = $sq > 0 ? (float)$i['quantity'] * (float)$i['price'] / $sq : $v['pstd'];
