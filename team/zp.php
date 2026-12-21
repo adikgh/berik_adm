@@ -262,8 +262,8 @@
 			$k = mb_strtolower($w['name']); $seen[$k] = 1;
 			$shift[$g_of[$w['pos']]][] = ['n' => $w['name'], 'p' => $w['pos'], 'on' => isset($on[$k]) || ($amt[$k] ?? 0) > 0, 'a' => $amt[$k] ?? null, 'r' => (int)$w['amount'], 'h' => $hrs[$k] ?? null];
 		}
-		// жүйедегі курьерлер (жалақы тізімінде жоқ болса да)
-		$q = db::query("select u.id, u.name, u.surname from company_staff s inner join user u on u.id = s.user_id where s.company_id = '$cmp' and s.positions_id = 6 and IFNULL(s.archive, 0) = 0 order by u.name");
+		// жүйедегі курьерлер (жалақы тізімінде жоқ болса да) — тек Курьер тобы Сменада болса
+		$q = !isset($sgr['courier']) ? false : db::query("select u.id, u.name, u.surname from company_staff s inner join user u on u.id = s.user_id where s.company_id = '$cmp' and s.positions_id = 6 and IFNULL(s.archive, 0) = 0 order by u.name");
 		while ($q && $r = mysqli_fetch_assoc($q)) {
 			$nm = zpay::clean_name($r['name'].' '.$r['surname']); $k = mb_strtolower($nm);
 			if ($nm === '' || isset($lnk[(int)$r['id']]) || isset($seen[$k])) continue;

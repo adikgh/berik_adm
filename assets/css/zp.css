@@ -203,7 +203,7 @@
 }
 /* Күндік смена (2026-12-20): Поварлар | Курьерлер | Админ мен Оператор */
 .zp_hsub{display:block;font-size:13px;font-weight:500;color:var(--mut);margin-top:2px}
-.zp_shg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 20px 18px}
+.zp_shg{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:0 20px 18px}
 .zp_shc{border:1px solid #eef0ec;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .zp_shc_h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;padding:2px 4px 6px}
 .zp_shc_h i{color:#0EA768}
