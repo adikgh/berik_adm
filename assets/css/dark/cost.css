@@ -1,0 +1,52 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .cs_card{ background: #171c19; box-shadow: var(--bp-shadow, 0 6px 20px rgba(0,0,0,0.154)); }
+html.bp-dark .cs_h{ color: var(--bp-text, #e7ebe8); }
+html.bp-dark .cs_h span{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .cs_note{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .cs_stat{ background: #171c19; box-shadow: var(--bp-shadow, 0 6px 20px rgba(0,0,0,0.154)); }
+html.bp-dark .cs_stat span{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .cs_stat b{ color: var(--bp-text, #e7ebe8); }
+html.bp-dark .cs_stat_neg b{ color: #d64545; }
+html.bp-dark .cs_stat_warn b{ color: #e6b64c; }
+html.bp-dark .cs_f span{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .cs_in{ border: 1px solid var(--bp-line, #2a322d); background: #171c19; color: var(--bp-text, #e7ebe8); }
+html.bp-dark .cs_in:focus{ border-color: var(--bp-blue, #0c8f59); outline: none; }
+html.bp-dark .cs_save{ border: 0; color: #fff; background: var(--bp-green, #0EA768) !important; }
+html.bp-dark .cs_save:hover{ background: var(--bp-green-h, #0c8f59) !important; }
+html.bp-dark .cs_hint{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .cs_tbl th{ color: var(--bp-muted, #8c958f); border-bottom: 1px solid var(--bp-line, #2a322d); }
+html.bp-dark .cs_tbl td{ border-bottom: 1px solid var(--bp-line, #2a322d); color: var(--bp-text, #e7ebe8); }
+html.bp-dark .cs_tbl tr:last-child td{ border-bottom: 0; }
+html.bp-dark .cs_tbl tbody tr:hover td{ background: #1a1f1c; }
+html.bp-dark .cs_tbl td.cs_nm a{ color: var(--bp-text, #e7ebe8); }
+html.bp-dark .cs_tbl td.cs_nm a:hover{ color: var(--bp-blue, #4ce6a6); }
+html.bp-dark .cs_mut{ color: var(--bp-muted, #8c958f) !important; }
+html.bp-dark .cs_pos{ background: #14301f; color: #4ce6a6; }
+html.bp-dark .cs_warn{ background: #3a3016; color: #e6b54c; }
+html.bp-dark .cs_neg{ background: #3a1c1c; color: #dc2626; }
+html.bp-dark .cs_items summary{ color: var(--bp-blue, #4ce6a6); }
+html.bp-dark .cs_chips span{ color: #b4bcb7; background: var(--bp-pill, #212824); }
+html.bp-dark .cs_tag{ background: var(--bp-pill, #212824); color: var(--bp-muted, #8c958f); }
+html.bp-dark .cs_tabs{ background: #171c19; box-shadow: var(--bp-shadow, 0 6px 20px rgba(0,0,0,0.154)); }
+html.bp-dark .cs_tab{ border: 0; background: transparent; color: var(--bp-text, #e7ebe8); }
+html.bp-dark .cs_tab span{ color: var(--bp-muted, #8c958f); background: var(--bp-pill, #212824); }
+html.bp-dark .cs_tab:hover{ background: var(--bp-pill, #212824); }
+html.bp-dark .cs_tab_act, html.bp-dark .cs_tab_act:hover{ background: #14301f; color: var(--bp-green, #4ce6a7); }
+html.bp-dark .cs_tab_act span{ background: #171c19; color: var(--bp-green, #4ce6a7); }
+html.bp-dark .cs_comp_b{ border: 0; background: #152a1e; color: var(--bp-blue, #4ce6a6); }
+html.bp-dark .cs_comp_b:hover{ background: #162a3a; }
+html.bp-dark .cs_comp_on, html.bp-dark .cs_comp_on:hover{ background: var(--bp-blue, #0c8f59); color: #fff; }
+html.bp-dark .cs_tbl tr.cs_open td{ background: #1a1f1c; border-bottom: 0; }
+html.bp-dark .cs_tbl tr.cs_comp_r td{ background: #1a1f1c; border-bottom: 0; color: #b4bcb7; }
+html.bp-dark .cs_tbl tr.cs_comp_r td.cs_ci span{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .cs_tbl tr.cs_comp_r:has(+ tr:not(.cs_comp_r)) td, html.bp-dark .cs_tbl tr.cs_comp_r:last-child td{ border-bottom: 1px solid var(--bp-line, #2a322d); }
+html.bp-dark .cs_prep_new{ border: 0; background: var(--bp-green, #0EA768) !important; color: #fff; }
+html.bp-dark .cs_pop_bg{ background: rgba(0,0,0,.35); }
+html.bp-dark .cs_pop_c{ background: #171c19; box-shadow: 0 12px 40px rgba(0,0,0,0.396); }
+html.bp-dark .cs_pop_x{ border: 0; background: var(--bp-pill, #212824); }
+html.bp-dark .cs_pop_s small{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .pp_u{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .pp_del{ border: 0; background: #3a1c1c; color: #dc2626; }
+html.bp-dark .pp_add{ border: 1px dashed var(--bp-line, #2a322d); background: #171c19; color: var(--bp-blue, #4ce6a6); }
+}

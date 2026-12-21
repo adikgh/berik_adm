@@ -220,6 +220,22 @@
 									<? endforeach ?>
 								</div>
 							</div>
+							<? $bp_th = function_exists('adm_theme') ? adm_theme() : ['dark' => false, 'snow' => false]; ?>
+							<? if ($bp_th['dark'] || $bp_th['snow']): // Тема: жарық / қараңғы / авто және қар (assets/js/theme.js) ?>
+								<div class="acc_th">
+									<? if ($bp_th['dark']): ?>
+										<div class="acc_th_h"><i class="fal fa-adjust"></i> <?=t::w('Theme', 'Тема')?></div>
+										<div class="acc_th_c">
+											<button type="button" class="acc_th_i" data-th="light"><i class="fal fa-sun"></i><?=t::w('Light', 'Жарық')?></button>
+											<button type="button" class="acc_th_i" data-th="dark"><i class="fal fa-moon"></i><?=t::w('Dark', 'Қараңғы')?></button>
+											<button type="button" class="acc_th_i" data-th="auto"><i class="fal fa-desktop"></i><?=t::w('Auto', 'Авто')?></button>
+										</div>
+									<? endif ?>
+									<? if ($bp_th['snow']): ?>
+										<div class="acc_sn" role="switch" tabindex="0"><span><i class="fal fa-snowflake"></i><?=t::w('Snow', 'Қар')?></span><b class="acc_sw"></b></div>
+									<? endif ?>
+								</div>
+							<? endif ?>
 							<div class="acc_list">
 								<? if (!empty($alias)): // Раздача / Кухня хосты: тек Оплата, Аккаунт, Шығу (басқа беттер config/alias.php-да жабық) ?>
 									<a class="menu_ci" href="/pay/">

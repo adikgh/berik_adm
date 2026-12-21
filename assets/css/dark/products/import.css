@@ -1,0 +1,45 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .mi_back{ color: #9498a0; }
+html.bp-dark .mi_h i{ color: var(--bp-green, #4ce6a7); }
+html.bp-dark .mi_sub{ color: #b4bcb7; }
+html.bp-dark .mi_warn{ background: #311513; color: #e6574c; }
+html.bp-dark .mi_card{ background: #171c19; border: 1px solid #333948; }
+html.bp-dark .mi_t small{ color: #8c958f; }
+html.bp-dark .mi_n{ background: var(--bp-green, #0EA768); color: #fff; }
+html.bp-dark .mi_seg_b{ border: 1px solid #2a322d; background: #1b2029; color: #b9bcc1; }
+html.bp-dark .mi_var .mi_seg_b small{ color: #8c958f; }
+html.bp-dark .mi_seg_b.mi_on{ background: #143424; border-color: var(--bp-green, #0EA768); color: #55e7ac; }
+html.bp-dark .mi_drop{ border: 2px dashed #394355; color: #b4bcb7; }
+html.bp-dark .mi_drop i{ color: var(--bp-green, #4ce6a7); }
+html.bp-dark .mi_drop small{ color: #8c958f; }
+html.bp-dark .mi_th{ border: 1px solid #333948; }
+html.bp-dark .mi_th_x{ border: 0; background: rgba(0,0,0,.6); color: #fff; }
+html.bp-dark .mi_hint{ color: #8c958f; }
+html.bp-dark .mi_ck{ color: #b9bcc1; }
+html.bp-dark .mi_note{ color: #9498a0; }
+html.bp-dark .mi_tbl th{ color: #8c958f; border-bottom: 1px solid #333948; }
+html.bp-dark .mi_tbl td{ border-bottom: 1px solid #313542; }
+html.bp-dark .mi_tbl td small{ color: #8c958f; }
+html.bp-dark .mi_in{ border: 1px solid #333d4c; }
+html.bp-dark .mi_in:disabled{ background: transparent; border-color: transparent; }
+html.bp-dark .mi_kind{ border: 0; background: #1e242a; color: #b4bcb7; }
+html.bp-dark .mi_kind.mi_kind_set{ background: #141f34; color: #2f5bd3; }
+html.bp-dark .mi_tag{ background: #143424; color: #55e7ac; }
+html.bp-dark .mi_tag_ex{ background: #1e242a; color: #b4bcb7; }
+html.bp-dark .mi_bar{ background: #1f222a; }
+html.bp-dark .mi_bar_i{ background: var(--bp-green, #0EA768); }
+html.bp-dark .mi_l{ border-bottom: 1px solid #262d29; }
+html.bp-dark .mi_l_err{ color: #e6574c; }
+html.bp-dark .mi_fx{ background: #3a2f16; color: #e7bc55; }
+html.bp-dark .mi_prog{ border: 1px solid #333948; }
+html.bp-dark .mi_tm{ color: #8c958f; }
+html.bp-dark .mi_pbar{ background: #1f222a; }
+html.bp-dark .mi_pbar_i{ background: var(--bp-green, #0EA768); }
+html.bp-dark .mi_pn{ color: #8c958f; }
+html.bp-dark .mi_pd{ color: #8c958f; }
+html.bp-dark .mi_posts .mi_p_on{ background: #352b14; }
+html.bp-dark .mi_posts .mi_p_ok .mi_ps{ color: var(--bp-green, #4ce6a7); }
+html.bp-dark .mi_posts .mi_p_err{ background: #311513; }
+html.bp-dark .mi_phn{ color: #8c958f; }
+}

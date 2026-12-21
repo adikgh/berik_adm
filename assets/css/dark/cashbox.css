@@ -1,0 +1,44 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .cash_bl1{ background: #171c19; }
+html.bp-dark .cash_bl1_l{ background: #171c19; }
+html.bp-dark .cash_bl1_l .bl_c{ border-bottom: 1px solid rgba(198,198,198,.1); }
+html.bp-dark .uc_us{ border: 0; }
+@media (max-width: 500px){
+html.bp-dark .cash_bl1_l .bl_c{ border-bottom-color: rgba(198,198,198,.3); }
+}
+@media (max-width: 500px){
+html.bp-dark .uc_usn input{ border: 0; background: #171c19; }
+html.bp-dark .uc_usn input:focus{ background: var(--tr); }
+}
+html.bp-dark .uc_uh{ border-bottom: 1px solid rgba(198,198,198,.3); }
+@media (max-width: 1720px){
+html.bp-dark .cash_bl1_act .cash_bl1_la{ background: rgba(34,34,34,.5); }
+}
+html.bp-dark .form_im_slo_i{ color: #d9d9d9; background: rgba(198,198,198,.05); border: 1px solid #4e4e4e; }
+html.bp-dark .form_im_slo_i:hover{ border-color: #d9d9d9; }
+html.bp-dark .form_im_slo_act, html.bp-dark .form_im_slo_act:hover{ border-color: rgba(14,167,104,.2); background: rgba(14,167,104,.2); }
+html.bp-dark .cash_bl1_lm::-webkit-scrollbar-thumb{ border: 0; background: #3a433e; }
+html.bp-dark .cash_bl1_lq{ border-bottom: 1px solid rgba(198,198,198,.5); }
+html.bp-dark .cash_bl1_lqi{ background: rgba(198,198,198,.2); }
+html.bp-dark .cash_bl1_lqi:hover{ background: rgba(14,167,104,.1); }
+html.bp-dark .bs_wi_img{ background-color: rgba(198,198,198,.2); }
+html.bp-dark .bs_wi_img i{ color: #d9d9d9; }
+html.bp-dark .bs_wi_cs::after{ background: rgba(198,198,198,.7); }
+html.bp-dark .cash_bl1_r{ border-left: 1px solid rgba(198,198,198,.5); border-left: 0; }
+html.bp-dark .uc_u{ border: 0; }
+html.bp-dark .uc_ui:last-child{ border-bottom: 1px solid rgba(198,198,198,.1); }
+html.bp-dark .cash_bl1_rb{ background: #171c19; border-top: 1px solid rgba(198,198,198,.5); border-left: 1px solid rgba(198,198,198,.5); }
+@media (max-width: 500px){
+html.bp-dark .cash_bl1_rb{ border: 0; border-top: 1px solid rgba(198,198,198,.3); }
+}
+html.bp-dark .cash_bl1_rblip{ color: #e64c4c; }
+html.bp-dark .hup_rct{ background: #171c19; }
+html.bp-dark .hup_rcti{ background: rgba(14,167,104,.5); }
+html.bp-dark .hup_rcb{ background: #171c19; }
+html.bp-dark .hup_rcbi{ background: rgba(198,198,198,.5); }
+html.bp-dark .cash_bl1_dc{ border-top: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .cash_bl1_dc_slo_i{ color: #d9d9d9; background: rgba(198,198,198,.05); border: 1px solid #4e4e4e; }
+html.bp-dark .cash_bl1_dc_slo_i:hover{ border-color: #d9d9d9; }
+html.bp-dark .form_im_slo_act, html.bp-dark .form_im_slo_act:hover{ border-color: rgba(14,167,104,.2); background: rgba(14,167,104,.2); }
+}

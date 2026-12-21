@@ -1,0 +1,42 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .uc_u{ border: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .uc_upop{ border: 0; }
+html.bp-dark .uc_us{ border-bottom: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .uc_uh, html.bp-dark .uc_uh2{ border-bottom: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .uc_uh2{ border-bottom: 0; }
+html.bp-dark .uc_ui{ border-bottom: 1px solid rgba(198,198,198,.1); }
+html.bp-dark .uc_ui:last-child{ border-bottom: 0; }
+html.bp-dark .uc_uc:nth-last-child(1n + 2) .uc_ui:last-child{ border-bottom: 1px solid rgba(198,198,198,.1); }
+html.bp-dark .uc_ui:hover{ background: rgba(14,167,104,.05); }
+html.bp-dark .uc_ui_number, html.bp-dark .uc_uh_number{ background: #cc420c; color: #fff; }
+html.bp-dark .uc_uh_number{ background: none; color: #d9d9d9; }
+html.bp-dark .uc_ui_icon, html.bp-dark .uc_ui_img{ color: #d9d9d9; background-color: rgba(198,198,198,.1); }
+html.bp-dark .uc_ui_cont div{ color: #C6C6C6; }
+html.bp-dark .uc_ui_cont div::after{ background: rgba(198,198,198,.5); }
+html.bp-dark .uc_uin_color{ box-shadow: var(--bxb3); }
+html.bp-dark .uc_uin_date_i{ background: rgba(204,66,12,.1); }
+html.bp-dark .uc_uin_date_i span{ background: #cc420c; }
+html.bp-dark .uc_uin_calc_m, html.bp-dark .uc_uin_calc_p, html.bp-dark .uc_uin_calc_q{ border: 1px solid rgba(14,167,104,.1); }
+html.bp-dark .uc_uin_calc_m{ border-right: 0; }
+html.bp-dark .uc_uin_calc_p{ border-left: 0; }
+html.bp-dark .uc_uin_calc_q{ outline: none; border-right: 0; border-left: 0; background: rgba(14,167,104,.05); }
+html.bp-dark input.uc_uin_calc_q{ background: rgba(198,198,198,.05); border: 1px solid rgba(198,198,198,.2); }
+html.bp-dark input.uc_uin_calc_q:hover{ border: 1px solid #4e4e4e; }
+html.bp-dark input.uc_uin_calc_q:focus{ border: 1px solid #d9d9d9; }
+html.bp-dark .uc_uin_cn{ background: #0EA768; color: #fff; }
+html.bp-dark .uc_uin_cn:hover{ background: rgba(14,167,104,.7); }
+html.bp-dark .cashbox_remove{ background: #cc420c; }
+html.bp-dark .cashbox_remove:hover{ background: rgba(204,66,12,.7); }
+html.bp-dark .uc_uibo:hover{ background: rgba(14,167,104,.1); }
+html.bp-dark .uc_uib_del{ color: #e64c4c; }
+html.bp-dark .uc_pi{ border: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .uc_pi_disp{ border: 0; }
+html.bp-dark .uc_pi:hover{ background: rgba(14,167,104,.1); border-color: var(--tr); }
+html.bp-dark .uc_pi_disp:hover{ background: var(--tr); }
+html.bp-dark .uc_pi_act{ border: 0; background: rgba(198,198,198,.2); }
+html.bp-dark .uc_uil_fr .form_im_txt{ background: var(--tr); border: 0; border-bottom: 1px solid var(--tr); }
+html.bp-dark .uc_uil_fr:hover .form_im_txt{ border-bottom-color: rgba(255,255,255,0.6); }
+html.bp-dark .uc_uil2_raz{ border-top: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .uc_uil2_trb .uc_uil2_trt2, html.bp-dark .uc_uil2_trb .uc_uil2_trt3{ border-top: 1px solid rgba(198,198,198,.2); }
+}

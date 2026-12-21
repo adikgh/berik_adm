@@ -1,0 +1,24 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .uc_ui{ background: #171c19; }
+html.bp-dark .uc_ui69{ background: none; }
+html.bp-dark .uc_uil2_date1 select{ border: 1px solid rgba(198,198,198,.5); }
+html.bp-dark .uc_uil2_nmb{ background: #cc420c; color: #fff; }
+html.bp-dark .uc_uil2_raz{ border-top: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .uc_uil2_trb .uc_uil2_trt2, html.bp-dark .uc_uil2_trb .uc_uil2_trt3{ border-top: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .or_status{ color: #fff; }
+html.bp-dark .or_card{ border: 1px solid var(--st, #2a322d); box-shadow: 0 4px 16px color-mix(in srgb, var(--st, rgba(0,0,0,0.6)) 18%, transparent); }
+html.bp-dark .or_card:hover{ box-shadow: 0 6px 22px color-mix(in srgb, var(--st, rgba(0,0,0,0.6)) 30%, transparent); }
+html.bp-dark .or_tag{ background: #152a1e; color: #4ce6a6; }
+html.bp-dark .or_tag_pre{ background: #362a15; color: #e6a84c; }
+html.bp-dark .or_upd{ color: #8c958f; }
+html.bp-dark .or_pay .or_pm{ border-top: 1px dashed rgba(198,198,198,.2); }
+html.bp-dark .or_sum_i{ background: #171c19; }
+html.bp-dark .or_sum_i span{ color: #8c958f; }
+html.bp-dark .or_sum_main{ background: #0EA768; color: #fff; }
+html.bp-dark .or_sum_main span{ color: rgba(255,255,255,.85); }
+html.bp-dark .or_sum_i{ box-shadow: 0 1px 3px rgba(16,24,40,.06); }
+html.bp-dark .or_sum_main{ box-shadow: 0 4px 12px rgba(14,167,104,.25); }
+html.bp-dark .bl_c:has(> .uc_ui69 + .or_sum) > .uc_ui69{ border-top: 1px solid #2a322d; }
+html.bp-dark .or_lazy{ color: #9aa3ad; }
+}

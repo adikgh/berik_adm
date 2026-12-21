@@ -1,0 +1,38 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .sl_top{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .sl_title i{ color: #dc2626; }
+html.bp-dark .sl_sub{ color: #8c958f; }
+html.bp-dark .sl_sw{ background: #252c38; }
+html.bp-dark .sl_sw::after{ background: #171c19; box-shadow: 0 1px 3px rgba(0,0,0,0.44); }
+html.bp-dark .sl_auto input:checked + .sl_sw{ background: #27ae60; }
+html.bp-dark .sl_box{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .sl_box_warn{ border-color: #88662d; background: #312713; }
+html.bp-dark .sl_box_warn .sl_box_t i{ color: #e6ab4c; }
+html.bp-dark .sl_cnt{ background: #152a1e; color: #4ce6a6; }
+html.bp-dark .sl_cnt_red{ background: #3a1c1c; color: #dc2626; }
+html.bp-dark .sl_cnt_org{ background: #3a2d16; color: #e6a84c; }
+html.bp-dark .sl_i{ border: 1px solid #2e3646; background: #171c19; }
+html.bp-dark .sl_i_stop{ border-left: 4px solid #dc2626; }
+html.bp-dark .sl_i_why{ color: #8c958f; }
+html.bp-dark .sl_btn_red{ background: #dc2626; color: #fff; }
+html.bp-dark .sl_tag_red{ background: #3a1c1c; color: #dc2626; }
+html.bp-dark .sl_tag_org{ background: #3a2d16; color: #e6a84c; }
+html.bp-dark .sl_tag_gr{ background: #1d222d; color: #9fa3aa; }
+html.bp-dark .sl_empty{ color: #8c958f; }
+html.bp-dark .sl_note{ color: #8c958f; }
+html.bp-dark .sl_search{ border: 1px solid #2a322d; }
+html.bp-dark .sl_search i{ color: #8c958f; }
+html.bp-dark .sl_search_in{ border: none; outline: none; background: none; }
+html.bp-dark .sl_cat_t{ color: #8c958f; }
+html.bp-dark .sl_row{ border-bottom: 1px solid #2c3645; }
+html.bp-dark .sl_row_p{ color: #8c958f; }
+html.bp-dark .sl_row_stop .sl_row_n{ color: #dc2626; }
+html.bp-dark .sl_tg{ color: #8c958f; background: #212824; }
+html.bp-dark .sl_tg span{ border: 2px solid #475061; }
+html.bp-dark .sl_tg_on{ background: #3a1c1c; color: #dc2626; }
+html.bp-dark .sl_tg_on span{ border-color: #dc2626; background: #dc2626; }
+html.bp-dark .sl_raws{ color: #e7bd55; }
+html.bp-dark .sl_raw{ background: #3a2d16; color: #e6a84c; }
+html.bp-dark .sl_auto_warn{ color: #e6a84c; background: #332713; }
+}

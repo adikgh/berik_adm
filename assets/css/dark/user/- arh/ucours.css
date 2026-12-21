@@ -1,0 +1,20 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .uc_di{ border: 1px solid rgba(198,198,198,.3); background: #171c19; }
+html.bp-dark .uc_di:hover{ border-color: var(--tr); -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+html.bp-dark .uc_di_imgs{ background: rgba(34,34,34,.2); color: #fff; }
+html.bp-dark .uc_di_jhc{ background: #cc420c; }
+html.bp-dark .uc_di_jhn{ color: #fff; background: rgba(34,34,34,.2); border: 1px solid #2a322d; }
+html.bp-dark .uc_dipi{ background: #cc420c; color: #fff; }
+html.bp-dark .uc_dipi_bonus{ background: rgba(34,34,34,.2); border: 1px solid #2a322d; }
+html.bp-dark .uc_dipi_new{ background: #B90000; }
+html.bp-dark .uc_dicmi::after{ background: #3a433e; }
+html.bp-dark .uc_din{ border-top: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .uc_did3{ color: #e64c4c; }
+html.bp-dark .uc_do{ background: var(--tr); border: 2px dashed #4e4e4e; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0); box-shadow: 4px 10px 84px rgba(0,0,0,0); }
+html.bp-dark .uc_do i{ color: #C6C6C6; }
+@media (max-width: 500px){
+html.bp-dark .uc_do{ box-shadow: none; color: #d9d9d9; }
+html.bp-dark .uc_do i{ color: #d9d9d9; }
+}
+}

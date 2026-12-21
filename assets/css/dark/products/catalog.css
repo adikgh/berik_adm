@@ -1,0 +1,28 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .ctg_hint{ color: #8c958f; }
+html.bp-dark .ctg_i{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .ctg_i:hover{ box-shadow: 0 4px 14px rgba(20,40,80,.08); }
+html.bp-dark .ctg_drag{ color: #b3bac7; }
+html.bp-dark .ctg_num{ color: #8c958f; }
+html.bp-dark .ctg_name_ru{ color: #8c958f; }
+html.bp-dark .ctg_cnt{ color: #8c958f; }
+html.bp-dark .ctg_b{ background: #152a1e; color: #4ce6a6; }
+html.bp-dark .ctg_b_red{ background: #3a1c1c; color: #dc2626; }
+html.bp-dark .ctg_color{ border: 3px solid transparent; }
+html.bp-dark .ctg_color_act{ border-color: #e7ebe8; }
+html.bp-dark .ctg_color_in{ border: none; background: none; }
+html.bp-dark .ctg_rec i{ color: #e6ba4c; }
+html.bp-dark .ctg_rec_on{ background: #362e15; }
+html.bp-dark .ctg_rec_on i{ color: #e6b54c; }
+html.bp-dark .ctg_hint a{ color: #4ce6a6; }
+html.bp-dark .ctg_pic{ background: #212824 center/cover no-repeat; box-shadow: inset 0 0 0 1px #2a322d; }
+html.bp-dark .ctg_pic:empty::before{ color: #c3c9d4; }
+html.bp-dark .ctg_pic_img{ box-shadow: none; }
+html.bp-dark .ctg_pv{ background: #212824 center/cover no-repeat; box-shadow: 0 6px 16px rgba(20,40,80,.1); }
+html.bp-dark .ctg_small{ color: #8c958f; }
+html.bp-dark .ctg_icon{ background: #212824; border: 2px solid transparent; }
+html.bp-dark .ctg_icon_auto{ color: #9ea2a9; }
+html.bp-dark .ctg_icon_act{ border-color: #e7ebe8; background: #171c19; }
+html.bp-dark .ctg_icon_in{ border: 1px solid #2a322d; }
+}

@@ -1,0 +1,74 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .tm_grp_h{ color: #e7ebe8; }
+html.bp-dark .tm_grp_h i{ background: #152a1e; color: #4ce6a6; }
+html.bp-dark .tm_grp_h b{ color: #8c958f; background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .tm_i{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .tm_av{ background: #14301f center/cover no-repeat; color: #4ce6a7; }
+html.bp-dark .tm_meta{ color: #8c958f; }
+html.bp-dark .tm_chip{ border: 1px solid #353c4b; background: #171c19; }
+html.bp-dark .tm_chip:hover{ border-color: #0c8f59; }
+html.bp-dark .tm_chip_act, html.bp-dark .tm_chip_act:hover{ background: #14301f; border-color: #0EA768; color: #4ce6a7; }
+html.bp-dark .tm_hint{ color: #4ce6a6; }
+html.bp-dark .tm_hint_warn{ color: #d9534f; }
+html.bp-dark .tm_hint{ background: #152a1e; }
+html.bp-dark .tm_hint_warn{ background: #331313; }
+html.bp-dark .tm_ro .form_txt{ background: #1b222c; color: #9498a0; }
+html.bp-dark .tm_ro .form_span::after{ color: #98a2b3; }
+html.bp-dark .tm_top_s{ color: #8c958f; }
+html.bp-dark .tm_top_s a{ color: #4ce6a6; }
+html.bp-dark .tm_f_i{ border: 1px solid #2a322d; background: #171c19; }
+html.bp-dark .tm_f_i b{ color: #8c958f; }
+html.bp-dark .tm_f_act{ background: #3a433e; border-color: #e7ebe8; color: #fff; }
+html.bp-dark .tm_f_act b{ color: #c9cec9; }
+html.bp-dark .tm_q{ border: 1px solid #2a322d; background: #171c19; }
+html.bp-dark .tm_q i{ color: #98a29b; }
+html.bp-dark .tm_q input{ border: 0; outline: 0; background: transparent; }
+html.bp-dark .tm_box{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .tm_tb th{ color: #8c958f; border-bottom: 1px solid #262d29; }
+html.bp-dark .tm_tb td{ border-bottom: 1px solid #262d29; }
+html.bp-dark .tm_tb tbody tr:last-child td{ border-bottom: 0; }
+html.bp-dark .tm_row:hover td{ background: #1c271c; }
+html.bp-dark .tm_tb .tm_n{ color: #98a29b; }
+html.bp-dark .tm_pos{ color: #bfc5c1; }
+html.bp-dark .tm_pos i{ color: #4ce6a6; }
+html.bp-dark .tm_acc{ color: #4ce6a6; }
+html.bp-dark .tm_mut{ color: #98a29b; }
+html.bp-dark .tm_sub{ color: #98a29b; }
+html.bp-dark .tm_yes{ color: #4ce6a7; }
+html.bp-dark .tm_empty_q{ color: #98a29b; }
+html.bp-dark .tm_note{ color: #8c958f; }
+html.bp-dark .tm_arh{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .tm_arh_i{ border-top: 1px solid #262d29; }
+html.bp-dark .tm_sec{ border: 1px solid #262d29; }
+html.bp-dark .tm_sec_h i{ color: #4ce6a6; }
+html.bp-dark .tm_fact_note{ color: #8c958f; background: #1c271c; }
+html.bp-dark .tm_tg{ color: #8c958f; }
+html.bp-dark .tm_tg b{ color: #e7ebe8; }
+html.bp-dark .tm_acc_off{ color: #d9534f; }
+html.bp-dark .zp_sw i{ background: #363f3a; }
+html.bp-dark .zp_sw i::after{ background: #171c19; box-shadow: 0 1px 2px rgba(0,0,0,0.44); }
+html.bp-dark .zp_sw input:checked + i{ background: #0EA768; }
+html.bp-dark .tm_rl_note{ color: #8c958f; }
+html.bp-dark .tm_rl_h{ color: #9aa09c; }
+html.bp-dark .tm_rl_r{ background: #0f1311; }
+html.bp-dark .tm_rl_mv{ color: #9aa09c; }
+html.bp-dark .tm_rl_mv i:hover{ background: #14301f; color: #3fc486; }
+html.bp-dark .tm_rl_n{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .tm_rl_n:focus-within{ border-color: #0EA768; }
+html.bp-dark .tm_rl_n i{ color: #4ce6a7; }
+html.bp-dark .tm_rl_n input{ border: 0; outline: 0; background: transparent; color: #e7ebe8; }
+html.bp-dark .tm_rl_n em{ color: #9aa09c; }
+html.bp-dark .tm_rl_rk, html.bp-dark .tm_rl_add_rk{ border: 1px solid #2a322d; background: #171c19; }
+html.bp-dark .tm_rl_a{ color: #9aa09c; }
+html.bp-dark .tm_rl_a:hover{ background: #3a1c1c; color: #d23; }
+html.bp-dark .tm_rl_add{ border-top: 1px dashed #3b4139; }
+html.bp-dark .tm_rl_add_n{ border: 1px solid #2a322d; }
+html.bp-dark .tm_rl_add_n:focus{ border-color: #0EA768; outline: 0; }
+html.bp-dark .tm_sysl{ color: #aeb3af; }
+html.bp-dark .tm_sysl i{ color: #4ce6a7; }
+html.bp-dark .tm_sysl a{ color: #3fc486; }
+html.bp-dark .tm_rl_sy{ border: 1px solid #2a322d; background: #171c19; }
+html.bp-dark .tm_rl_go{ color: #4ce6a7; }
+html.bp-dark .tm_rl_go:hover{ color: #3fc486; }
+}

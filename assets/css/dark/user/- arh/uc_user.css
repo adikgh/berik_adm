@@ -1,0 +1,40 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .uc_u{ border: 1px solid rgba(198,198,198,.3); }
+@media (max-width: 500px){
+html.bp-dark .uc_u{ border: none; }
+}
+html.bp-dark .uc_us{ border-bottom: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .uc_ui, html.bp-dark .uc_uh{ border-bottom: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .uc_ui:last-child{ border-bottom: 0; }
+html.bp-dark .uc_ui:hover{ background: rgba(198,198,198,.1); }
+@media (max-width: 500px){
+html.bp-dark .uc_ui:hover{ background: var(--tr); }
+html.bp-dark .uc_ui:last-child{ border-bottom: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .uc_ui:first-child{ border-top: 1px solid rgba(198,198,198,.3); }
+}
+@media (max-width: 500px){
+html.bp-dark .uc_ui_number{ background: #171c19; color: #d9d9d9; border: 1px solid #4e4e4e; }
+}
+html.bp-dark .uc_ui_icon{ color: #e6784c; background-color: #171c19; box-shadow: var(--bx2); }
+@media (max-width: 500px){
+html.bp-dark .uc_uin_other div{ background: #171c19; }
+html.bp-dark .uc_uin_other::after{ background: #171c19; }
+html.bp-dark .uc_uin_other::before{ border-bottom: 1px dashed rgba(198,198,198,.3); }
+}
+html.bp-dark .uc_uin_date_i{ background: rgba(204,66,12,.1); }
+html.bp-dark .uc_uin_date_i span{ background: #cc420c; }
+html.bp-dark .uc_ui:hover .uc_uibo{ background: rgba(204,66,12,.1); }
+html.bp-dark .uc_ui:hover .uc_uibo:hover{ background: #cc420c; color: #fff; }
+html.bp-dark .uc_uibs{ background: #171c19; -webkit-box-shadow: 4px 10px 84px rgba(0,0,0,0.11); box-shadow: 4px 10px 84px rgba(0,0,0,0.11); }
+@media (max-width: 500px){
+html.bp-dark .uc_uibs{ background: var(--tr); box-shadow: none; }
+}
+html.bp-dark .uc_uib_i{ border-bottom: 1px solid rgba(198,198,198,.1); }
+html.bp-dark .uc_uib_i:last-child{ border-bottom: 0; }
+html.bp-dark .uc_uib_del{ color: #e64c4c; }
+html.bp-dark .uc_uib_i:hover{ background: rgba(204,66,12,.1); }
+@media (max-width: 500px){
+html.bp-dark .uc_uib_i:hover{ background: var(--tr); }
+}
+}

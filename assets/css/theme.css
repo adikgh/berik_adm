@@ -1,0 +1,87 @@
+/* Тема: қараңғы режим (қолмен жазылған бөлігі), ауыстырғыш, қыс безендіруі. Автомат бөлігі dark.css (tools/dark_css.py) тек қараңғыда жүктеледі. */
+html.bp-dark{
+	color-scheme: dark;
+	--bp-bg: #0f1311;
+	--bp-card: #171c19;
+	--bp-line: #2a322d;
+	--bp-hair: rgba(63,208,143,.2);
+	--bp-pill: #212824;
+	--bp-pill-h: #29302c;
+	--bp-text: #e7ebe8;
+	--bp-text2: #b4bcb7;
+	--bp-muted: #8c958f;
+	--bp-green-ink: #3fd08f;
+	--bp-green-bg: #14301f;
+	--bp-red-bg: #3a1c1c;
+	--bp-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 1px 2px rgba(0,0,0,.3);
+	--bp-pop: 0 12px 32px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.08);
+	background: #0f1311;
+}
+html.bp-dark body{ background: var(--bp-bg); color: var(--bp-text); }
+html.bp-dark ::selection{ background: rgba(63,208,143,.35); color: #fff; }
+
+/* формалар: браузердің өз түсі */
+html.bp-dark input, html.bp-dark select, html.bp-dark textarea{ color: var(--bp-text); }
+html.bp-dark input::placeholder, html.bp-dark textarea::placeholder{ color: #6f7872; }
+html.bp-dark option{ background: #171c19; color: var(--bp-text); }
+html.bp-dark input[type=date]::-webkit-calendar-picker-indicator,
+html.bp-dark input[type=time]::-webkit-calendar-picker-indicator{ filter: invert(.85); }
+
+/* айналдыру жолағы */
+html.bp-dark{ scrollbar-color: #39423d #0f1311; }
+html.bp-dark ::-webkit-scrollbar-thumb{ background: #39423d; }
+html.bp-dark ::-webkit-scrollbar-track{ background: transparent; }
+
+/* суреттер сәл күңгірт: көзге ауыр болмасын */
+html.bp-dark img:not([src$=".svg"]){ filter: brightness(.92); }
+
+/* PHP ішіндегі style="..." түстері */
+html.bp-dark [style*="background:#fff;"], html.bp-dark [style*="background: #fff;"], html.bp-dark [style*="background:#fff\""],
+html.bp-dark [style*="background-color: #f5f5f5"], html.bp-dark [style*="background:#f7f8f6"]{ background: var(--bp-card) !important; }
+html.bp-dark [style*="background:#f3f4f3"]{ background: var(--bp-pill) !important; }
+html.bp-dark [style*="background:#eef6f1"]{ background: #152a1e !important; }
+html.bp-dark [style*="background:#fdecec"], html.bp-dark [style*="background:#fff6f6"]{ background: #3a1c1c !important; }
+html.bp-dark [style*="background:#fff8e6"], html.bp-dark [style*="background:#fff3d6"]{ background: #3a3016 !important; }
+html.bp-dark [style*="background:#ece6f7"]{ background: #2a2238 !important; }
+html.bp-dark [style*="border:1px solid #e6e8e4"]{ border-color: var(--bp-line) !important; }
+html.bp-dark [style*="color:#1c1f1d"]{ color: var(--bp-text) !important; }
+html.bp-dark [style*="color:#545a56"]{ color: var(--bp-text2) !important; }
+html.bp-dark [style*="color:#767c78"], html.bp-dark [style*="color:#889"]{ color: var(--bp-muted) !important; }
+html.bp-dark [style*="color:#08794b"], html.bp-dark [style*="color:#1f7a4d"]{ color: #3fd08f !important; }
+html.bp-dark [style*="color:#8a6100"], html.bp-dark [style*="color:#b07800"]{ color: #e6b74c !important; }
+html.bp-dark [style*="color:#6c3fb5"]{ color: #b99af0 !important; }
+html.bp-dark [style*="color:#c0392b"]{ color: #f08479 !important; }
+
+/* тема ауыстыру сәті: барлығы бірге жайлап ауысады */
+html.bp-tr, html.bp-tr *, html.bp-tr *::before, html.bp-tr *::after{ transition: background-color .25s ease, border-color .25s ease, color .25s ease, fill .25s ease !important; }
+
+/* ---------- Аккаунт мәзіріндегі Тема ауыстырғышы ---------- */
+.acc_th{ padding: 12px 10px; border-bottom: 1px solid var(--bp-line); }
+.acc_th_h{ font-size: 13px; color: var(--bp-muted); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.acc_th_c{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.acc_th_i{ height: 40px; border: 0; border-radius: 10px; background: var(--bp-pill); display: flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 600; color: var(--bp-text); cursor: pointer; transition: background-color .15s, color .15s, transform .15s; }
+.acc_th_i i{ font-size: 15px; }
+.acc_th_i:hover{ color: var(--bp-blue); }
+.acc_th_i:active{ transform: scale(.97); }
+.acc_th_act, .acc_th_act:hover{ background: var(--bp-green-bg); color: var(--bp-green-ink); }
+.acc_sn{ display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 0 2px; font-size: 14px; color: var(--bp-text); cursor: pointer; user-select: none; }
+.acc_sn span{ display: flex; align-items: center; gap: 8px; }
+.acc_sn span i{ color: #6aaed6; font-size: 16px; }
+.acc_sw{ position: relative; width: 40px; height: 24px; flex: 0 0 auto; border-radius: 12px; background: #c9cec9; transition: background-color .2s; }
+.acc_sw::after{ content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .2s var(--bp-ease); }
+.acc_sn_on .acc_sw{ background: var(--bp-green); }
+.acc_sn_on .acc_sw::after{ transform: translateX(16px); }
+html.bp-dark .acc_sw{ background: #3a433e; }
+html.bp-dark .acc_sn_on .acc_sw{ background: var(--bp-green); }
+
+/* ---------- Қыс: қар жауу (assets/js/theme.js) және шапкадағы қар қалпағы ---------- */
+#bp_snow{ position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9990; pointer-events: none; }
+@media print{ #bp_snow{ display: none !important; } }
+html.bp-winter .mp_topc, html.bp-winter .ub1_lt, html.bp-winter .head_rk{ position: relative; }
+html.bp-winter .mp_topc::before, html.bp-winter .ub1_lt::before, html.bp-winter .head_rk::before{
+	content: ''; position: absolute; z-index: 2; left: 8px; right: 8px; top: -7px; height: 13px; pointer-events: none;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 13' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 13C4 8 9 6 15 7c6-5 14-6 21-2 7-4 16-5 23 0 6-3 13-3 19 1 8-5 18-5 25 0 6-3 13-2 18 2 7-4 15-5 22-1 6-3 14-3 20 1 8-4 17-4 24 1 5-2 11-2 16 2 6-2 11-1 15 3 5 0 9 1 12 5H0z'/%3E%3Ccircle fill='%23fff' cx='38' cy='12.6' r='1.6'/%3E%3Ccircle fill='%23fff' cx='131' cy='12.8' r='1.4'/%3E%3Ccircle fill='%23fff' cx='197' cy='12.6' r='1.7'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+	filter: drop-shadow(0 1px 1.5px rgba(70,110,140,.4)) drop-shadow(0 0 1px rgba(70,110,140,.25));
+}
+html.bp-winter.bp-dark .mp_topc::before, html.bp-winter.bp-dark .ub1_lt::before, html.bp-winter.bp-dark .head_rk::before{ filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)) brightness(.93); }
+@media (max-width: 768px){ html.bp-winter .mp_topc::before, html.bp-winter .ub1_lt::before, html.bp-winter .head_rk::before{ display: none; } }

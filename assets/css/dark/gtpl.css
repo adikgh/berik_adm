@@ -1,0 +1,23 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .gt_box{ border: 1px dashed #3b4754; background: #0f1311; }
+html.bp-dark .gt_tog{ color: #61d18e; }
+html.bp-dark .gt_q{ border: 1px solid #36414d; }
+html.bp-dark .gt_wait{ color: #8c958f; }
+html.bp-dark .gt_tn span{ color: #8c958f; }
+html.bp-dark .gt_var{ background: #171c19; border: 1px solid #323d49; }
+html.bp-dark .gt_vn{ color: #61d18e; }
+html.bp-dark .gt_var li{ border-bottom: 1px solid #2f3943; }
+html.bp-dark .gt_var li em{ color: #a7a7b1; }
+html.bp-dark .gt_modal{ background: rgba(0,0,0,.35); }
+html.bp-dark .gt_mbox{ background: #171c19; }
+html.bp-dark .gt_mx{ color: #8c958f; }
+html.bp-dark .gt_pick label{ border: 1px solid #353f4b; }
+html.bp-dark .gt_pick label:has(input:checked){ border-color: #2e9e5b; background: #13331f; }
+html.bp-dark .gt_pick span{ color: #8c958f; }
+html.bp-dark .gt_aib{ border-top: 1px dashed #36414d; }
+html.bp-dark .gt_av{ border: 1px solid #36414d; background: #171c19; }
+html.bp-dark .gt_ai{ background: #201435 !important; color: #6d3fc0 !important; }
+html.bp-dark .gt_ais{ color: #8c958f; }
+html.bp-dark .gt_spin{ border: 2px solid #6d3fc0; border-right-color: transparent; }
+}

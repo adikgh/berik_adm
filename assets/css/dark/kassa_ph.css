@@ -1,0 +1,10 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .uc_ui{ background: #171c19; }
+html.bp-dark .uc_ui69{ background: none; }
+html.bp-dark .uc_uil2_date1 select{ border: 1px solid rgba(198,198,198,.5); }
+html.bp-dark .uc_uil2_nmb{ background: #cc420c; color: #fff; }
+html.bp-dark .uc_uil2_raz{ border-top: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .uc_uil2_trb .uc_uil2_trt2, html.bp-dark .uc_uil2_trb .uc_uil2_trt3{ border-top: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .or_status{ color: #fff; }
+}

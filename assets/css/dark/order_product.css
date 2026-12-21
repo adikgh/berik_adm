@@ -1,0 +1,29 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .uc_u{ background: #171c19; box-shadow: var(--bx1); }
+@media (max-width: 500px){
+html.bp-dark .uc_u{ border: none; }
+}
+html.bp-dark .uc_us{ border-bottom: 1px solid rgba(198,198,198,.2); }
+@media (max-width: 500px){
+html.bp-dark .uc_us{ border: 0; border-top: 1px solid rgba(198,198,198,.2); }
+}
+html.bp-dark .uc_us .form_im_txt{ border: 0; background: var(--tr); }
+html.bp-dark .uc_uh::before{ background: rgba(255,255,255,.1); border-bottom: 2px solid #2f2f2f; }
+html.bp-dark .uc_uc:last-child .uc_ui:last-child{ border-bottom: 0; }
+html.bp-dark .uc_ui:hover{ background: rgba(198,198,198,.1); }
+html.bp-dark .uc_ui::after{ background: #1d1d1d; }
+@media (max-width: 500px){
+html.bp-dark .uc_ui:hover{ background: var(--tr); }
+html.bp-dark .uc_ui:last-child{ border-bottom: 1px solid rgba(198,198,198,.3); }
+html.bp-dark .uc_ui:first-child{ border-top: 1px solid rgba(198,198,198,.3); }
+}
+@media (max-width: 500px){
+html.bp-dark .uc_ui_number{ background: #171c19; color: #d9d9d9; border: 1px solid #4e4e4e; }
+}
+html.bp-dark .uc_ui_icon, html.bp-dark .uc_ui_img{ color: #e6784c; background-color: rgba(204,66,12,.1); }
+html.bp-dark .uc_uin_date_i{ background: rgba(204,66,12,.1); }
+html.bp-dark .uc_uin_date_i span{ background: #cc420c; }
+html.bp-dark .uc_ui:hover .uc_uibo:hover{ background: rgba(204,66,12,.2); }
+html.bp-dark .op_br_act{ background: #153321; }
+}

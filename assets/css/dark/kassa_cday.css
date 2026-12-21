@@ -1,0 +1,24 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .cd_save, html.bp-dark .cd_save_all{ background: #1e9e5a; color: #fff; }
+html.bp-dark .cd_save:hover, html.bp-dark .cd_save_all:hover{ background: #17864c; }
+html.bp-dark .cd_ok{ color: #54de95; }
+html.bp-dark .cd_ok span{ color: #8c958f; }
+html.bp-dark .cd_undo{ color: #8c958f; }
+html.bp-dark .cd_undo:hover{ color: #d9534f; }
+html.bp-dark .cd_chg{ color: #e6ab4c; }
+html.bp-dark .cd_off{ color: #8c958f; }
+html.bp-dark .cd_hist{ color: #3a6df0; }
+html.bp-dark .cd_saved_row td{ background: rgba(30, 158, 90, .06); }
+html.bp-dark .cd_saved_row input.form_txt[disabled]{ background: transparent; border-color: transparent; color: inherit; }
+html.bp-dark .cd_note{ background: #18202d; color: #b4bcb7; }
+html.bp-dark .cd_lnk{ color: #3a6df0; }
+html.bp-dark .cd_by span{ color: #8c958f; }
+html.bp-dark .k_cour .k_grp td{ color: #8c958f; border-top: 0; }
+html.bp-dark .k_cour .k_hd td{ color: #9498a0; }
+html.bp-dark .k_cour tr:not(.k_grp):not(.k_cr_det) > td:nth-child(2), html.bp-dark .k_cour tr:not(.k_grp):not(.k_cr_det) > td:nth-child(5), html.bp-dark .k_cour tr:not(.k_grp):not(.k_cr_det) > td:nth-child(8), html.bp-dark .k_cour tr:not(.k_grp):not(.k_cr_det) > td:nth-child(11), html.bp-dark .k_cour .k_grp td:nth-child(2), html.bp-dark .k_cour .k_grp td:nth-child(3), html.bp-dark .k_cour .k_grp td:nth-child(4), html.bp-dark .k_cour .k_grp td:nth-child(5){ border-left: 2px solid rgba(198,198,198,.5); }
+html.bp-dark .k_cour tr:not(.k_grp):not(.k_cr_det) > td:nth-child(8), html.bp-dark .k_cour tr:not(.k_grp):not(.k_cr_det) > td:nth-child(9), html.bp-dark .k_cour tr:not(.k_grp):not(.k_cr_det) > td:nth-child(10){ background: #121e2f; }
+html.bp-dark .k_cour .k_neg{ color: #dc2626; }
+html.bp-dark .k_cour tr.k_cr_tot td{ background: #18202d; }
+html.bp-dark .k_cour tr.cd_saved_row > td{ background: rgba(30, 158, 90, .06) !important; }
+}

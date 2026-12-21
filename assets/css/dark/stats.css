@@ -1,0 +1,62 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .st_page{ --st-card: #171c19; color: var(--st-text); }
+html.bp-dark .st_page a{ color: inherit; }
+html.bp-dark .st_seg{ background: var(--st-card); box-shadow: var(--st-shadow); }
+html.bp-dark .st_seg_i:hover{ background: var(--bp-pill, #212824); }
+html.bp-dark .st_seg_act, html.bp-dark .st_seg_act:hover{ background: #14301f; color: var(--bp-green-ink, #3fd08f) !important; }
+html.bp-dark .st_nav{ background: var(--st-card); box-shadow: var(--st-shadow); }
+html.bp-dark .st_nav_b:hover{ background: var(--bp-pill, #212824); }
+html.bp-dark .st_kpi{ background: var(--st-card); box-shadow: var(--st-shadow); }
+html.bp-dark .st_kpi_h{ color: var(--st-muted); }
+html.bp-dark .st_kpi_vs{ color: var(--st-muted); }
+html.bp-dark .st_kpi_s{ color: var(--st-muted); }
+html.bp-dark .st_kpi_main{ background: var(--st-green); color: #fff; }
+html.bp-dark .st_kpi_main .st_kpi_h, html.bp-dark .st_kpi_main .st_kpi_s{ color: rgba(255,255,255,.85); }
+html.bp-dark .st_kpi_main .st_delta{ background: rgba(255,255,255,.2); color: #fff; }
+html.bp-dark .st_up{ background: #14301f; color: var(--st-green); }
+html.bp-dark .st_down{ background: #3a1c1c; color: #dc2626; }
+html.bp-dark .st_eq{ background: #212824; color: var(--st-muted); }
+html.bp-dark .st_note{ background: #352b14; }
+html.bp-dark .st_note i{ color: #e6b64c; }
+html.bp-dark .st_note_l{ background: none; color: var(--st-muted); }
+html.bp-dark .st_card{ background: var(--st-card); box-shadow: var(--st-shadow); }
+html.bp-dark .st_card_hs{ color: var(--st-muted); }
+html.bp-dark .st_empty{ color: var(--st-muted); }
+html.bp-dark .st_trend line{ stroke: #e7ebe8; }
+html.bp-dark .st_trend_lg span{ background: rgba(34,34,34,.25); }
+html.bp-dark .st_col_bar{ background: #212824; }
+html.bp-dark .st_col_f{ background: #1c4932; }
+html.bp-dark .st_col:hover .st_col_f{ background: #22573c; }
+html.bp-dark .st_col_today:hover .st_col_f{ background: var(--bp-green-h, #0c8f59); }
+html.bp-dark .st_col_today .st_col_f{ background: var(--st-green); }
+html.bp-dark .st_col_l{ color: var(--st-muted); }
+html.bp-dark .st_col_wk .st_col_l{ color: #dc2626; }
+html.bp-dark .st_col_today .st_col_l{ color: var(--st-green); }
+html.bp-dark .st_tip{ background: #3a433e; color: #fff; }
+html.bp-dark .st_stack{ background: #212824; }
+html.bp-dark .st_li{ border-top: 1px solid var(--st-line); }
+html.bp-dark .st_li:first-child{ border-top: 0; }
+html.bp-dark a.st_li:hover .st_li_n{ color: var(--bp-green-ink, #3fd08f); }
+html.bp-dark .st_li_n i{ color: var(--st-muted); }
+html.bp-dark .st_li_p{ color: var(--st-muted); }
+html.bp-dark .st_li_sub{ color: var(--st-muted); }
+html.bp-dark .st_li_sub .st_li_v{ color: var(--st-text); }
+html.bp-dark .st_li_line{ background: #212824; }
+html.bp-dark .st_li_line div{ background: var(--st-green); }
+html.bp-dark .st_li_line_b div{ background: #22573c; }
+html.bp-dark .st_rank{ background: var(--bp-pill, #212824); }
+html.bp-dark .st_pick_t:hover{ background: #14301f; color: var(--st-green, #4ce6a7); }
+html.bp-dark .st_pk{ background: #171c19; box-shadow: var(--bp-pop, 0 8px 24px rgba(0,0,0,0.176)); }
+html.bp-dark .st_pk_n{ color: #e7ebe8 !important; }
+html.bp-dark .st_pk_n:hover{ background: #212824; }
+html.bp-dark .st_pk_i{ background: #0f1311; color: #e7ebe8 !important; }
+html.bp-dark .st_pk_i:hover{ background: #14301f; }
+html.bp-dark .st_pk_wd span{ color: #8c958f; }
+html.bp-dark .st_pk_out{ color: #b8bcc4; }
+html.bp-dark .st_pk_today{ color: var(--st-green, #4ce6a7); }
+html.bp-dark .st_pk_row:not(.st_pk_wk) .st_pk_d:hover{ background: #14301f; }
+html.bp-dark .st_pk_wk:hover{ background: #14301f; }
+html.bp-dark .st_pk_act.st_pk_wk, html.bp-dark .st_pk_d.st_pk_act, html.bp-dark .st_pk_i.st_pk_act{ background: #0EA768 !important; color: #fff !important; }
+html.bp-dark .st_pk_act .st_pk_d{ color: #fff; }
+}

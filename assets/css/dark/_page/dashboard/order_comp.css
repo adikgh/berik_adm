@@ -1,0 +1,16 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .oc_st{ background: #171c19; box-shadow: var(--bp-shadow, 0 6px 20px rgba(0,0,0,0.154)); }
+html.bp-dark .oc_st span{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .oc_warn b{ color: #dc2626; }
+html.bp-dark .oc_box{ background: #171c19; box-shadow: var(--bp-shadow, 0 6px 20px rgba(0,0,0,0.154)); }
+html.bp-dark .oc_h small{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .oc_tbl th{ color: var(--bp-muted, #8c958f); background: var(--bp-pill, #1d2320); }
+html.bp-dark .oc_tbl td{ border-bottom: 1px solid var(--bp-line, #363636); }
+html.bp-dark .oc_tbl tbody tr:hover td{ background: #1a1f1c; }
+html.bp-dark .oc_tbl tfoot td{ border-bottom: 0; }
+html.bp-dark .oc_n{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .oc_tag{ background: #3a2f16; color: #e6b54c; }
+html.bp-dark .oc_empty{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .oc_miss a{ background: #3a1c1c; color: #dc2626; }
+}

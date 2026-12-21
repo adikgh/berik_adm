@@ -1,0 +1,5 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .uitemc_u_act{ border-bottom-color: var(--tr); }
+html.bp-dark .uitemc_u_act .uitemc_um{ border-color: rgba(198,198,198,.3); }
+}

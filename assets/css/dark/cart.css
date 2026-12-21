@@ -1,0 +1,6 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .delivery_c .form_c{ border-bottom: 1px solid rgba(198,198,198,.2); }
+html.bp-dark .delivery_c .form_c:last-child{ border-bottom: 0; }
+html.bp-dark .form_cso1c{ color: #d9d9d9; background: var(--tr); border: 1px solid #4e4e4e; }
+}

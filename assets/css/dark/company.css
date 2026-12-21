@@ -1,0 +1,18 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .cmp_page select.cmp_inp{ background: #171c19; }
+html.bp-dark .cmp_opt_t b{ color: #e7ebe8; }
+html.bp-dark .cmp_opt_t small{ color: var(--mut); }
+html.bp-dark .cmp_ti{ color: var(--mut); }
+html.bp-dark .cmp_sub .cmp_sub_b{ border-top: 0; }
+html.bp-dark .cmp_info span{ color: var(--mut); }
+html.bp-dark .cmp_lnk{ color: var(--b); }
+html.bp-dark .cmp_chk span{ border: 1px solid var(--line); background: #171c19; color: #cccccc; }
+html.bp-dark .cmp_chk span::before{ border: 2px solid #444a50; }
+html.bp-dark .cmp_chk input:checked + span{ border-color: var(--g); background: #14301f; color: var(--g); }
+html.bp-dark .cmp_chk input:checked + span::before{ border-color: var(--g); background: var(--g); box-shadow: inset 0 0 0 2px #20593d; }
+html.bp-dark .cmp_chk input:focus-visible + span{ outline: 2px solid var(--b); }
+html.bp-dark .cmp_links a{ background: #171c19; box-shadow: var(--bp-shadow,0 2px 12px rgba(0,0,0,0.132)); color: #e7ebe8; }
+html.bp-dark .cmp_links a:hover{ background: var(--bp-pill,#212824); }
+html.bp-dark .cmp_msg_err{ background: #341714 !important; color: #dc2626 !important; }
+}

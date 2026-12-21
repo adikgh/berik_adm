@@ -1,0 +1,35 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .rnp_page{ --rnp-in: #202020; }
+html.bp-dark .rnp_legend{ color: var(--st-muted); }
+html.bp-dark .rnp_lg{ border: 1px solid var(--rnp-line); }
+html.bp-dark .rnp_lg_in{ background: var(--rnp-in); }
+html.bp-dark .rnp_lg_auto{ background: #152a1e; }
+html.bp-dark .rnp_save_w{ color: var(--st-muted); }
+html.bp-dark .rnp_save_ok{ color: var(--st-green); }
+html.bp-dark .rnp_save_err{ color: #d63b3b; }
+html.bp-dark .rnp_wrap{ background: #171c19; box-shadow: var(--st-shadow); }
+html.bp-dark .rnp_tb th, html.bp-dark .rnp_tb td{ border-bottom: 1px solid var(--rnp-line); border-right: 1px solid var(--rnp-line); }
+html.bp-dark .rnp_tb thead th{ background: #171c19; color: var(--st-muted); }
+html.bp-dark .rnp_tb .rnp_c0{ background: #171c19; color: var(--st-text); }
+html.bp-dark .rnp_tb thead .rnp_c0{ color: var(--st-text); }
+html.bp-dark .rnp_tb .rnp_cf{ background: #1a1f1c; }
+html.bp-dark .rnp_tb thead .rnp_cf, html.bp-dark .rnp_tb thead .rnp_cp{ color: var(--st-text); }
+html.bp-dark .rnp_tb th.rnp_today{ color: var(--st-green); }
+html.bp-dark .rnp_tb td.rnp_today{ box-shadow: inset 2px 0 0 #266b4a, inset -2px 0 0 #266b4a; }
+html.bp-dark .rnp_tb th.rnp_we{ color: #d68a3b; }
+html.bp-dark .rnp_tb tr.rnp_hd_g td{ background: #46bdc6; color: #fff; }
+html.bp-dark .rnp_tb tr.rnp_hd_d td{ background: #434343; color: #fff; }
+html.bp-dark .rnp_tb tr.rnp_hd_o td{ background: #4f361e; }
+html.bp-dark .rnp_tb tr.rnp_hd_n td{ background: #3f652e; }
+html.bp-dark .rnp_t_auto td.rnp_cd, html.bp-dark .rnp_t_auto td.rnp_cf{ background: #152a1e; }
+html.bp-dark .rnp_auto_i{ color: #4ce6a6; }
+html.bp-dark .rnp_gap td{ border-right: 0; background: #171c19; }
+html.bp-dark .rnp_neg{ color: #d63b3b; }
+html.bp-dark .rnp_hd_d .rnp_neg, html.bp-dark .rnp_hd_g .rnp_neg{ color: #ffd4d4; }
+html.bp-dark .rnp_tb td.rnp_in{ background: var(--rnp-in); }
+html.bp-dark .rnp_tb .rnp_in input{ border: 0 !important; background: transparent; box-shadow: none; color: inherit; outline: none; }
+html.bp-dark .rnp_tb .rnp_in input:focus{ background: #171c19; box-shadow: inset 0 0 0 2px var(--st-green); }
+html.bp-dark .rnp_tb tr.rnp_hd_g td.rnp_in{ background: #255e63; }
+html.bp-dark .rnp_spread:hover{ background: #14301f !important; }
+}

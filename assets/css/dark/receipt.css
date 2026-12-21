@@ -1,0 +1,26 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .rc_sub{ background: #0f1311; }
+html.bp-dark .rc_logo_i{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .rc_range{ color: #b4bcb7; }
+html.bp-dark .rc_labels label{ color: #b4bcb7; }
+html.bp-dark .rc_bar .rc_reset{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .rc_bar{ background: linear-gradient(transparent, #0f1311 30%); }
+html.bp-dark .rc_pv_wrap{ background: #222724; }
+html.bp-dark .rc_paper{ background: #171c19; color: #f1f4f2; box-shadow: 0 2px 10px rgba(0,0,0,0.264); }
+html.bp-dark .rc_paper .head{ border-top: 3px solid #f1f4f2; border-bottom: 3px solid #f1f4f2; }
+html.bp-dark .rc_paper .pred_order{ border-top: 2px dashed #f1f4f2; }
+html.bp-dark .rc_paper .soboi{ border-bottom: 3px solid #f1f4f2; }
+html.bp-dark .rc_paper table{ border-top: 3px solid #f1f4f2; border-bottom: 3px solid #f1f4f2; }
+html.bp-dark .rc_paper .tr_border td{ border-bottom: 1px solid #f1f4f2; }
+html.bp-dark .rc_paper .tr_sep1 td{ border-top: 2px dashed #f1f4f2; }
+html.bp-dark .rc_paper .clens1{ border-bottom: 1px solid #f1f4f2; }
+html.bp-dark .rc_paper .rc_foot{ border-top: 2px dashed #f1f4f2; }
+html.bp-dark .rc_paper.kc .tr td{ border-bottom: 1px dashed #f1f4f2; }
+html.bp-dark .rc_paper.kc .kc_note{ border: 2px solid #f1f4f2; }
+html.bp-dark .rc_pts{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .rc_pts a{ color: #b4bcb7; }
+html.bp-dark .rc_pts a:hover{ background: #212824; color: #e7ebe8; }
+html.bp-dark .rc_pts a.on{ background: #163626; color: #3fd08f; }
+html.bp-dark .rc_dot{ background: #0c8f59; }
+}
