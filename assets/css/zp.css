@@ -426,10 +426,6 @@
 .zp_dexp.zp_dexp_on{background:#fff;color:#0b6b43 !important;border:1px solid #0f9d63;box-shadow:none}
 .zp_dexp.zp_dexp_on:hover{background:#e3f5ec}
 
-/* Смена статустар бойынша (user 2026-12-21): топтар бірінің астында бірі, ішінде адамдар қысқа ұяшықтар, қатарда 3 */
-.zp_shg{grid-template-columns:1fr}
-.zp_shc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.zp_shc > .zp_shc_h, .zp_shc > .zp_shc_e{grid-column:1 / -1}
-.zp_shc > .zp_shadd{min-height:42px}
-@media (max-width:900px){.zp_shc{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.zp_shc{grid-template-columns:1fr}}
+/* Смена статустар бойынша (user 2026-12-21): топтар бағандар болып қатар тұрады, ені динамикалық (экранға қарай қатарда 2–4), ішінде адамдар бірінің астында бірі */
+.zp_shg{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));align-items:start}
+.zp_shc{align-self:start}
