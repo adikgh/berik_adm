@@ -203,7 +203,7 @@
 }
 /* Күндік смена (2026-12-20): Поварлар | Курьерлер | Админ мен Оператор */
 .zp_hsub{display:block;font-size:13px;font-weight:500;color:var(--mut);margin-top:2px}
-.zp_shg{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:0 20px 18px}
+.zp_shg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 20px 18px}
 .zp_shc{border:1px solid #eef0ec;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .zp_shc_h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;padding:2px 4px 6px}
 .zp_shc_h i{color:#0EA768}
@@ -425,3 +425,11 @@
 .zp_dexp:hover{background:#0b7f50}
 .zp_dexp.zp_dexp_on{background:#fff;color:#0b6b43 !important;border:1px solid #0f9d63;box-shadow:none}
 .zp_dexp.zp_dexp_on:hover{background:#e3f5ec}
+
+/* Смена статустар бойынша (user 2026-12-21): топтар бірінің астында бірі, ішінде адамдар қысқа ұяшықтар, қатарда 3 */
+.zp_shg{grid-template-columns:1fr}
+.zp_shc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.zp_shc > .zp_shc_h, .zp_shc > .zp_shc_e{grid-column:1 / -1}
+.zp_shc > .zp_shadd{min-height:42px}
+@media (max-width:900px){.zp_shc{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.zp_shc{grid-template-columns:1fr}}
