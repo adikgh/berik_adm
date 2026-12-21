@@ -25,7 +25,7 @@ if (!function_exists('adm_theme')) {
 			'def' => $def,
 			'snow' => $snow,
 			'snow_n' => $n >= 1 && $n <= 3 ? $n : 2,
-			'snow_cap' => $snow && sys_set('adm_snow_cap', '1') !== '0',
+			'snow_cap' => $snow && sys_set('adm_snow_cap', '0') === '1', // әдепкі өшірулі (user 2026-12-21: ұнамады)
 		];
 	}
 }
