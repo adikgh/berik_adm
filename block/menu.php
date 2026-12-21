@@ -40,11 +40,12 @@
 					<? elseif (@$user_id && in_array((int)@$user_right['positions_id'], [1, 2], true) && $company): // таңдағыш жоқта (компания 1) «+ Қосу»: тез қосу тізімі, таңдаса осы беттің өзінде поп-ап (block/qa_pop.php, assets/js/qa_pop.js), user 2026-12-21 ?>
 						<? $qa_on = 1; ?>
 						<div class="head_rk head_qa">
-							<button type="button" class="head_add qa_tg"><i class="far fa-plus"></i><span><?=t::w('Add', 'Қосу')?></span></button>
+							<button type="button" class="head_add qa_tg"><span class="qa_pl"><i class="far fa-plus"></i></span><span><?=t::w('Add', 'Қосу')?></span><i class="far fa-angle-down qa_dn"></i></button>
 							<div class="qa_dd">
-								<a class="qa_i" href="#" data-qa="exp"><i class="fal fa-receipt"></i><span><?=t::w('Expense', 'Расход')?></span></a>
-								<a class="qa_i" href="#" data-qa="zp"><i class="fal fa-wallet"></i><span><?=t::w('Salary', 'Зарплата')?></span></a>
-								<a class="qa_i" href="#" data-qa="wb"><i class="fal fa-file-invoice"></i><span><?=t::w('Waybill', 'Накладной')?></span></a>
+								<div class="qa_hd"><?=t::w('Quick add', 'Жылдам қосу')?></div>
+								<a class="qa_i qa_c1" href="#" data-qa="exp"><b class="qa_ic"><i class="fal fa-receipt"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Expense', 'Расход')?></span><em><?=t::w('Expense hint', 'Аренда, коммуналка, таргет')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
+								<a class="qa_i qa_c2" href="#" data-qa="zp"><b class="qa_ic"><i class="fal fa-wallet"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Salary', 'Зарплата')?></span><em><?=t::w('Salary hint', 'Берілді · Бонус · Штраф')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
+								<a class="qa_i qa_c3" href="#" data-qa="wb"><b class="qa_ic"><i class="fal fa-file-invoice"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Waybill', 'Накладной')?></span><em><?=t::w('Waybill hint', 'Жеткізушіден келген тауар')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
 							</div>
 						</div>
 					<? endif ?>
