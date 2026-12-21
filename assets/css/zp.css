@@ -352,3 +352,23 @@
 .zp_adj_i b em{font-style:normal;font-weight:400;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .zp_adj_ib > span:nth-child(3){color:#0b6b43}.zp_adj_if > span:nth-child(3){color:#d14343}
 @media (max-width:900px){.zp_g .zp_sb, .zp_g .zp_sf{position:static}.zp_g .zp_s3{left:110px}}
+
+/* Ықшам кесте (user 2026-12-21): Жұмысшы | Жалпы+стандарт | ± | күндер | Берілді · Қалдық (оң жақта бекітулі) */
+.zp_g.zp_g2 .zp_s1{left:170px;width:104px;min-width:104px;max-width:104px;border-left:0 !important;background:#fff}
+.zp_g.zp_g2 .zp_s1 b{display:block;font-weight:700}
+.zp_g.zp_g2 .zp_s1 .zp_sub, .zp_g.zp_g2 th > span{display:block;font-size:11px;font-weight:500;color:var(--mut);margin-top:2px}
+.zp_g.zp_g2 .zp_sx{position:sticky;z-index:2;left:274px;width:84px;min-width:84px;max-width:84px;box-sizing:border-box;text-align:center;background:#fff;box-shadow:2px 0 0 #e6e8e4}
+.zp_g.zp_g2 thead .zp_s1, .zp_g.zp_g2 thead .zp_sx, .zp_g.zp_g2 tfoot .zp_s1, .zp_g.zp_g2 tfoot .zp_sx{background:#fafbf9;z-index:3}
+.zp_g.zp_g2 .zp_sx + th, .zp_g.zp_g2 .zp_sx + td{border-left:0 !important}
+.zp_g.zp_g2 .zp_s2, .zp_g.zp_g2 .zp_s3{left:auto;width:96px;min-width:96px;max-width:96px;background:#fbfcfa}
+.zp_g.zp_g2 .zp_r2{right:96px;box-shadow:-2px 0 0 #e6e8e4}
+.zp_g.zp_g2 .zp_r1{right:0}
+.zp_g.zp_g2 .zp_s3 + th, .zp_g.zp_g2 .zp_s3 + td{border-left:0 !important}
+.zp_g.zp_g2 thead th.zp_s2, .zp_g.zp_g2 thead th.zp_s3{background:#f1f6f2}
+.zp_pm{display:inline-flex;gap:6px}
+.zp_pm button{width:28px;height:28px;border-radius:8px;border:1px solid;background:#fff;font:inherit;font-size:17px;font-weight:700;line-height:1;cursor:pointer;padding:0}
+.zp_pm .zp_bonb{color:#0EA768;border-color:#bfe6d3}.zp_pm .zp_bonb:hover{background:#0EA768;color:#fff}
+.zp_pm .zp_fineb{color:#d14343;border-color:#f1c9c9}.zp_pm .zp_fineb:hover{background:#d14343;color:#fff}
+.zp_pm_v{display:flex;flex-direction:column;gap:1px;margin-top:3px;font-size:11px;font-weight:600}
+.zp_pm_v em{font-style:normal}.zp_pm_b{color:#0b6b43}.zp_pm_f{color:#d14343}
+@media (max-width:900px){.zp_g.zp_g2 .zp_s1, .zp_g.zp_g2 .zp_sx{position:static;box-shadow:none}.zp_g.zp_g2 .zp_s2{position:static}.zp_g.zp_g2 .zp_r1{right:0}}
