@@ -83,6 +83,7 @@ body{ background: var(--bp-bg); }
 .qa_c1 .qa_ic{ background: #fff1e6; color: #e8742a; }
 .qa_c2 .qa_ic{ background: #e8f0ff; color: #3a6ff0; }
 .qa_c3 .qa_ic{ background: #e3f5ec; color: #0EA768; }
+.qa_c4 .qa_ic{ background: #f3ecff; color: #8a4fe0; }
 .qa_tx{ flex: 1; min-width: 0; display: grid; gap: 2px; }
 .qa_n{ font-size: 15px; font-weight: 700; }
 .qa_tx em{ font-style: normal; font-size: 12.5px; font-weight: 600; color: #858b87; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

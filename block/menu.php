@@ -44,6 +44,7 @@
 							<div class="qa_dd">
 								<div class="qa_hd"><?=t::w('Quick add', 'Жылдам қосу')?></div>
 								<a class="qa_i qa_c1" href="#" data-qa="exp"><b class="qa_ic"><i class="fal fa-receipt"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Expense', 'Расход')?></span><em><?=t::w('Expense hint', 'Аренда, коммуналка, таргет')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
+								<a class="qa_i qa_c4" href="#" data-qa="sh"><b class="qa_ic"><i class="fal fa-calendar-check"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Shift', 'Смена')?></span><em><?=t::w('Shift hint', 'Бүгін кім жұмыста')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
 								<a class="qa_i qa_c2" href="#" data-qa="zp"><b class="qa_ic"><i class="fal fa-wallet"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Salary', 'Зарплата')?></span><em><?=t::w('Salary hint', 'Берілді · Бонус · Штраф')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
 								<a class="qa_i qa_c3" href="#" data-qa="wb"><b class="qa_ic"><i class="fal fa-file-invoice"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Waybill', 'Накладной')?></span><em><?=t::w('Waybill hint', 'Жеткізушіден келген тауар')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
 							</div>

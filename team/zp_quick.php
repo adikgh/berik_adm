@@ -40,6 +40,25 @@
 	$d = (string)@$_REQUEST['d'];
 	if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d) || $d > $today) $d = $today;
 
+	// Смена поп-апы: сол күнгі топтар (Админ | Повар), әр адам жұмыста ма. Белгілеу — /team/zp_get.php a=shift (Смена бетіндегідей)
+	if (isset($_GET['shift'])) {
+		zpay::shift_table();
+		$on = []; $q = db::query("select name from company_staff_shift where company_id = '$cmp' and day = '$d'");
+		while ($q && $r = mysqli_fetch_row($q)) $on[mb_strtolower($r[0])] = 1;
+		$amt = []; $q = db::query("select name, amount from company_staff_pay where company_id = '$cmp' and fmt = 'd' and d_from = '$d' and name is not null");
+		while ($q && $r = mysqli_fetch_row($q)) $amt[mb_strtolower($r[0])] = (int)$r[1];
+		$g_of = []; $groups = [];
+		foreach (zpay::shift_groups() as $gk => $gv) { $groups[$gk] = ['n' => $gv[0], 'ic' => $gv[1], 'p' => []]; foreach ($gv[2] as $pk) $g_of[$pk] = $gk; }
+		foreach (zpay::tpl_get($cmp) as $w) {
+			if (!isset($g_of[$w['pos']])) continue;
+			if (zpay::pos_rk($w['pos']) !== '' && isset($w['zp']) && !(int)$w['zp']) continue;
+			$k = mb_strtolower($w['name']);
+			$groups[$g_of[$w['pos']]]['p'][] = ['n' => $w['name'], 'p' => $w['pos'], 'pn' => zpay::pos_name($w['pos']), 'on' => isset($on[$k]) ? 1 : 0, 'a' => $amt[$k] ?? null, 'r' => (int)$w['amount']];
+		}
+		if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
+		zq_out(['ok' => 1, 'today' => $today, 'd' => $d, 'csrf' => $_SESSION['csrf'], 'groups' => array_values($groups)]);
+	}
+
 	if (isset($_GET['add'])) {
 		$kind = (string)@$_POST['kind']; $nm = zpay::clean_name(@$_POST['name']); $a = $num(@$_POST['amount']);
 		$why = mb_substr(trim(strip_tags((string)@$_POST['note'])), 0, 200);
