@@ -426,9 +426,11 @@
 .zp_dexp.zp_dexp_on{background:#fff;color:#0b6b43 !important;border:1px solid #0f9d63;box-shadow:none}
 .zp_dexp.zp_dexp_on:hover{background:#e3f5ec}
 
-/* Смена статустар бойынша (user 2026-12-21): топтар бағандар болып қатар тұрады, ені динамикалық (экранға қарай қатарда 2–4), ішінде адамдар бірінің астында бірі */
-.zp_shg{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));align-items:start}
-.zp_shc{align-self:start}
+/* Смена статустар бойынша (user 2026-12-21): 3 баған, қысқа карточкалар бос орынға сыйып кетеді (masonry, CSS columns) */
+.zp_shg{display:block;column-count:3;column-gap:12px}
+.zp_shc{break-inside:avoid;-webkit-column-break-inside:avoid;margin:0 0 12px;width:100%;box-sizing:border-box}
+@media (max-width:1100px){.zp_shg{column-count:2}}
+@media (max-width:640px){.zp_shg{column-count:1}}
 /* Топтар бөлек-бөлек ерекшеленеді (user 2026-12-21): әр топтың өз түсі, ақ карточка, түсті тақырып */
 .zp_shc{--gc:#0EA768;--gb:#e9f7f0;background:#fff;border:1px solid #e6e8e4;border-top:4px solid var(--gc);box-shadow:0 2px 6px rgba(20,30,25,.06);padding:0 10px 10px;overflow:hidden}
 .zp_shc .zp_shc_h{margin:0 -10px 4px;padding:10px 14px;background:var(--gb);color:#1c1f1d}
