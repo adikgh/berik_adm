@@ -66,18 +66,18 @@
 		var cv, cx, W, H, dpr, fl = [], raf = 0, last = 0, t0 = 0, run = false;
 		var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 		function count() {
-			var base = [0, 35, 75, 140][T.snow_n] || 75;
+			var base = [0, 25, 55, 110][T.snow_n] || 55;
 			return Math.min(240, Math.round(base * (W * H) / (1440 * 900)) + 8);
 		}
 		function flake(top) {
-			var big = Math.random() < 0.12;
-			var r = big ? 4.5 + Math.random() * 4 : 0.8 + Math.random() * 2.4;
+			var big = Math.random() < 0.06;
+			var r = big ? 3.5 + Math.random() * 3 : 0.7 + Math.random() * 1.8;
 			return {
 				x: Math.random() * W, y: top ? -10 - Math.random() * 40 : Math.random() * H,
 				r: r, big: big,
 				vy: (big ? 0.35 : 0.3 + r * 0.22) * (0.75 + Math.random() * 0.5),
 				sw: 0.4 + Math.random() * 1.1, ph: Math.random() * 6.28, fr: 0.6 + Math.random() * 1.2,
-				a: big ? 0.55 + Math.random() * 0.3 : 0.45 + Math.random() * 0.5,
+				a: big ? 0.4 + Math.random() * 0.25 : 0.3 + Math.random() * 0.45,
 				rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.02
 			};
 		}
@@ -114,7 +114,7 @@
 			var dark = d.classList.contains('bp-dark');
 			var wind = Math.sin(t * 0.13) * 0.35 + Math.sin(t * 0.047) * 0.25;
 			cx.clearRect(0, 0, W, H);
-			var dot = dark ? '255,255,255' : '160,192,214';
+			var dot = dark ? '226,236,232' : '160,192,214'; // қараңғыда ақшыл-сұр, көзге батпасын
 			for (var i = 0; i < fl.length; i++) {
 				var f = fl[i];
 				f.y += f.vy * dt;
