@@ -224,7 +224,7 @@
 					if ($d >= $m_start && $d < $m_end) $out[$n]['acc'] += $v;
 				}
 			}
-			$q = db::query("select name, day, amount from company_staff_payout where company_id = '$cmp'");
+			$q = db::query("select name, day, amount from company_staff_payout where company_id = '$cmp' and day <= '$today'");
 			while ($q && $r = mysqli_fetch_assoc($q)) {
 				$n = $z($r['name']);
 				$out[$n]['bal'] -= (int)$r['amount'];
