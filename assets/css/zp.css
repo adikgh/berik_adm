@@ -399,3 +399,10 @@
 .zp_fineb{color:#d14343}.zp_fineb .zp_pmi{color:#d14343;border-color:#f1c9c9}.zp_fineb:hover .zp_pmi{background:#d14343;color:#fff}
 .zp_g td.zp_pm_b{color:#0b6b43}.zp_g td.zp_pm_f{color:#d14343}
 .zp_g.zp_g2 .zp_s1{box-shadow:2px 0 0 #e6e8e4}
+
+/* бүгінгі күн тобы: «21» тақырыбы астында ЗП | Бонус | Штраф | Берілді | Қалдық */
+.zp_g.zp_g2{min-width:0}
+.zp_g.zp_g2 th.zp_lgrp{text-align:center;background:#dff3e8;border-bottom:1px solid #cfe9db}
+.zp_g.zp_g2 th.zp_lgrp b{color:#0b6b43}
+.zp_g.zp_g2 .zp_lsub th{font-size:12px;padding:6px 8px;background:#eaf7f0;color:#0b6b43;font-weight:600}
+.zp_g.zp_g2 td.zp_gc.zp_today, .zp_g.zp_g2 tfoot td.zp_dt.zp_today{border-left:1px solid #d5ecdf !important}
