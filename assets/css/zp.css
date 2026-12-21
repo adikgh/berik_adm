@@ -411,3 +411,10 @@
 .zp_dlnk{display:block;color:inherit;text-decoration:none;border-radius:8px;padding:2px 4px}
 .zp_dlnk:hover{background:#e3f5ec;color:#0b6b43}
 .zp_g.zp_g2 th.zp_lgrp .zp_dlnk:hover{background:#cfeadb}
+
+/* Терезедегі сома өрісі: толық ен, ₸ өріс ішінде, спиннер жоқ */
+.zp_md .lc_inp_w{position:relative;display:block;max-width:none;width:100%}
+.zp_md .lc_inp_w input{width:100%;box-sizing:border-box;padding-right:40px}
+.zp_md .lc_inp_w span{position:absolute;right:16px;top:50%;transform:translateY(-50%);opacity:.5;pointer-events:none}
+.zp_md input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.zp_md input[type=number]::-webkit-outer-spin-button,.zp_md input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
