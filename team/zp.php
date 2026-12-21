@@ -455,9 +455,9 @@
 						<th class="zp_gn"<?=($od ? ' rowspan="2"' : '')?>>Жұмысшы</th>
 						<th class="zp_gt zp_s0"<?=($od ? ' rowspan="2"' : '')?>>Стандарт</th><th class="zp_gt zp_s1"<?=($od ? ' rowspan="2"' : '')?> title="<?=$acc_lbl?> есептелгені">Жалпы</th>
 						<? if ($gm == 'y'): foreach ($ycols as $ym => $yn): ?><th class="zp_gd<?=($ym == substr($today_bd, 0, 7) ? ' zp_today' : '')?>"><b><?=$yn?></b><span><?=substr($ym, 0, 4)?></span></th><? endforeach; else: ?>
-						<? foreach ($days as $d): $dn = (int)date('j', strtotime($d)); $fb = $sug_n[$d] ? '<button type="submit" name="fill" value="'.$d.'" class="zp_gfill" title="'.$dn.'-күнді ставкамен толтыру: '.$sug_n[$d].' адам"><i class="fal fa-check"></i></button>' : ''; ?>
+						<? foreach ($days as $d): $dn = (int)date('j', strtotime($d)); $fb = ($d < $today_bd) ? '<a class="zp_dexp" href="'.$odq.$d.'" title="'.$dn.'-күнді ашу: бонус, штраф, берілді, қалдық"><i class="fal fa-chevron-down"></i> ашу</a>' : ''; ?>
 							<? if ($d == $od): ?>
-							<th class="zp_gd zp_lgrp<?=($d == $today_bd ? ' zp_today' : '')?>" colspan="4"><? if ($d != $today_bd): ?><a class="zp_dlnk" href="<?=$odq?>-" title="Жабу"><? endif ?><b><?=$dn?></b><span><?=$wd[date('N', strtotime($d))]?><?=($d == $today_bd ? ' · бүгін' : ' · жабу')?></span><? if ($d != $today_bd): ?></a><? endif ?><?=$fb?></th>
+							<th class="zp_gd zp_lgrp<?=($d == $today_bd ? ' zp_today' : '')?>" colspan="4"><? if ($d != $today_bd): ?><a class="zp_dlnk" href="<?=$odq?>-" title="Жабу"><? endif ?><b><?=$dn?></b><span><?=$wd[date('N', strtotime($d))]?><?=($d == $today_bd ? ' · бүгін' : '')?></span><? if ($d != $today_bd): ?></a><a class="zp_dexp zp_dexp_on" href="<?=$odq?>-" title="Жабу"><i class="fal fa-chevron-up"></i> жабу</a><? endif ?></th>
 							<? else: ?>
 							<th<?=($od ? ' rowspan="2"' : '')?> class="zp_gd<?=(date('N', strtotime($d)) >= 6 ? ' zp_we' : '')?>"><a class="zp_dlnk" href="<?=$odq.$d?>" title="<?=$dn?>-күнді ашу: бонус, штраф, берілді, қалдық"><b><?=$dn?></b><span><?=$wd[date('N', strtotime($d))]?></span></a><?=$fb?></th>
 							<? endif ?>
@@ -494,7 +494,7 @@
 				</table>
 			</div>
 		</form>
-		<div class="cl_small zp_note">Жалақы бергенде «Берілді» бағанындағы <i class="fal fa-plus-circle"></i> басыңыз. Ұяшықты басып сома жазыңыз, Enter не басқа жерді басқанда өзі сақталады және ОПиУ-ға түседі. Бос ұяшық — сұр ұсыныс қайта шығады. Күн астындағы <i class="fal fa-check"></i> сол күнді ставкамен толтырады. «Жалпы» — таңдалған кезеңде (<?=mb_strtolower($acc_lbl)?>) есептелгені, «Бонус» <i class="fal fa-plus-circle"></i> мен «Штраф» <i class="fal fa-minus-circle"></i> — себебімен жазылады: бонус Қалдыққа және ОПиУ-дағы жалақыға қосылады, штраф азайтады. «Қалдық» — бүгінге дейінгі есептелгені + бонус − штраф − берілгені, қанша қарызбыз.</div>
+		<div class="cl_small zp_note">Жалақы бергенде «Берілді» бағанындағы <i class="fal fa-plus-circle"></i> басыңыз. Ұяшықты басып сома жазыңыз, Enter не басқа жерді басқанда өзі сақталады және ОПиУ-ға түседі. Бос ұяшық — сұр ұсыныс қайта шығады. Күн астындағы «ашу» сол күннің бонус, штраф, берілді, қалдығын ашады. «Жалпы» — таңдалған кезеңде (<?=mb_strtolower($acc_lbl)?>) есептелгені, «Бонус» <i class="fal fa-plus-circle"></i> мен «Штраф» <i class="fal fa-minus-circle"></i> — себебімен жазылады: бонус Қалдыққа және ОПиУ-дағы жалақыға қосылады, штраф азайтады. «Қалдық» — бүгінге дейінгі есептелгені + бонус − штраф − берілгені, қанша қарызбыз.</div>
 		<? endif ?>
 	</div>
 
