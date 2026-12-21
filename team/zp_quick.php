@@ -48,7 +48,7 @@
 		$amt = []; $q = db::query("select name, amount from company_staff_pay where company_id = '$cmp' and fmt = 'd' and d_from = '$d' and name is not null");
 		while ($q && $r = mysqli_fetch_row($q)) $amt[mb_strtolower($r[0])] = (int)$r[1];
 		$g_of = []; $groups = [];
-		foreach (zpay::shift_groups() as $gk => $gv) { $groups[$gk] = ['n' => $gv[0], 'ic' => $gv[1], 'p' => []]; foreach ($gv[2] as $pk) $g_of[$pk] = $gk; }
+		foreach (zpay::shift_groups() as $gk => $gv) { $groups[$gk] = ['n' => $gv[0], 'ic' => $gv[1], 'p' => [], 'opt' => !empty($gv[3])]; foreach ($gv[2] as $pk) $g_of[$pk] = $gk; }
 		foreach (zpay::tpl_get($cmp) as $w) {
 			if (!isset($g_of[$w['pos']])) continue;
 			if (zpay::pos_rk($w['pos']) !== '' && isset($w['zp']) && !(int)$w['zp']) continue;
@@ -56,6 +56,7 @@
 			$groups[$g_of[$w['pos']]]['p'][] = ['n' => $w['name'], 'p' => $w['pos'], 'pn' => zpay::pos_name($w['pos']), 'on' => isset($on[$k]) ? 1 : 0, 'a' => $amt[$k] ?? null, 'r' => (int)$w['amount']];
 		}
 		if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
+		$groups = array_filter($groups, function ($g) { return !$g['opt'] || $g['p']; });
 		zq_out(['ok' => 1, 'today' => $today, 'd' => $d, 'csrf' => $_SESSION['csrf'], 'groups' => array_values($groups)]);
 	}
 

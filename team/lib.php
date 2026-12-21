@@ -61,6 +61,9 @@
 				'cashier'  => ['Кассир (Оператор)', 'st_oper'],
 				'dist'     => ['Раздача (бас курьер)', 'st_oper'],
 				'chef'     => ['Шеф-повар', 'st_kitchen'],
+				'sushi'    => ['Суши повар', 'st_kitchen'],
+				'pizza'    => ['Пицца повар', 'st_kitchen'],
+				'prep'     => ['Заготовка', 'st_kitchen'],
 				'cook'     => ['Повар', 'st_kitchen'],
 				'tech'     => ['Тех персонал', 'st_tech'],
 				'courier'  => ['Курьер (факт)', ''],
@@ -68,7 +71,7 @@
 			];
 		}
 		// Лауазым ↔ жүйедегі рөл (company_staff_positions.id): Директор 2, Басқарушы 3, Маркетолог 7, Менеджер 4, Кассир 5, Раздача 8, Аспазшы 9, Курьер 6, Поставщик 10
-		public static function pos_db($pos) { return ['director' => 2, 'admin' => 3, 'marketer' => 7, 'manager' => 4, 'cashier' => 5, 'dist' => 8, 'chef' => 9, 'cook' => 9, 'tech' => 5, 'courier' => 6, 'supplier' => 10][$pos] ?? 6; }
+		public static function pos_db($pos) { return ['director' => 2, 'admin' => 3, 'marketer' => 7, 'manager' => 4, 'cashier' => 5, 'dist' => 8, 'chef' => 9, 'sushi' => 9, 'pizza' => 9, 'prep' => 9, 'cook' => 9, 'tech' => 5, 'courier' => 6, 'supplier' => 10][$pos] ?? 6; }
 		public static function db_pos($id) { return [2 => 'director', 3 => 'admin', 7 => 'marketer', 4 => 'manager', 5 => 'cashier', 8 => 'dist', 9 => 'cook', 6 => 'courier', 10 => 'supplier'][(int)$id] ?? 'courier'; }
 		public static function pos_rk($pos) { $p = self::w_pos(); return isset($p[$pos]) ? $p[$pos][1] : ''; }
 		public static function pos_name($pos) { $p = self::w_pos(); return isset($p[$pos]) ? $p[$pos][0] : ''; }
@@ -99,8 +102,8 @@
 			$t = $uid ? mysqli_fetch_assoc(db::query("select pos from company_staff_pay_tpl where company_id = '$cmp' and user_id = '$uid' and IFNULL(arh, 0) = 0 limit 1")) : null;
 			$w = $t && $t['pos'] ? $t['pos'] : self::db_pos($sys);
 			if ($w == 'director') return true;
-			if ($w == 'admin' || $sys == 3) return ['manager', 'cashier', 'dist', 'chef', 'cook', 'tech', 'courier'];
-			if ($w == 'chef') return ['chef', 'cook'];
+			if ($w == 'admin' || $sys == 3) return ['manager', 'cashier', 'dist', 'chef', 'sushi', 'pizza', 'prep', 'cook', 'tech', 'courier'];
+			if ($w == 'chef') return ['chef', 'sushi', 'pizza', 'prep', 'cook'];
 			if ($w == 'dist' || $sys == 8) return ['courier'];
 			return [];
 		}
@@ -173,8 +176,17 @@
 		}
 		// Смена топтары (user 2026-12-20): Поварлар бөлек, Курьерлер бөлек, Админ мен Опер бөлек; маркетинг — автомат
 		public static function shift_groups() {
-			// рет: Админ (+Тех персонал) | Повар. Курьер алынды (user 2026-12-21): курьер жалақысы тек факт бойынша
-			return ['adm' => ['Админ', 'fa-user-cog', ['director', 'admin', 'manager', 'cashier', 'dist', 'tech']], 'cook' => ['Повар', 'fa-hat-chef', ['chef', 'cook']]];
+			// Статустар (user 2026-12-21): Админ | Оператор | Суши повар | Пицца повар | Заготовка | Тех персонал. Курьер жоқ (тек факт).
+			// 4-элемент 1 = статусы белгісіз ескі поварлар тобы: адамы болса ғана шығады, жаңа адам оған қосылмайды
+			return [
+				'adm'   => ['Админ', 'fa-user-cog', ['director', 'admin', 'manager']],
+				'oper'  => ['Оператор', 'fa-cash-register', ['cashier', 'dist']],
+				'sushi' => ['Суши повар', 'fa-fish', ['sushi']],
+				'pizza' => ['Пицца повар', 'fa-pizza-slice', ['pizza']],
+				'prep'  => ['Заготовка', 'fa-blender', ['prep']],
+				'tech'  => ['Тех персонал', 'fa-broom', ['tech']],
+				'cook'  => ['Повар (статусы таңдалмаған)', 'fa-hat-chef', ['chef', 'cook'], 1],
+			];
 		}
 
 		// Берілген жалақы (жинақ үшін): company_staff_payout
@@ -251,7 +263,10 @@
 			if (preg_match('/марке|таргет|smm|реклам|агентт/u', $n)) return 'marketer';
 			if (preg_match('/уборщ|тазала|техн|тех перс|посуд|мойщ/u', $n)) return 'tech';
 			if (preg_match('/шеф/u', $n)) return 'chef';
-			if (preg_match('/повар|повор|кухн|аспаз|сушист|пицц/u', $n)) return 'cook';
+			if (preg_match('/суши|сушист|ролл/u', $n)) return 'sushi';
+			if (preg_match('/пицц/u', $n)) return 'pizza';
+			if (preg_match('/заготов|загатов/u', $n)) return 'prep';
+			if (preg_match('/повар|повор|кухн|аспаз/u', $n)) return 'cook';
 			if (preg_match('/директ/u', $n)) return 'director';
 			if (preg_match('/админ|басқар|баскар|управ/u', $n)) return 'admin';
 			if (preg_match('/менедж/u', $n)) return 'manager';

@@ -15,9 +15,9 @@
 	$wpos = zpay::w_pos();
 	$pos_ord = array_flip(array_keys($wpos));
 	$pos_icon = ['director' => 'fa-user-tie', 'admin' => 'fa-user-cog', 'marketer' => 'fa-bullhorn', 'manager' => 'fa-user-chart', 'cashier' => 'fa-cash-register',
-		'dist' => 'fa-concierge-bell', 'chef' => 'fa-hat-chef', 'cook' => 'fa-hat-chef', 'tech' => 'fa-broom', 'courier' => 'fa-car', 'supplier' => 'fa-truck'];
+		'dist' => 'fa-concierge-bell', 'chef' => 'fa-hat-chef', 'sushi' => 'fa-fish', 'pizza' => 'fa-pizza-slice', 'prep' => 'fa-blender', 'cook' => 'fa-hat-chef', 'tech' => 'fa-broom', 'courier' => 'fa-car', 'supplier' => 'fa-truck'];
 	$pos_short = ['director' => 'Директор', 'admin' => 'Басқарушы', 'marketer' => 'Маркетолог', 'manager' => 'Менеджер', 'cashier' => 'Кассир',
-		'dist' => 'Раздача', 'chef' => 'Шеф-повар', 'cook' => 'Повар', 'tech' => 'Тех персонал', 'courier' => 'Курьер', 'supplier' => 'Поставщик'];
+		'dist' => 'Раздача', 'chef' => 'Шеф-повар', 'sushi' => 'Суши повар', 'pizza' => 'Пицца повар', 'prep' => 'Заготовка', 'cook' => 'Повар', 'tech' => 'Тех персонал', 'courier' => 'Курьер', 'supplier' => 'Поставщик'];
 
 	// жүйедегі рөлдер (құрушы шықпайды), рет шкала бойынша
 	$db_kz = [2 => 'Директор', 3 => 'Басқарушы', 7 => 'Маркетолог', 4 => 'Менеджер', 5 => 'Кассир', 8 => 'Раздача', 9 => 'Аспазшы', 6 => 'Курьер', 10 => 'Поставщик'];

@@ -398,7 +398,7 @@
 			<label class="zp_shlen" title="Бір смена неше сағат (ставка осыған)">Смена<input type="text" inputmode="decimal" class="zp_shlen_i" value="<?=$sh_len_t?>" data-v="<?=$sh_len_t?>"<?=($boss ? '' : ' disabled')?>>сағ</label>
 		</div>
 		<div class="zp_shg">
-			<? foreach (zpay::shift_groups() as $gk => $gv): $slist = $shift[$gk] ?? []; $n_on = 0; foreach ($slist as $x) if ($x['on']) $n_on++; ?>
+			<? foreach (zpay::shift_groups() as $gk => $gv): $slist = $shift[$gk] ?? []; if (!empty($gv[3]) && !$slist) continue; $n_on = 0; foreach ($slist as $x) if ($x['on']) $n_on++; ?>
 				<div class="zp_shc">
 					<div class="zp_shc_h"><i class="fal <?=$gv[1]?>"></i> <?=$gv[0]?><b><?=$n_on?> / <?=count($slist)?></b>
 						</div>
@@ -413,7 +413,7 @@
 						<? if ($x['on']): ?><label class="zp_shh" title="Неше сағат жұмыс істеді (бос = толық смена <?=$sh_len_t?> сағ)"><input type="text" inputmode="decimal" class="zp_shh_i" value="<?=$hv?>" placeholder="<?=$sh_len_t?>"<?=($can_p($x['p']) ? '' : ' disabled')?> data-n="<?=htmlspecialchars($x['n'])?>" data-p="<?=$x['p']?>" data-d="<?=$sd?>" data-v="<?=$hv?>"><span>сағ</span></label><? endif ?>
 						</div>
 					<? endforeach ?>
-					<? $g_ok = array_values(array_filter($gv[2], $can_p)); if ($g_ok): ?><button type="button" class="zp_shadd" data-g="<?=$gk?>" data-pos="<?=$g_ok[count($g_ok) - 1]?>"><i class="fal fa-plus"></i> Қосу</button><? endif ?>
+					<? $g_ok = empty($gv[3]) ? array_values(array_filter($gv[2], $can_p)) : []; if ($g_ok): ?><button type="button" class="zp_shadd" data-g="<?=$gk?>" data-pos="<?=$g_ok[count($g_ok) - 1]?>"><i class="fal fa-plus"></i> Қосу</button><? endif ?>
 				</div>
 			<? endforeach ?>
 		</div>
@@ -527,7 +527,7 @@
 			<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>"><input type="hidden" name="pday" value="<?=$sd ?? $today_bd?>">
 			<label><span>Аты</span><input type="text" name="name" class="cl_inp" maxlength="80" placeholder="Мысалы: Опер-3" required></label>
 			<label><span>Лауазымы</span><select name="k" class="cl_inp" id="zp_add_k">
-				<? foreach (zpay::shift_groups() as $gk => $gv): ?><optgroup label="<?=$gv[0]?>" data-g="<?=$gk?>"><? foreach ($gv[2] as $pk): if (!$can_p($pk)) continue; ?><option value="<?=$pk?>" data-pay="<?=(zpay::pos_rk($pk) !== '' ? 1 : 0)?>"><?=zpay::pos_name($pk)?></option><? endforeach ?></optgroup><? endforeach ?>
+				<? foreach (zpay::shift_groups() as $gk => $gv): if (!empty($gv[3])) continue; ?><optgroup label="<?=$gv[0]?>" data-g="<?=$gk?>"><? foreach ($gv[2] as $pk): if (!$can_p($pk)) continue; ?><option value="<?=$pk?>" data-pay="<?=(zpay::pos_rk($pk) !== '' ? 1 : 0)?>"><?=zpay::pos_name($pk)?></option><? endforeach ?></optgroup><? endforeach ?>
 			</select></label>
 			<label class="zp_add_r"><span>Күндік ставка</span><div class="lc_inp_w"><input type="number" name="amount" class="cl_inp" min="0" step="1" placeholder="13000"><span>₸</span></div></label>
 			<label class="zp_tplchk"><input type="checkbox" name="on" value="1" checked> <?=$dview($sd ?? $today_bd)?> сменасында болды</label>
