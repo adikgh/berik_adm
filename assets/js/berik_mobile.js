@@ -133,10 +133,10 @@ $(function () {
 		});
 		$('.acc_menu .acc_hd').after(cbox);
 	}
-	// компания жоқ: «Тағы» ішінде «+ Қосу» (block/comp_add.php поп-апын ашады)
-	else if ($('.head_add').length) {
-		var abox = $('<div class="bm_comp"><div class="bm_comp_h"><i class="fal fa-building"></i> ' + w('Company', 'Компания') + '</div><div class="bm_comp_c"></div></div>');
-		abox.find('.bm_comp_c').append($('<div class="bm_comp_i bm_comp_act cadd_open"></div>').html('<i class="far fa-plus"></i> ').append(document.createTextNode(w('Add', 'Қосу'))));
+	// «+ Қосу» тізімі (block/menu.php): «Тағы» ішінде сол үш батырма
+	else if ($('.head_qa').length) {
+		var abox = $('<div class="bm_comp"><div class="bm_comp_h"><i class="far fa-plus"></i> ' + w('Add', 'Қосу') + '</div><div class="bm_comp_c"></div></div>');
+		$('.head_qa .qa_i').each(function () { abox.find('.bm_comp_c').append($('<a class="bm_comp_i"></a>').attr('href', this.getAttribute('href')).text($(this).text().trim())); });
 		$('.acc_menu .acc_hd').after(abox);
 	}
 

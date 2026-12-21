@@ -717,6 +717,8 @@
 		$(document).on('input', '.zp_td_i', tdSum)
 		$(document).on('click', '.zp_td_0', function (e) { e.preventDefault(); var i = $(this).siblings('.zp_td_i')[0]; i.value = i.value.trim() === '0' ? (i.getAttribute('data-r') > 0 ? i.getAttribute('data-r') : '') : '0'; tdSum() })
 		$(document).on('click', '.zp_md_open[data-md="zp_md_today"]', function () { tdSum(); setTimeout(function () { $('.zp_td_i').first().focus().select() }, 0) })
+		// шапкадағы «+ Қосу» ▸ Зарплата: ?add=1 — «Бүгінді жазу» терезесі бірден ашылады
+		if (/[?&]add=1\b/.test(location.search)) { if (history.replaceState) history.replaceState(null, '', location.pathname + location.search.replace(/([?&])add=1&?/, '$1').replace(/[?&]$/, '')); setTimeout(function () { $('.zp_md_open[data-md="zp_md_today"]').first().trigger('click') }, 0) }
 		$(document).on('keydown', '.zp_td_i', function (e) { if (e.key != 'Enter') return; e.preventDefault(); var $n = $(this).closest('.zp_td_r').next().find('.zp_td_i'); if ($n.length) $n.focus().select(); else $(this.form).find('[name=today]').click() })
 		$(document).on('change', '.zp_pk', function () { $(this).toggleClass('zp_pk_no', !this.value) })
 	})()
