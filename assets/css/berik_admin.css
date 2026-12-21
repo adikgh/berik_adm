@@ -476,10 +476,14 @@ body .mp_topc .mp_dd_i_act i{ color: var(--bp-green); }
 @media (min-width: 769px) and (max-width: 959px){
 	body .mp_topc .mp_topi > i:first-child, body .mp_topc .mp_dd_t > i:first-child{ display: none; }
 }
-/* Футердегі #gprog попапы оң жақтан шығып, бетті көлденең жылжытпасын */
-.gprog_ab{ left: auto; right: 0; -webkit-transform: none; transform: none; }
-.gprog_bl:hover .gprog_ab{ -webkit-transform: translateY(-2vh); transform: translateY(-2vh); }
-.gprog_ab:before{ left: auto; right: 60px; }
+/* Футердегі #gprog попапы белгінің дәл ортасында, тілі жүрекке қарайды (user 2026-12-21: қисық тұрды).
+   Бетті көлденең жылжытпасын: футер тек көлденеңінен кеседі (clip), жоғары шығуы ашық */
+.footer{ overflow-x: clip; }
+.gprog_ab{ left: 50%; right: auto; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
+.gprog_bl:hover .gprog_ab{ -webkit-transform: translateX(-50%) translateY(-2vh); transform: translateX(-50%) translateY(-2vh); }
+.gprog_ab:before{ left: 0; right: 0; margin: auto; }
+.footer .gprog_heart{ color: #e5484d; }
+@media (min-width: 769px){ .footer_br .gprog_bl{ margin-right: 48px; } } /* ортадағы карточка оң жақтан кесілмесін */
 
 /* Хабарлама мобильде: жоғарғы ортадан түседі, × дөңгелек батырма астыңғы шеттің ортасында (2026-12-05) */
 @media (max-width: 768px){
