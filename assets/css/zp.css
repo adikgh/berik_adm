@@ -372,3 +372,30 @@
 .zp_pm_v{display:flex;flex-direction:column;gap:1px;margin-top:3px;font-size:11px;font-weight:600}
 .zp_pm_v em{font-style:normal}.zp_pm_b{color:#0b6b43}.zp_pm_f{color:#d14343}
 @media (max-width:900px){.zp_g.zp_g2 .zp_s1, .zp_g.zp_g2 .zp_sx{position:static;box-shadow:none}.zp_g.zp_g2 .zp_s2{position:static}.zp_g.zp_g2 .zp_r1{right:0}}
+
+/* 2026-12-21: Стандарт пен Жалпы бөлек ұяшық; Берілді/Қалдық — бүгінгі (соңғы) күннің бөлігі */
+.zp_g.zp_g2 .zp_s0{left:170px;width:92px;min-width:92px;max-width:92px}
+.zp_g.zp_g2 .zp_s1{left:262px}
+.zp_g.zp_g2 .zp_sx{left:366px}
+.zp_g.zp_g2 .zp_lday{background:#eaf7f0}
+.zp_g.zp_g2 thead th.zp_lday{background:#dff3e8;color:#0b6b43}
+.zp_g.zp_g2 thead th.zp_lday span{color:#0b6b43;opacity:.8}
+.zp_g.zp_g2 .zp_r2{box-shadow:none}
+@media (max-width:900px){.zp_g.zp_g2 .zp_s0{position:static}}
+
+/* бонус/штраф та бүгінгі күннің бөлігі */
+.zp_g.zp_g2 .zp_sx{left:auto;right:192px;box-shadow:none;width:96px;min-width:96px;max-width:96px}
+.zp_g.zp_g2 .zp_s1{box-shadow:2px 0 0 #e6e8e4}
+.zp_g.zp_g2 .zp_r3 + td, .zp_g.zp_g2 .zp_r3 + th{border-left:0 !important}
+.zp_g.zp_g2 tbody td.zp_sx.zp_lday, .zp_g.zp_g2 tfoot td.zp_sx.zp_lday{background:#eaf7f0}
+@media (max-width:900px){.zp_g.zp_g2 .zp_sx{position:static}}
+
+/* бүгінгі күн тобы: күн | Бонус | Штраф | Берілді | Қалдық — қатар, бекітусіз */
+.zp_g.zp_g2 .zp_sx, .zp_g.zp_g2 .zp_s2, .zp_g.zp_g2 .zp_s3{position:static;right:auto;left:auto;box-shadow:none;width:92px;min-width:92px;max-width:92px;border-left:0 !important}
+.zp_g.zp_g2 .zp_s3{box-shadow:none}
+.zp_g.zp_g2 td.zp_lday, .zp_g.zp_g2 th.zp_lday{border-left:1px solid #d5ecdf !important}
+.zp_pmi{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;border:1px solid;font-size:15px;font-weight:700;line-height:1}
+.zp_bonb{color:#0b6b43}.zp_bonb .zp_pmi{color:#0EA768;border-color:#bfe6d3}.zp_bonb:hover .zp_pmi{background:#0EA768;color:#fff}
+.zp_fineb{color:#d14343}.zp_fineb .zp_pmi{color:#d14343;border-color:#f1c9c9}.zp_fineb:hover .zp_pmi{background:#d14343;color:#fff}
+.zp_g td.zp_pm_b{color:#0b6b43}.zp_g td.zp_pm_f{color:#d14343}
+.zp_g.zp_g2 .zp_s1{box-shadow:2px 0 0 #e6e8e4}

@@ -307,9 +307,11 @@
 	$payouts = [];
 	$q = $cmp ? db::query("select * from company_staff_payout where company_id = '$cmp' and day >= '$m_start' and day < '$m_end' order by day desc, id desc") : false;
 	while ($q && $r = mysqli_fetch_assoc($q)) $payouts[] = $r;
+	$paid_l = []; foreach ($payouts as $r) if ($r['day'] == $m_last) { $pk = mb_strtolower($r['name']); $paid_l[$pk] = ($paid_l[$pk] ?? 0) + (int)$r['amount']; } // соңғы (бүгінгі) күні берілгені
 	$adjs = [];
 	$q = $cmp ? db::query("select * from company_staff_adj where company_id = '$cmp' and day >= '$m_start' and day < '$m_end' order by day desc, id desc") : false;
 	while ($q && $r = mysqli_fetch_assoc($q)) $adjs[] = $r;
+	$adj_l = []; foreach ($adjs as $r) if ($r['day'] == $m_last) { $pk = mb_strtolower($r['name']); $adj_l[$pk]['b'] = ($adj_l[$pk]['b'] ?? 0) + ($r['kind'] == 'b' ? (int)$r['amount'] : 0); $adj_l[$pk]['f'] = ($adj_l[$pk]['f'] ?? 0) + ($r['kind'] == 'f' ? (int)$r['amount'] : 0); } // соңғы күнгі бонус/штраф
 
 	$dview = function ($d) { return date('d.m', strtotime($d)); };
 	$zp_cnt = $cmp ? zpay::team_cnt($cmp) : 0;
@@ -445,37 +447,39 @@
 				<table class="zp_g zp_g2">
 					<thead><tr>
 						<th class="zp_gn">Жұмысшы</th>
-						<th class="zp_gt zp_s1" title="<?=$acc_lbl?> есептелгені / күндік стандарт">Жалпы<span>стандарт</span></th><th class="zp_gt zp_sx" title="Бонус (+) не штраф (−) жазу">Бонус<span>штраф</span></th>
+						<th class="zp_gt zp_s0">Стандарт</th><th class="zp_gt zp_s1" title="<?=$acc_lbl?> есептелгені">Жалпы</th>
 						<? if ($gm == 'y'): foreach ($ycols as $ym => $yn): ?><th class="zp_gd<?=($ym == substr($today_bd, 0, 7) ? ' zp_today' : '')?>"><b><?=$yn?></b><span><?=substr($ym, 0, 4)?></span></th><? endforeach; else: ?>
 						<? foreach ($days as $d): $dn = (int)date('j', strtotime($d)); ?>
 							<th class="zp_gd<?=($d == $today_bd ? ' zp_today' : '').(date('N', strtotime($d)) >= 6 ? ' zp_we' : '')?>"><b><?=$dn?></b><span><?=$wd[date('N', strtotime($d))]?></span>
 								<? if ($sug_n[$d]): ?><button type="submit" name="fill" value="<?=$d?>" class="zp_gfill" title="<?=$dn?>-күнді ставкамен толтыру: <?=$sug_n[$d]?> адам"><i class="fal fa-check"></i></button><? endif ?></th>
 						<? endforeach; endif ?>
-						<th class="zp_gt zp_s2 zp_r2">Берілді</th><th class="zp_gt zp_s3 zp_r1" title="Бүгінге дейінгі барлық есептелгені + бонус − штраф − берілгені">Қалдық</th>
+						<th class="zp_gt zp_sx zp_lday">Бонус<span><?=$dview($m_last)?></span></th><th class="zp_gt zp_sx zp_lday">Штраф<span><?=$dview($m_last)?></span></th><th class="zp_gt zp_s2 zp_lday">Берілді<span><?=$dview($m_last)?></span></th><th class="zp_gt zp_s3 zp_lday" title="<?=$dview($m_last)?> күнгі қалдық: барлық есептелгені + бонус − штраф − берілгені">Қалдық<span><?=$dview($m_last)?></span></th>
 					</tr></thead>
 					<tbody>
 					<? foreach ($grid as $k => $g): $ed = $g['fmt'] == 'd' && $g['p'] !== ''; ?>
 						<tr data-n="<?=htmlspecialchars($g['n'])?>" data-p="<?=$g['p']?>"<?=(!empty($g['old']) ? ' class="zp_gold"' : '')?>>
 							<td class="zp_gn"><? if (isset($ids[$k])): ?><a href="/team/?w=<?=$ids[$k]?>"><?=htmlspecialchars($g['n'])?></a><? else: ?><b><?=htmlspecialchars($g['n'])?></b><? endif ?>
 								<span><?=($g['p'] ? zpay::pos_name($g['p']) : 'тізімде жоқ')?><?=($g['fmt'] != 'd' && $g['fmt'] != 'x' ? ' · '.mb_strtolower(zpay::$fmts[$g['fmt']]) : '')?></span></td>
-							<td class="zp_gt zp_s1"><b class="zp_acc" data-x="<?=$g['acc']?>"><?=$sp($g['acc'])?></b><span class="zp_sub"><?=($g['rate'] ? $sp($g['rate']).($g['fmt'] == 'w' ? ' / апта' : ($g['fmt'] == 'm' ? ' / ай' : '')) : '—')?></span></td>
-							<td class="zp_gt zp_sx"><div class="zp_pm"><button type="button" class="zp_adjb zp_bonb" data-k="b" title="Бонус жазу">+</button><button type="button" class="zp_adjb zp_fineb" data-k="f" title="Штраф жазу">−</button></div>
-								<? if ($g['bonus'] || $g['fine']): ?><div class="zp_pm_v"><?=($g['bonus'] ? '<em class="zp_pm_b">+'.$sp($g['bonus']).'</em>' : '')?><?=($g['fine'] ? '<em class="zp_pm_f">−'.$sp($g['fine']).'</em>' : '')?></div><? endif ?></td>
+							<td class="zp_gt zp_s0 zp_mut"><?=($g['rate'] ? $sp($g['rate']).($g['fmt'] == 'w' ? '<span class="zp_sub">аптасына</span>' : ($g['fmt'] == 'm' ? '<span class="zp_sub">айына</span>' : '')) : '—')?></td>
+							<td class="zp_gt zp_s1"><b class="zp_acc" data-x="<?=$g['acc']?>"><?=$sp($g['acc'])?></b></td>
 							<? if ($gm == 'y'): foreach ($ycols as $ym => $yn): ?><td class="zp_gc zp_gy<?=($ym == substr($today_bd, 0, 7) ? ' zp_today' : '')?>"><?=(!empty($g['ym'][$ym]) ? $sp($g['ym'][$ym]) : '')?></td><? endforeach; else: ?>
 							<? foreach ($days as $d): ?>
 								<td class="zp_gc<?=($d == $today_bd ? ' zp_today' : '')?>"><? if ($ed): $v = $g['c'][$d] ?? null; ?><input class="zp_c<?=($v === 0 ? ' zp_c0' : '')?>" inputmode="numeric" data-d="<?=$d?>" data-v="<?=($v === null ? '' : $v)?>" value="<?=($v === null ? '' : $sp($v))?>"<?=(isset($g['s'][$d]) ? ' placeholder="'.$sp($g['s'][$d]).'"' : '')?> aria-label="<?=htmlspecialchars($g['n'])?>, <?=$dview($d)?>"><? elseif (!empty($g['part'][$d])): ?><span class="zp_cp"><?=$sp($g['part'][$d])?></span><? endif ?></td>
 							<? endforeach; endif ?>
-							<td class="zp_gt zp_s2 zp_r2"><button type="button" class="zp_payb" data-bal="<?=max(0, (int)$g['bal'])?>" title="Жалақы берілді деп жазу"><?=$sp($g['paid'])?><i class="fal fa-plus-circle"></i></button></td>
-							<td class="zp_gt zp_s3 zp_r1 zp_bal<?=($g['bal'] > 0 ? ' zp_owe' : ($g['bal'] < 0 ? ' zp_over' : ''))?>" data-x="<?=$g['bal']?>"><?=$sp($g['bal'])?></td>
+							<? $ab = $adj_l[$k]['b'] ?? 0; $af = $adj_l[$k]['f'] ?? 0; ?>
+							<td class="zp_gt zp_sx zp_lday"><button type="button" class="zp_payb zp_adjb zp_bonb" data-k="b" title="Бонус жазу"><?=($ab ? '+'.$sp($ab) : '')?><i class="zp_pmi">+</i></button></td>
+							<td class="zp_gt zp_sx zp_lday"><button type="button" class="zp_payb zp_adjb zp_fineb" data-k="f" title="Штраф жазу"><?=($af ? '−'.$sp($af) : '')?><i class="zp_pmi">−</i></button></td>
+							<td class="zp_gt zp_s2 zp_lday"><button type="button" class="zp_payb" data-bal="<?=max(0, (int)$g['bal'])?>" title="Жалақы берілді деп жазу"><?=(!empty($paid_l[$k]) ? $sp($paid_l[$k]) : '')?><i class="fal fa-plus-circle"></i></button></td>
+							<td class="zp_gt zp_s3 zp_lday zp_bal<?=($g['bal'] > 0 ? ' zp_owe' : ($g['bal'] < 0 ? ' zp_over' : ''))?>" data-x="<?=$g['bal']?>"><?=$sp($g['bal'])?></td>
 						</tr>
 					<? endforeach ?>
 					</tbody>
 					<tfoot><tr>
 						<td class="zp_gn">Барлығы</td>
-						<td class="zp_gt zp_s1"><b class="zp_tacc" data-x="<?=$tot['acc']?>"><?=$sp($tot['acc'])?></b></td><td class="zp_gt zp_sx"><? if ($tot['bonus'] || $tot['fine']): ?><div class="zp_pm_v"><?=($tot['bonus'] ? '<em class="zp_pm_b">+'.$sp($tot['bonus']).'</em>' : '')?><?=($tot['fine'] ? '<em class="zp_pm_f">−'.$sp($tot['fine']).'</em>' : '')?></div><? endif ?></td>
+						<td class="zp_gt zp_s0"></td><td class="zp_gt zp_s1"><b class="zp_tacc" data-x="<?=$tot['acc']?>"><?=$sp($tot['acc'])?></b></td>
 						<? if ($gm == 'y'): foreach ($ycols as $ym => $yn): ?><td class="zp_gc zp_gy"><?=(!empty($ytot[$ym]) ? $sp($ytot[$ym]) : '')?></td><? endforeach; else: ?>
 						<? foreach ($days as $d): ?><td class="zp_gc zp_dt<?=($d == $today_bd ? ' zp_today' : '')?>" data-d="<?=$d?>" data-x="<?=$day_tot[$d]?>"><?=($day_tot[$d] ? $sp($day_tot[$d]) : '')?></td><? endforeach; endif ?>
-						<td class="zp_gt zp_s2 zp_r2"><?=$sp($tot['paid'])?></td><td class="zp_gt zp_s3 zp_r1 zp_tbal" data-x="<?=$tot['bal']?>"><?=$sp($tot['bal'])?></td>
+						<? $tb = array_sum(array_column($adj_l, 'b')); $tf = array_sum(array_column($adj_l, 'f')); ?><td class="zp_gt zp_sx zp_lday zp_pm_b"><?=($tb ? '+'.$sp($tb) : '')?></td><td class="zp_gt zp_sx zp_lday zp_pm_f"><?=($tf ? '−'.$sp($tf) : '')?></td><td class="zp_gt zp_s2 zp_lday"><?=(array_sum($paid_l) ? $sp(array_sum($paid_l)) : '')?></td><td class="zp_gt zp_s3 zp_lday zp_tbal" data-x="<?=$tot['bal']?>"><?=$sp($tot['bal'])?></td>
 					</tr></tfoot>
 				</table>
 			</div>
