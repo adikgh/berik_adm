@@ -1,0 +1,218 @@
+// Шапкадағы «+ Қосу» поп-аптары (block/qa_pop.php), user 2026-12-21: бет ауыспайды, бәрі осы терезеде.
+// Расход → opiu/exp.php, Зарплата → team/zp_quick.php, Накладной → waybill/quick.php + waybill/get.php?save
+(function () {
+	if (window.qapReady) return; window.qapReady = 1;
+	var $p, CSRF = '';
+	function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+	function money(v) { return String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₸'; }
+	function num(v) { var n = parseFloat(String(v || '').replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; }
+	function ymd(t) { var z = function (n) { return (n < 10 ? '0' : '') + n; }; return t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()); }
+	function addDays(d, n) { var t = new Date(d + 'T00:00:00'); t.setDate(t.getDate() + n); return ymd(t); }
+	function toast(m, ok) { if (typeof mess === 'function') mess(m, ok ? 'ok' : 'err'); }
+	function post(url, data) {
+		var fd = new FormData(); Object.keys(data || {}).forEach(function (k) { fd.append(k, data[k]); });
+		return fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.text(); })
+			.then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, err: 'Сервер қатесі' }; } })
+			.catch(function () { return { ok: false, err: 'Байланыс қатесі, қайта көріңіз' }; });
+	}
+	function get(url) { return post(url, {}); }
+
+	function shell(icon, title, wide) {
+		$('.qap').remove();
+		$p = $('<div class="qap"><div class="qap_bg"></div><div class="qap_c' + (wide ? ' qap_wide' : '') + '" role="dialog" aria-modal="true"><div class="qap_hd"><div class="qap_ic"><i class="fal ' + icon + '"></i></div><div class="qap_t">' + esc(title) + '</div><div class="qap_x"><i class="fal fa-times"></i></div></div><div class="qap_b"><div class="qap_empty">Жүктелуде...</div></div></div></div>');
+		$('body').append($p); $('#html').addClass('ovr_h');
+		requestAnimationFrame(function () { $p.addClass('qap_on'); });
+		$p.on('click', '.qap_bg, .qap_x', close);
+		return $p.find('.qap_b');
+	}
+	function close() { if (!$p) return; $p.remove(); $p = null; $('#html').removeClass('ovr_h'); }
+	$(document).on('keydown', function (e) { if (e.key === 'Escape' && $p) close(); });
+	// чиптер: бір таңдау
+	$(document).on('click', '.qap .qap_chips .qap_chip, .qap .qap_seg .qap_chip', function () { $(this).addClass('qap_on').siblings().removeClass('qap_on'); });
+	function chipVal(sel) { return $p.find(sel + ' .qap_on').attr('data-v') || ''; }
+	// күн: Бүгін / Кеше / Алдыңғы күн / дата
+	function dayField(today) {
+		var h = '<div class="qap_f"><div class="qap_l">Күн</div><div class="qap_chips qap_day">';
+		[['Бүгін', 0], ['Кеше', -1], ['Алдыңғы күн', -2]].forEach(function (q, i) { h += '<div class="qap_chip' + (i ? '' : ' qap_on') + '" data-v="' + addDays(today, q[1]) + '">' + q[0] + '</div>'; });
+		return h + '<input type="date" class="qap_in qap_dayin" style="width:auto;height:38px" max="' + today + '"></div></div>';
+	}
+	function dayVal() { var c = $p.find('.qap_day .qap_on'); return c.length ? c.attr('data-v') : $p.find('.qap_dayin').val(); }
+	$(document).on('change', '.qap_dayin', function () { if (this.value) $(this).siblings().removeClass('qap_on'); $(this).trigger('qap_day'); });
+	$(document).on('click', '.qap_day .qap_chip', function () { $(this).siblings('.qap_dayin').val(''); $(this).trigger('qap_day'); });
+
+	// ---------- Расход ----------
+	function openExp() {
+		var b = shell('fa-receipt', 'Расход қосу');
+		get('/opiu/exp.php').then(function (r) {
+			if (!r.ok) { b.html('<div class="qap_empty">' + esc(r.err || 'Қате') + '</div>'); return; }
+			var h = '<div class="qap_f"><div class="qap_l">Санат</div>', g = null;
+			r.cats.forEach(function (c) {
+				if (c.g !== g) { h += (g === null ? '' : '</div>') + '<div class="qap_g">' + esc(c.g) + '</div><div class="qap_chips qap_cat">'; g = c.g; }
+				h += '<div class="qap_chip" data-v="' + c.k + '">' + esc(c.n) + '</div>';
+			});
+			h += '</div></div>'
+				+ '<div class="qap_f"><div class="qap_l">Сома</div><input class="qap_in qap_big qap_sum" inputmode="numeric" placeholder="0"></div>'
+				+ '<div class="qap_f"><div class="qap_l">Не үшін</div><input class="qap_in qap_note" maxlength="255" placeholder="Мысалы: газ баллон, пакет, такси"></div>'
+				+ '<div class="qap_f"><div class="qap_l">Төлем</div><div class="qap_chips qap_pay"><div class="qap_chip qap_on" data-v="cash">Қолма-қол</div><div class="qap_chip" data-v="kaspi">Kaspi</div><div class="qap_chip" data-v="card">Карта</div><div class="qap_chip" data-v="other">Басқа</div></div></div>'
+				+ dayField(r.today)
+				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_go"><i class="far fa-plus"></i> Қосу</button></div>'
+				+ '<div class="qap_list"></div>';
+			b.html(h);
+			// бір топта бірнеше chips блогы: таңдау барлық санатта біреу
+			b.on('click', '.qap_cat .qap_chip', function () { b.find('.qap_cat .qap_chip').not(this).removeClass('qap_on'); });
+			var list = function (x) {
+				var s = '<div class="qap_lh"><span>Осы күнгі расходтар</span><span>' + money(x.sum) + '</span></div>';
+				if (!x.items.length) s += '<div class="qap_empty">Әзірге жоқ</div>';
+				x.items.forEach(function (i) { s += '<div class="qap_li"><div class="qap_li_m"><b>' + esc(i.cat) + '</b><span>' + esc([i.note, i.pay, i.time, i.who].filter(Boolean).join(' · ')) + '</span></div><div class="qap_li_s">' + money(i.amount) + '</div><div class="qap_li_d" data-id="' + i.id + '" title="Өшіру"><i class="fal fa-trash-alt"></i></div></div>'; });
+				b.find('.qap_list').html(s);
+			};
+			list(r);
+			b.on('qap_day', function () { get('/opiu/exp.php?d=' + dayVal()).then(function (x) { if (x.ok) list(x); }); });
+			b.on('click', '.qap_go', function () {
+				var btn = this, d = { k: b.find('.qap_cat .qap_on').attr('data-v') || '', v: num(b.find('.qap_sum').val()), note: b.find('.qap_note').val(), pay: chipVal('.qap_pay'), d: dayVal() };
+				if (!d.k) return toast('Санатты таңдаңыз');
+				if (d.v <= 0) { b.find('.qap_sum').focus(); return toast('Соманы жазыңыз'); }
+				btn.classList.add('qap_wait');
+				post('/opiu/exp.php?add', d).then(function (x) {
+					btn.classList.remove('qap_wait');
+					if (!x.ok) return toast(x.err || 'Қате');
+					toast('Расход қосылды, ОПиУ-ға түсті', 1); list(x);
+					b.find('.qap_sum, .qap_note').val(''); b.find('.qap_sum').focus();
+				});
+			});
+			b.on('click', '.qap_li_d', function () {
+				var id = this.getAttribute('data-id');
+				if (!confirm('Расходты өшіресіз бе?')) return;
+				post('/opiu/exp.php?del', { id: id }).then(function (x) { if (!x.ok) return toast(x.err || 'Қате'); toast('Өшірілді', 1); list(x); });
+			});
+		});
+	}
+
+	// ---------- Зарплата ----------
+	function openZp() {
+		var b = shell('fa-wallet', 'Зарплата');
+		get('/team/zp_quick.php').then(function (r) {
+			if (!r.ok) { b.html('<div class="qap_empty">' + esc(r.err || 'Қате') + '</div>'); return; }
+			var people = r.people;
+			var h = '<div class="qap_seg qap_kind"><div class="qap_chip qap_on" data-v="p">Берілді</div><div class="qap_chip" data-v="b">Бонус</div><div class="qap_chip" data-v="f">Штраф</div></div>'
+				+ '<div class="qap_f"><div class="qap_l">Жұмысшы</div><div class="qap_chips qap_who"></div></div>'
+				+ '<div class="qap_f"><div class="qap_l">Сома</div><input class="qap_in qap_big qap_sum" inputmode="numeric" placeholder="0"></div>'
+				+ '<div class="qap_f qap_why" hidden><div class="qap_l">Себебі</div><input class="qap_in qap_note" maxlength="200" placeholder="Мысалы: кешікті, жақсы жұмыс"></div>'
+				+ dayField(r.today)
+				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_go"><i class="far fa-check"></i> Сақтау</button></div>'
+				+ '<div class="qap_list"></div>';
+			b.html(h);
+			var who = function () {
+				var cur = chipVal('.qap_who'), s = '';
+				if (!people.length) s = '<div class="qap_empty">Жұмысшылар тізімі бос. Алдымен «Жұмысшылар» бетінде қосыңыз.</div>';
+				people.forEach(function (w) { s += '<div class="qap_chip' + (w.n === cur ? ' qap_on' : '') + '" data-v="' + esc(w.n) + '" data-bal="' + w.bal + '">' + esc(w.n) + '<em>' + esc(w.pos) + (w.bal ? ' · қалдық ' + money(w.bal) : '') + '</em></div>'; });
+				b.find('.qap_who').html(s);
+			};
+			var list = function (items) {
+				var s = '<div class="qap_lh"><span>Осы күнгі жазбалар</span></div>';
+				if (!items.length) s += '<div class="qap_empty">Әзірге жоқ</div>';
+				items.forEach(function (i) { s += '<div class="qap_li"><div class="qap_li_m"><b>' + esc(i.n) + '</b><span>' + esc([i.kind, i.note, i.time].filter(Boolean).join(' · ')) + '</span></div><div class="qap_li_s">' + (i.kind === 'Штраф' ? '−' : '') + money(i.amount) + '</div><div class="qap_li_d" data-id="' + i.id + '" title="Өшіру"><i class="fal fa-trash-alt"></i></div></div>'; });
+				b.find('.qap_list').html(s);
+			};
+			who(); list(r.items);
+			b.on('click', '.qap_kind .qap_chip', function () { b.find('.qap_why').prop('hidden', this.getAttribute('data-v') === 'p'); });
+			// Берілді: жұмысшыны таңдаса, қалдығы сома болып қойылады
+			b.on('click', '.qap_who .qap_chip', function () { var bal = +this.getAttribute('data-bal'); if (chipVal('.qap_kind') === 'p' && bal > 0 && !num(b.find('.qap_sum').val())) b.find('.qap_sum').val(bal); });
+			b.on('qap_day', function () { get('/team/zp_quick.php?d=' + dayVal()).then(function (x) { if (x.ok) list(x.items); }); });
+			b.on('click', '.qap_go', function () {
+				var btn = this, d = { kind: chipVal('.qap_kind'), name: chipVal('.qap_who'), amount: num(b.find('.qap_sum').val()), note: b.find('.qap_note').val(), d: dayVal() };
+				if (!d.name) return toast('Жұмысшыны таңдаңыз');
+				if (d.amount <= 0) { b.find('.qap_sum').focus(); return toast('Соманы жазыңыз'); }
+				btn.classList.add('qap_wait');
+				post('/team/zp_quick.php?add&d=' + d.d, d).then(function (x) {
+					btn.classList.remove('qap_wait');
+					if (!x.ok) return toast(x.err || 'Қате');
+					toast({ p: 'Берілді деп жазылды', b: 'Бонус жазылды', f: 'Штраф жазылды' }[d.kind], 1);
+					people = x.people; who(); list(x.items); b.find('.qap_sum, .qap_note').val('');
+				});
+			});
+			b.on('click', '.qap_li_d', function () {
+				var id = this.getAttribute('data-id');
+				if (!confirm('Жазбаны өшіресіз бе?')) return;
+				post('/team/zp_quick.php?del&d=' + dayVal(), { id: id }).then(function (x) { if (!x.ok) return toast(x.err || 'Қате'); toast('Өшірілді', 1); people = x.people; who(); list(x.items); });
+			});
+		});
+	}
+
+	// ---------- Накладной ----------
+	function openWb() {
+		var b = shell('fa-file-invoice', 'Жаңа накладной', true);
+		get('/waybill/quick.php').then(function (r) {
+			if (!r.ok) { b.html('<div class="qap_empty">' + esc(r.msg || 'Қате') + '</div>'); return; }
+			var raw = r.raw, byName = {};
+			raw.forEach(function (x) { byName[x.n.toLowerCase()] = x; });
+			var dl = '<datalist id="qap_raw">' + raw.map(function (x) { return '<option value="' + esc(x.n) + '">'; }).join('') + '</datalist>';
+			var units = ['кг', 'г', 'л', 'мл', 'шт', 'уп'];
+			var h = '<div class="qap_f"><div class="qap_l">Жеткізуші</div><div class="qap_chips qap_sup">'
+				+ r.sup.map(function (s) { return '<div class="qap_chip" data-v="' + s.id + '">' + esc(s.n) + '</div>'; }).join('')
+				+ '<div class="qap_chip" data-v="new"><span><i class="far fa-plus"></i> Жаңа</span></div></div>'
+				+ '<input class="qap_in qap_supnew" placeholder="Жаңа жеткізушінің аты" hidden></div>'
+				+ '<div class="qap_f"><div class="qap_l">Тауарлар</div><div class="qap_wb"><div class="qap_wbr qap_wbh"><span>Атауы</span><span>Саны</span><span>Өлшем</span><span>Бағасы</span><span style="text-align:right">Сома</span><span></span></div></div>'
+				+ '<button type="button" class="qap_add"><i class="far fa-plus"></i> Тауар қосу</button>' + dl + '</div>'
+				+ '<div class="qap_tot"><span>Барлығы</span><span class="qap_total">0 ₸</span></div>'
+				+ '<div class="qap_row2"><div class="qap_f"><div class="qap_l">Күні</div><input type="date" class="qap_in qap_date" value="' + r.today + '"></div>'
+				+ '<div class="qap_f"><div class="qap_l">Төленді</div><input class="qap_in qap_paid" inputmode="numeric" placeholder="0"></div></div>'
+				+ '<div class="qap_chips qap_payq"><div class="qap_chip" data-v="all">Толық төленді</div><div class="qap_chip" data-v="none">Қарызға</div></div>'
+				+ '<div class="qap_row2"><div class="qap_f"><div class="qap_l">Құжат №</div><input class="qap_in qap_docno" placeholder="міндетті емес"></div>'
+				+ '<div class="qap_f"><div class="qap_l">Түсініктеме</div><input class="qap_in qap_cmt" placeholder="міндетті емес"></div></div>'
+				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_btn2 qap_save" data-post="0">Жоба сақтау</button><button type="button" class="qap_btn qap_save" data-post="1"><i class="far fa-check"></i> Қабылдау (склад)</button></div>';
+			b.html(h);
+			function row() {
+				var u = units.map(function (x) { return '<option>' + x + '</option>'; }).join('');
+				var $r = $('<div class="qap_wbr qap_wbi"><input class="qap_in qap_wbn" list="qap_raw" placeholder="Тауар атауы"><input class="qap_in qap_wbq" inputmode="decimal" placeholder="0"><select class="qap_in qap_wbu">' + u + '</select><input class="qap_in qap_wbp" inputmode="decimal" placeholder="0"><div class="qap_wbs">0 ₸</div><div class="qap_li_d qap_wbx" title="Жою"><i class="fal fa-times"></i></div></div>');
+				b.find('.qap_wb').append($r); return $r;
+			}
+			function total() {
+				var t = 0;
+				b.find('.qap_wbi').each(function () { var s = num($(this).find('.qap_wbq').val()) * num($(this).find('.qap_wbp').val()); t += s; $(this).find('.qap_wbs').text(money(s)); });
+				b.find('.qap_total').text(money(t)); return t;
+			}
+			row(); row(); row();
+			b.find('.qap_wbn').first().focus();
+			b.on('click', '.qap_add', function () { row().find('.qap_wbn').focus(); });
+			b.on('click', '.qap_wbx', function () { $(this).closest('.qap_wbi').remove(); if (!b.find('.qap_wbi').length) row(); total(); });
+			// шикізатты тізімнен таңдаса: өлшемі мен соңғы бағасы өзі қойылады
+			b.on('change', '.qap_wbn', function () {
+				var x = byName[this.value.trim().toLowerCase()], $r = $(this).closest('.qap_wbi');
+				if (!x) return;
+				if (units.indexOf(x.u) < 0) $r.find('.qap_wbu').append('<option>' + esc(x.u) + '</option>');
+				$r.find('.qap_wbu').val(x.u);
+				if (!num($r.find('.qap_wbp').val()) && x.p > 0) $r.find('.qap_wbp').val(x.p);
+				$r.find('.qap_wbq').focus(); total();
+			});
+			b.on('input', '.qap_wbq, .qap_wbp', total);
+			b.on('click', '.qap_sup .qap_chip', function () { var n = this.getAttribute('data-v') === 'new'; b.find('.qap_supnew').prop('hidden', !n); if (n) b.find('.qap_supnew').focus(); });
+			b.on('click', '.qap_payq .qap_chip', function () { b.find('.qap_paid').val(this.getAttribute('data-v') === 'all' ? Math.round(total() * 100) / 100 : ''); });
+			b.on('input', '.qap_paid', function () { b.find('.qap_payq .qap_chip').removeClass('qap_on'); });
+			b.on('click', '.qap_save', function () {
+				var btn = this, items = [];
+				b.find('.qap_wbi').each(function () {
+					var n = $(this).find('.qap_wbn').val().trim(), q = num($(this).find('.qap_wbq').val()), pr = num($(this).find('.qap_wbp').val());
+					if (!n && !q && !pr) return;
+					var x = byName[n.toLowerCase()];
+					items.push({ name: n, raw_id: x ? x.id : 0, qty: q, unit: $(this).find('.qap_wbu').val(), price: pr });
+				});
+				if (!items.length) return toast('Кемінде бір тауар қосыңыз');
+				var sup = chipVal('.qap_sup');
+				if (sup === 'new' && !b.find('.qap_supnew').val().trim()) { b.find('.qap_supnew').focus(); return toast('Жаңа жеткізушінің атын жазыңыз'); }
+				btn.classList.add('qap_wait');
+				post('/waybill/get.php?save', { supplier_id: sup || 0, supplier_new: b.find('.qap_supnew').val(), doc_date: b.find('.qap_date').val(), doc_no: b.find('.qap_docno').val(),
+					comment: b.find('.qap_cmt').val(), paid: num(b.find('.qap_paid').val()), items: JSON.stringify(items), post: btn.getAttribute('data-post') }).then(function (x) {
+					btn.classList.remove('qap_wait');
+					if (!x.ok) return toast(x.msg || x.err || 'Қате');
+					toast(x.msg || 'Сақталды', 1); close();
+				});
+			});
+		});
+	}
+
+	$(document).on('click', '.qa_i[data-qa]', function (e) {
+		e.preventDefault(); $('.head_qa').removeClass('qa_on'); $('body').removeClass('bm_open'); $('.bm_pop, .acc_menu').removeClass('menu_act');
+		({ exp: openExp, zp: openZp, wb: openWb })[this.getAttribute('data-qa')]();
+	});
+})();

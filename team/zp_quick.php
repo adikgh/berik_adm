@@ -1,0 +1,73 @@
+<? include "../config/core.php";
+	include "../opiu/lib.php";
+	include_once "lib.php";
+
+	// Шапкадағы «+ Қосу» ▸ Зарплата поп-апы (block/qa_pop.php), user 2026-12-21: бет ауыспайды.
+	// Жұмысшыны таңдап: Берілді (company_staff_payout) | Бонус | Штраф (company_staff_adj + ОПиУ), /team/zp.php-дегідей.
+	header('Content-Type: application/json; charset=utf-8');
+	function zq_out($a) { echo json_encode($a, JSON_UNESCAPED_UNICODE); exit(); }
+
+	$cmp = (int)$company;
+	if (!$user_id || !$cmp) zq_out(['ok' => 0, 'err' => 'Компания таңдалмаған']);
+	if (zpay::shift_can($cmp, $user_id, @$user_right['positions_id']) !== true) zq_out(['ok' => 0, 'err' => 'Жалақыны тек басшы жазады']);
+	rnp_table(); zpay::table(); zpay::tpl_table(); zpay::payout_table(); zpay::adj_table();
+	$has_b = rnp_col_ok('company_pnl', 'branch_id');
+	$today = date('Y-m-d', time() - 6 * 3600);
+	$uid = (int)$user_id; $now = date('Y-m-d H:i:s');
+	$e = function ($v) { return mysqli_real_escape_string(db::$connect, $v); };
+	$num = function ($v) { return (int)round((float)str_replace([' ', ','], ['', '.'], (string)$v)); };
+
+	// жұмысшылар + қалдығы (барлық уақыт)
+	$people = function () use ($cmp, $today) {
+		$m0 = substr($today, 0, 7).'-01'; $m1 = date('Y-m-d', strtotime("$m0 +1 month"));
+		$bal = zpay::balances($cmp, $m0, $m1, $today); $out = [];
+		foreach (zpay::tpl_get($cmp) as $t) {
+			$b = $bal[mb_strtolower($t['name'])] ?? ['bal' => 0, 'paid' => 0];
+			$out[] = ['n' => $t['name'], 'pos' => zpay::pos_name($t['pos']), 'bal' => (int)$b['bal'], 'paid' => (int)$b['paid']];
+		}
+		return $out;
+	};
+	// сол күнгі жазбалар
+	$list = function ($d) use ($cmp) {
+		$a = [];
+		$q = db::query("select id, name, amount, ins_dt from company_staff_payout where company_id = '$cmp' and day = '$d' order by id desc");
+		while ($q && $r = mysqli_fetch_assoc($q)) $a[] = ['id' => 'p'.$r['id'], 'kind' => 'Берілді', 'n' => $r['name'], 'amount' => (int)$r['amount'], 'note' => '', 'time' => substr((string)$r['ins_dt'], 11, 5)];
+		$q = db::query("select id, kind, name, amount, reason, ins_dt from company_staff_adj where company_id = '$cmp' and day = '$d' order by id desc");
+		while ($q && $r = mysqli_fetch_assoc($q)) $a[] = ['id' => 'a'.$r['id'], 'kind' => $r['kind'] == 'b' ? 'Бонус' : 'Штраф', 'n' => $r['name'], 'amount' => (int)$r['amount'], 'note' => (string)$r['reason'], 'time' => substr((string)$r['ins_dt'], 11, 5)];
+		usort($a, function ($x, $y) { return strcmp($y['time'], $x['time']); });
+		return $a;
+	};
+	$d = (string)@$_REQUEST['d'];
+	if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d) || $d > $today) $d = $today;
+
+	if (isset($_GET['add'])) {
+		$kind = (string)@$_POST['kind']; $nm = zpay::clean_name(@$_POST['name']); $a = $num(@$_POST['amount']);
+		$why = mb_substr(trim(strip_tags((string)@$_POST['note'])), 0, 200);
+		if (!in_array($kind, ['p', 'b', 'f'], true)) zq_out(['ok' => 0, 'err' => 'Түрін таңдаңыз']);
+		if ($nm === '') zq_out(['ok' => 0, 'err' => 'Жұмысшыны таңдаңыз']);
+		if ($a <= 0) zq_out(['ok' => 0, 'err' => 'Соманы жазыңыз']);
+		$n = $e($nm);
+		if ($kind == 'p') db::query("insert into company_staff_payout (company_id, name, day, amount, upd_by, ins_dt) values ('$cmp', '$n', '$d', '$a', '$uid', '$now')");
+		else {
+			// /team/zp.php adj-тегідей: ОПиУ жолы жұмысшының лауазымынан
+			$t = mysqli_fetch_assoc(db::query("select pos from company_staff_pay_tpl where company_id = '$cmp' and name = '$n' order by arh asc, id desc limit 1"));
+			$rk = $t ? zpay::pos_rk($t['pos']) : '';
+			if ($rk === '') { $l = mysqli_fetch_assoc(db::query("select row_key from company_staff_pay where company_id = '$cmp' and name = '$n' order by d_from desc limit 1")); $rk = $l ? (string)$l['row_key'] : ''; }
+			$rk = preg_replace('/[^a-z_]/', '', $rk);
+			db::query("insert into company_staff_adj (company_id, kind, name, day, amount, reason, row_key, upd_by, ins_dt) values ('$cmp', '$kind', '$n', '$d', '$a', '".$e($why)."', '$rk', '$uid', '$now')");
+			zpay::pnl_add($cmp, $has_b, $rk, $d, $kind == 'b' ? $a : -$a, $uid);
+		}
+		zq_out(['ok' => 1, 'people' => $people(), 'items' => $list($d)]);
+	}
+
+	if (isset($_GET['del'])) {
+		$id = (string)@$_POST['id']; $i = (int)substr($id, 1);
+		if ($id[0] === 'p') db::query("delete from company_staff_payout where id = '$i' and company_id = '$cmp'");
+		elseif ($id[0] === 'a') {
+			$f = mysqli_fetch_assoc(db::query("select * from company_staff_adj where id = '$i' and company_id = '$cmp'"));
+			if ($f) { zpay::pnl_add($cmp, $has_b, $f['row_key'], $f['day'], $f['kind'] == 'b' ? -(int)$f['amount'] : (int)$f['amount'], $uid); db::query("delete from company_staff_adj where id = '$i'"); }
+		}
+		zq_out(['ok' => 1, 'people' => $people(), 'items' => $list($d)]);
+	}
+
+	zq_out(['ok' => 1, 'today' => $today, 'd' => $d, 'people' => $people(), 'items' => $list($d)]);
