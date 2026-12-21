@@ -31,6 +31,10 @@
 	<script src="/assets/js/berik_mobile.js?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/js/berik_mobile.js')?>"></script>
 	<? include __DIR__."/acc_pop.php"; // Аккаунт поп-апы ?>
 	<script>/* шапкадағы «+ Қосу» тізімі (block/menu.php) */ $(document).on('click', '.qa_tg', function (e) { e.stopPropagation(); $(this).parent().toggleClass('qa_on') }); $(document).on('click', function (e) { if (!$(e.target).closest('.head_qa').length) $('.head_qa').removeClass('qa_on') });</script>
+	<? if (!empty($qa_on)): // «+ Қосу» поп-аптары: Расход, Зарплата, Накладной ?>
+		<link rel="stylesheet" href="/assets/css/qa_pop.css?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/css/qa_pop.css')?>">
+		<script src="/assets/js/qa_pop.js?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/js/qa_pop.js')?>"></script>
+	<? endif ?>
 	<? include __DIR__."/onboard.php"; // «Жұмысты бастау» виджеті (config/onboard.php) ?>
 		
 </body>

@@ -37,13 +37,14 @@
 								<? endforeach ?>
 							</select>
 						</div>
-					<? elseif (@$user_id && in_array((int)@$user_right['positions_id'], [1, 2], true) && $company): // таңдағыш жоқта (компания 1) «+ Қосу»: тез қосу тізімі, таңдаса сол беттің поп-апы ашылады (?add=1), user 2026-12-21 ?>
+					<? elseif (@$user_id && in_array((int)@$user_right['positions_id'], [1, 2], true) && $company): // таңдағыш жоқта (компания 1) «+ Қосу»: тез қосу тізімі, таңдаса осы беттің өзінде поп-ап (block/qa_pop.php, assets/js/qa_pop.js), user 2026-12-21 ?>
+						<? $qa_on = 1; ?>
 						<div class="head_rk head_qa">
 							<button type="button" class="head_add qa_tg"><i class="far fa-plus"></i><span><?=t::w('Add', 'Қосу')?></span></button>
 							<div class="qa_dd">
-								<a class="qa_i" href="/opiu/?add=1"><i class="fal fa-receipt"></i><span><?=t::w('Expense', 'Расход')?></span></a>
-								<a class="qa_i" href="/team/zp.php?t=zp&amp;add=1"><i class="fal fa-wallet"></i><span><?=t::w('Salary', 'Зарплата')?></span></a>
-								<a class="qa_i" href="/waybill/item.php"><i class="fal fa-file-invoice"></i><span><?=t::w('Waybill', 'Накладной')?></span></a>
+								<a class="qa_i" href="#" data-qa="exp"><i class="fal fa-receipt"></i><span><?=t::w('Expense', 'Расход')?></span></a>
+								<a class="qa_i" href="#" data-qa="zp"><i class="fal fa-wallet"></i><span><?=t::w('Salary', 'Зарплата')?></span></a>
+								<a class="qa_i" href="#" data-qa="wb"><i class="fal fa-file-invoice"></i><span><?=t::w('Waybill', 'Накладной')?></span></a>
 							</div>
 						</div>
 					<? endif ?>
