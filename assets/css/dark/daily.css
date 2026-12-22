@@ -8,6 +8,14 @@ html.bp-dark .dr_res > b.dr_neg{ color: var(--bp-red, #dc2626); }
 html.bp-dark .dr_exp{ color: var(--st-muted); }
 html.bp-dark .dr_page .dr_btn{ border: 0; background: #14301f; color: var(--bp-green-ink, #3fd08f); }
 html.bp-dark .dr_page .dr_btn:hover{ background: #19402c; }
+html.bp-dark .dr_page .dr_go{ border: 0; background: var(--st-green); color: #fff; }
+html.bp-dark .dr_page .dr_go:hover{ background: #0b9159; }
+html.bp-dark .dr_hl{ background: var(--st-card); box-shadow: var(--st-shadow); }
+html.bp-dark .dr_note{ color: var(--st-muted); }
+html.bp-dark .dr_note b{ color: #e6a14c; }
+html.bp-dark .dr_hist td a{ color: var(--bp-green-ink, #3fd08f); }
+html.bp-dark .dr_page .dr_del{ border: 0; background: transparent; color: var(--st-muted); }
+html.bp-dark .dr_page .dr_del:hover{ background: #341414; color: #dc2626; }
 html.bp-dark .dr_page .dr_f .dr_inp{ border: 1px solid var(--st-line); background: #212824; color: inherit; }
 html.bp-dark .dr_page .dr_f .dr_inp:focus{ outline: 2px solid var(--st-green); }
 html.bp-dark .dr_tb th{ color: var(--st-muted); }
