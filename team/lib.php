@@ -318,6 +318,19 @@
 			return $out;
 		}
 
+		// Күннің сменасы (user 2026-12-22): [аты(кіші әріп) => [күн => [смена сомасы, беретіні]]]
+		// беретіні = сол күнгі смена + бонус − штраф − сол күні берілгені (теріс болса 0). Тек сменасы жазылған күндер.
+		public static function day_due($cmp, $from, $to) {
+			$cmp = intval($cmp); $acc = []; $dif = []; $out = [];
+			$q = db::query("select name, d_from, amount from company_staff_pay where company_id = '$cmp' and fmt = 'd' and name is not null and name != '' and d_from >= '$from' and d_from <= '$to'");
+			while ($q && $r = mysqli_fetch_assoc($q)) { $n = mb_strtolower($r['name']); $acc[$n][$r['d_from']] = ($acc[$n][$r['d_from']] ?? 0) + (int)$r['amount']; }
+			$q = db::query("select name, day, -amount as a from company_staff_payout where company_id = '$cmp' and day >= '$from' and day <= '$to'
+				union all select name, day, if(kind = 'f', -amount, amount) as a from company_staff_adj where company_id = '$cmp' and day >= '$from' and day <= '$to'");
+			while ($q && $r = mysqli_fetch_assoc($q)) { $n = mb_strtolower($r['name']); $dif[$n][$r['day']] = ($dif[$n][$r['day']] ?? 0) + (int)$r['a']; }
+			foreach ($acc as $n => $ds) foreach ($ds as $d => $v) if ($v > 0) $out[$n][$d] = [$v, max(0, $v + ($dif[$n][$d] ?? 0))];
+			return $out;
+		}
+
 		// Атты тазалау: артық бос орын, тыныс белгілері шетінен
 		public static function clean_name($n) {
 			$n = preg_replace('/^[\s*•·\-–—:;,.]+|[\s*•·\-–—:;,.]+$/u', '', preg_replace('/\s+/u', ' ', strip_tags((string)$n))); // trim() көп байтты таңбаны бұзады

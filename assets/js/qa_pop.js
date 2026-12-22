@@ -153,7 +153,7 @@
 			var who = function () {
 				var cur = chipVal('.qap_who'), s = '';
 				if (!people.length) s = '<div class="qap_empty">Жұмысшылар тізімі бос. Алдымен «Жұмысшылар» бетінде қосыңыз.</div>';
-				people.forEach(function (w) { s += '<div class="qap_chip' + (w.n === cur ? ' qap_on' : '') + '" data-v="' + esc(w.n) + '" data-bal="' + w.bal + '">' + esc(w.n) + '<em>' + esc(w.pos) + (w.bal ? ' · қалдық ' + money(w.bal) : '') + '</em></div>'; });
+				people.forEach(function (w) { s += '<div class="qap_chip' + (w.n === cur ? ' qap_on' : '') + '" data-v="' + esc(w.n) + '" data-sum="' + (w.due === null ? w.bal : w.due) + '">' + esc(w.n) + '<em>' + esc(w.pos) + (w.sh ? ' · смена ' + money(w.sh) + (w.due === 0 ? ' (берілген)' : '') : '') + (w.bal ? ' · қалдық ' + money(w.bal) : '') + '</em></div>'; });
 				b.find('.qap_who').html(s);
 			};
 			var list = function (items) {
@@ -164,8 +164,12 @@
 			};
 			who(); list(r.items);
 			b.on('click', '.qap_kind .qap_chip', function () { b.find('.qap_why').prop('hidden', this.getAttribute('data-v') === 'p'); });
-			// Берілді: жұмысшыны таңдаса, қалдығы сома болып қойылады
-			b.on('click', '.qap_who .qap_chip', function () { var bal = +this.getAttribute('data-bal'); if (chipVal('.qap_kind') === 'p' && bal > 0 && !num(b.find('.qap_sum').val())) b.find('.qap_sum').val(bal); });
+			// Берілді: жұмысшыны таңдаса, сол күнгі сменасы (сменасы жоқ болса жалпы қалдығы) сома болып қойылады; қолмен жазылғанына тимейді
+			var auto = 0;
+			b.on('click', '.qap_who .qap_chip', function () {
+				var v = Math.max(0, +this.getAttribute('data-sum')), $s = b.find('.qap_sum'), c = num($s.val());
+				if (chipVal('.qap_kind') === 'p' && (!c || c === auto)) { auto = v; $s.val(v || ''); }
+			});
 			b.on('qap_day', function () { get('/team/zp_quick.php?d=' + dayVal()).then(function (x) { if (x.ok) list(x.items); }); });
 			b.on('click', '.qap_go', function () {
 				var btn = this, d = { kind: chipVal('.qap_kind'), name: chipVal('.qap_who'), amount: num(b.find('.qap_sum').val()), note: b.find('.qap_note').val(), d: dayVal() };

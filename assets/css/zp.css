@@ -443,3 +443,11 @@
 .zp_shc_c4{--gc:#0c8599;--gb:#e6f6f8}
 .zp_shc_c5{--gc:#6b7280;--gb:#f1f2f4}
 .zp_shc_c6{--gc:#b08900;--gb:#fbf5e0}
+
+/* «Жалақы берілді»: күннің сменасы | жалпы қалдық */
+.zp_pay_q{display:flex;flex-wrap:wrap;gap:8px}
+.zp_pay_q[hidden]{display:none}
+.zp_pay_q button{flex:1 1 140px;display:flex;flex-direction:column;gap:2px;text-align:left;padding:9px 12px;border:1px solid #d5e9df;border-radius:10px;background:#f1f9f5;color:#222;font:inherit;cursor:pointer}
+.zp_pay_q button:hover{border-color:#0EA768}
+.zp_pay_q span,.zp_pay_q em{font-size:12px;font-style:normal;color:#6f7771}
+.zp_pay_q b{font-size:15px}
