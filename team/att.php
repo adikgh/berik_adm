@@ -38,8 +38,9 @@
 	// қосынды: адам бойынша
 	$sum = [];
 	foreach ($rows as $r) {
-		$u = (int)$r['user_id']; if (!isset($sum[$u])) $sum[$u] = ['name' => $r['name'], 'pos' => $r['pos'], 'days' => [], 'm' => 0, 'late_n' => 0, 'late' => 0, 'away' => 0, 'away_n' => 0, 'miss' => 0];
+		$u = (int)$r['user_id']; if (!isset($sum[$u])) $sum[$u] = ['name' => $r['name'], 'pos' => $r['pos'], 'days' => [], 'm' => 0, 'late_n' => 0, 'late' => 0, 'away' => 0, 'away_n' => 0, 'miss' => 0, 'why' => []];
 		$s = &$sum[$u]; $s['days'][$r['day']] = 1; $s['m'] += $r['m']; $s['away'] += $r['w']['min']; $s['away_n'] += $r['w']['n'];
+		foreach ($r['w']['why'] as $k => $x) { $s['why'][$k][0] = ($s['why'][$k][0] ?? 0) + $x[0]; $s['why'][$k][1] = ($s['why'][$k][1] ?? 0) + $x[1]; }
 		if ($r['late']) { $s['late_n']++; $s['late'] += $r['late']; } if ($r['miss']) $s['miss']++; unset($s);
 	}
 	uasort($sum, function ($a, $b) { return $b['m'] <=> $a['m']; });
@@ -54,7 +55,10 @@
 	while ($q && $r = mysqli_fetch_assoc($q)) { $faces[(int)$r['user_id']] = (int)$r['st']; if (!(int)$r['st'] && isset($people[(int)$r['user_id']])) $wait[] = $r; }
 	$cfg = $cmp ? mysqli_fetch_assoc(db::query("select att_shift from company_staff_cfg where company_id = '$cmp'")) : null;
 
-	$ev_n = ['in' => ['Келді', 'fa-sign-in', 'ok'], 'out' => ['Кетті', 'fa-sign-out', 'ok'], 'exit' => ['Аймақтан шықты', 'fa-walking', 'warn'], 'enter' => ['Аймаққа қайта кірді', 'fa-map-marker-check', 'ok'],
+	$h = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
+	$whys = function ($w) use ($h) { $t = att::why_txt($w); return $t === '' ? '' : '<span class="tm_sub">'.$h($t).'</span>'; };
+	$ev_n = ['brk' => ['Өзі белгілеп шықты', 'fa-walking', 'warn'], 'brk_end' => ['«Қайттым» деп белгіледі', 'fa-map-marker-check', 'ok'],
+		'in' => ['Келді', 'fa-sign-in', 'ok'], 'out' => ['Кетті', 'fa-sign-out', 'ok'], 'exit' => ['Аймақтан шықты', 'fa-walking', 'warn'], 'enter' => ['Аймаққа қайта кірді', 'fa-map-marker-check', 'ok'],
 		'geo_off' => ['Локация рұқсатын өшірді', 'fa-location-slash', 'bad'], 'geo_on' => ['Локация рұқсатын қосты', 'fa-location-arrow', 'ok'], 'fix' => ['Уақыты қолмен түзетілді', 'fa-pen', 'warn'],
 		'bad_face' => ['Беті сәйкес келмеді', 'fa-user-times', 'bad'], 'bad_place' => ['Аймақтан тыс белгілемек болды', 'fa-map-marker-times', 'bad'], 'bad_gps' => ['Жалған локация анықталды', 'fa-exclamation-triangle', 'bad']];
 	// сменаға кірмеген сәтсіз әрекеттер (күн көрінісінде)
@@ -63,7 +67,6 @@
 		$q = db::query("select * from company_staff_att_ev where company_id = '$cmp' and kind in ('bad_face', 'bad_place', 'bad_gps') and dt >= '$gd 06:00:00' and dt < '".date('Y-m-d', strtotime("$gd +1 day"))." 06:00:00' order by dt desc limit 100");
 		while ($q && $r = mysqli_fetch_assoc($q)) if (isset($people[(int)$r['user_id']]) && $see($people[(int)$r['user_id']]['pos'])) $bad[] = $r;
 	}
-	$h = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
 	$tm = function ($c, $v, $ph, $at = '') { return att::tm($c, $v, $ph, $at); };
 
 	// site setting
@@ -137,13 +140,13 @@
 					<td data-l="Келді"><b><?=$hm($r['in_dt'])?></b><?=($r['late'] ? '<span class="att_red tm_sub">'.att::dur($r['late']).' кешікті</span>' : '')?></td>
 					<td data-l="Кетті"><b><?=$hm($r['out_dt'])?></b><?=($r['out_dt'] && !$r['out_place'] && !$r['fix_by'] ? '<span class="att_red tm_sub">сыртта белгіледі</span>' : '')?></td>
 					<td class="tm_r" data-l="Жұмыс уақыты"><?=($r['miss'] ? '—' : att::dur($r['m']))?></td>
-					<td class="tm_r" data-l="Сыртта болды"><?=($w['n'] ? att::dur($w['min']).'<span class="tm_sub">'.$w['n'].' рет</span>' : '<span class="tm_mut">—</span>')?></td>
+					<td class="tm_r" data-l="Сыртта болды"><?=($w['n'] ? att::dur($w['min']).'<span class="tm_sub">'.$w['n'].' рет</span>'.$whys($w['why']) : '<span class="tm_mut">—</span>')?></td>
 					<td><? if ($r['miss']): ?><span class="att_tg att_tg_r">Кетуін белгілемеген</span><? elseif ($r['out_dt']): ?><span class="att_tg">Кетті</span><? elseif ($w['now']): ?><span class="att_tg att_tg_w">Сыртта, <?=$hm($w['left'])?>-ден</span><? else: ?><span class="att_tg att_tg_g">Жұмыста</span><? endif ?><?=($w['off'] ? ' <span class="att_tg att_tg_r">Локациясы өшік</span>' : '')?></td>
 				</tr>
 				<tr class="att_det" data-for="<?=(int)$r['id']?>"><td colspan="7">
 					<div class="att_log">
 						<? foreach ($el as $e): $n = $ev_n[$e['kind']] ?? [$e['kind'], 'fa-circle', '']; ?>
-							<div class="att_log_i att_l_<?=$n[2]?>"><span><?=$hm($e['dt'])?></span><i class="fal <?=$n[1]?>"></i><b><?=$n[0]?></b><em><?=$h($places[(int)$e['place_id']]['name'] ?? '')?><?=($e['kind'] == 'out' && !$e['place_id'] ? 'орыннан '.(int)$e['dist'].' м қашықта' : '')?></em></div>
+							<div class="att_log_i att_l_<?=$n[2]?>"><span><?=$hm($e['dt'])?></span><i class="fal <?=$n[1]?>"></i><b><?=$n[0]?><?=(isset(att::WHY[(string)@$e['why']]) ? ': '.att::WHY[$e['why']] : '')?></b><em><?=$h($places[(int)$e['place_id']]['name'] ?? '')?><?=($e['kind'] == 'out' && !$e['place_id'] ? 'орыннан '.(int)$e['dist'].' м қашықта' : '')?></em></div>
 						<? endforeach ?>
 					</div>
 					<? if ($boss): ?><div class="att_fix" data-id="<?=(int)$r['id']?>">
@@ -187,7 +190,7 @@
 					<td class="tm_r" data-l="Жұмыс уақыты"><b><?=att::dur($s['m'])?></b></td>
 					<td class="tm_r" data-l="Орташа күніне"><?=att::dur(intdiv($s['m'], max(1, $nd)))?></td>
 					<td class="tm_r" data-l="Кешікті"><?=($s['late_n'] ? '<span class="att_red">'.$s['late_n'].' рет</span><span class="tm_sub">'.att::dur($s['late']).'</span>' : '<span class="tm_mut">—</span>')?></td>
-					<td class="tm_r" data-l="Сыртта болды"><?=($s['away_n'] ? att::dur($s['away']).'<span class="tm_sub">'.$s['away_n'].' рет</span>' : '<span class="tm_mut">—</span>')?></td>
+					<td class="tm_r" data-l="Сыртта болды"><?=($s['away_n'] ? att::dur($s['away']).'<span class="tm_sub">'.$s['away_n'].' рет</span>'.$whys($s['why']) : '<span class="tm_mut">—</span>')?></td>
 					<td class="tm_r" data-l="Кетуін белгілемеген"><?=($s['miss'] ? '<span class="att_red">'.$s['miss'].' рет</span>' : '<span class="tm_mut">—</span>')?></td>
 				</tr>
 			<? endforeach ?>
@@ -195,7 +198,7 @@
 		</table>
 	</div>
 	<? endif ?>
-	<div class="tm_note">Орны тек смена ашық кезде бақыланады: «Келдім» мен «Кеттім» аралығы. Телефон аймақтан шыққанын 1–3 минутқа дейін кешігіп білуі мүмкін. Жұмысшы программаны мүлде жауып тастаса не интернеті болмаса, оқиғалар программаны қайта ашқанда түседі.</div>
+	<div class="tm_note">Орны тек смена ашық кезде бақыланады: «Келдім» мен «Кеттім» аралығы. Телефон орнынан шамамен 50 метр және одан алыс шыққанды өзі байқайды, 1–3 минутқа дейін кешігуі мүмкін. Есік алдына ғана шыққанды GPS ажырата алмайды: оны жұмысшы өзі белгілейді (Темекі, Дүкен, Тамақ, Жұмыспен). Жұмысшы программаны мүлде жауып тастаса не интернеті болмаса, оқиғалар программаны қайта ашқанда түседі.</div>
 	<? endif ?>
 </div>
 
@@ -217,7 +220,7 @@
 				<div class="att_lb att_rw"><span>Аймақ радиусы</span><b class="att_r_t"><?=att::R_MIN?> м</b></div>
 				<input type="range" class="att_r" min="<?=att::R_MIN?>" max="500" step="10" value="<?=att::R_MIN?>" aria-label="Аймақ радиусы">
 				<div class="att_r_l"><span><?=att::R_MIN?> м</span><span>500 м</span></div>
-				<div class="att_map_h">Үй ішінде телефон орнын бірнеше ондаған метрге қате көрсетуі мүмкін, сондықтан «Келдім» тексергенде 50 метрге дейін жеңілдік беріледі. Сыртқа шыққанын iPhone шамамен 100 метр алыстағанда біледі.</div>
+				<div class="att_map_h">Үй ішінде телефон орнын бірнеше ондаған метрге қате көрсетуі мүмкін, сондықтан «Келдім» тексергенде 50 метрге дейін жеңілдік беріледі. Сыртқа шыққанын iPhone шамамен 50 метр алыстағанда біледі.</div>
 			</div>
 			<div class="att_ft"><button type="button" class="cl_btn cl_btn_light att_pl_del">Архивке</button><button type="button" class="cl_btn cl_btn_green att_pl_save">Сақтау</button></div>
 		</div>

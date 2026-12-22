@@ -16,10 +16,16 @@
 
 		const Q_DT = "ALTER TABLE `company_staff_att` ADD COLUMN IF NOT EXISTS `q_dt` datetime DEFAULT NULL COMMENT 'курьер кезекке тұрған уақыты, NULL = кезекте емес'";
 
+		// Смена ішінде неге шықты (user 2026-12-23: темекіге, дүкенге неше рет). Телефон себебін білмейді, жұмысшы өзі белгілейді
+		const WHY = ['smoke' => 'Темекі', 'shop' => 'Дүкен', 'food' => 'Тамақ', 'work' => 'Жұмыспен', 'other' => 'Басқа'];
+		const EV_WHY = "ALTER TABLE `company_staff_att_ev` ADD COLUMN IF NOT EXISTS `why` varchar(10) DEFAULT NULL COMMENT 'неге шықты: smoke, shop, food, work, other'";
+		const OUT_MIN = 60;    // телефон өзі байқаған, себебі жазылмаған шығу осынша секундтан қысқа болса — GPS секіруі, саналмайды
+
 		public static function tables() {
 			static $ok = false; if ($ok) return; $ok = true;
 			foreach (self::sql() as $s) db::query($s);
 			if (!sch::col('company_staff_att', 'q_dt')) @db::query(self::Q_DT);
+			if (!sch::col('company_staff_att_ev', 'why')) @db::query(self::EV_WHY);
 			if (sch::tb('company_staff_role') && !sch::col('company_staff_role', 'start_t')) @db::query("ALTER TABLE `company_staff_role` ADD COLUMN `start_t` varchar(5) NOT NULL DEFAULT '' COMMENT 'смена басталуы HH:MM, бос = кешігу саналмайды'");
 			if (sch::tb('company_staff_cfg') && !sch::col('company_staff_cfg', 'att_shift')) @db::query("ALTER TABLE `company_staff_cfg` ADD COLUMN `att_shift` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = программада келді десе, Сменада өзі белгіленеді'");
 		}
@@ -74,7 +80,7 @@
 					`company_id` int(11) NOT NULL,
 					`user_id` int(11) NOT NULL,
 					`att_id` int(11) DEFAULT NULL,
-					`kind` varchar(10) NOT NULL COMMENT 'in, out, enter, exit, geo_off, geo_on, bad_face, bad_place, bad_gps, fix',
+					`kind` varchar(10) NOT NULL COMMENT 'in, out, enter, exit, geo_off, geo_on, bad_face, bad_place, bad_gps, fix, brk (өзі белгілеп шықты), brk_end (қайтты)',
 					`place_id` int(11) DEFAULT NULL,
 					`dist` int(11) DEFAULT NULL COMMENT 'метр',
 					`cos` decimal(4,3) DEFAULT NULL,
@@ -236,23 +242,47 @@
 		public static function ev($cmp, $uid, $kind, $x = []) {
 			$v = function ($k) use ($x) { return isset($x[$k]) ? "'".self::esc($x[$k])."'" : 'NULL'; };
 			$now = date('Y-m-d H:i:s');
-			db::query("insert ignore into company_staff_att_ev (company_id, user_id, att_id, kind, place_id, dist, cos, dt, ins_dt)
-				values ('".(int)$cmp."', '".(int)$uid."', ".$v('att').", '".self::esc($kind)."', ".$v('place').", ".$v('dist').", ".$v('cos').", '".self::esc($x['dt'] ?? $now)."', '$now')");
+			db::query("insert ignore into company_staff_att_ev (company_id, user_id, att_id, kind, place_id, dist, cos, dt, ins_dt".(isset($x['why']) ? ', why' : '').")
+				values ('".(int)$cmp."', '".(int)$uid."', ".$v('att').", '".self::esc($kind)."', ".$v('place').", ".$v('dist').", ".$v('cos').", '".self::esc($x['dt'] ?? $now)."', '$now'".(isset($x['why']) ? ", '".self::esc($x['why'])."'" : '').")");
 		}
-		// Сменаның оқиғаларынан: сыртта болған минут, неше рет, қазір сыртта ма, локациясы өшік пе
-		public static function away($a, $evs) {
+		// Сменадағы шығулар: [id (ашқан оқиға), from, to (0 = әлі сыртта), why, auto (телефон өзі байқады)].
+		// Өзі «Темекі» деп белгілеп, сосын аймақтан да шықса — бір шығу; аймаққа кірсе не «Қайттым» десе жабылады
+		public static function outs($a, $evs) {
 			$end = $a['out_dt'] ? strtotime($a['out_dt']) : min(time(), strtotime($a['in_dt']) + self::OPEN_H * 3600);
-			$from = 0; $sec = 0; $n = 0; $off = false;
+			$o = []; $c = null;
+			$put = function ($to) use (&$o, &$c) { $c['to'] = $to; if ($c['why'] !== '' || !$c['auto'] || !$to || $to - $c['from'] >= self::OUT_MIN) $o[] = $c; $c = null; };
 			foreach ($evs as $e) {
-				$t = strtotime($e['dt']);
-				if ($t > $end) break;
-				if ($e['kind'] == 'exit' && !$from) { $from = $t; $n++; }
-				elseif ($e['kind'] == 'enter' && $from) { $sec += $t - $from; $from = 0; }
-				elseif ($e['kind'] == 'geo_off') $off = true;
-				elseif ($e['kind'] == 'geo_on') $off = false;
+				$t = strtotime($e['dt']); if ($t > $end) break;
+				$k = $e['kind'];
+				if ($k == 'exit' || $k == 'brk') {
+					if (!$c) $c = ['id' => (int)$e['id'], 'from' => $t, 'to' => 0, 'why' => (string)@$e['why'], 'auto' => false];
+					elseif ($c['why'] === '') $c['why'] = (string)@$e['why'];
+					if ($k == 'exit') $c['auto'] = true;
+				} elseif (($k == 'enter' || $k == 'brk_end') && $c) $put($t);
 			}
-			if ($from) $sec += max(0, $end - $from);
-			return ['min' => intdiv($sec, 60), 'n' => $n, 'now' => $from > 0 && !$a['out_dt'], 'off' => $off, 'left' => $from ? date('Y-m-d H:i:s', $from) : ''];
+			if ($c) $put($a['out_dt'] ? $end : 0);
+			return $o;
+		}
+		// Шығулардың қосындысы: сыртта болған минут, неше рет, қазір сыртта ма, себебі бойынша [why => [рет, минут]], локациясы өшік пе
+		public static function away($a, $evs) {
+			$sec = 0; $w = []; $now = 0; $off = false;
+			$end = $a['out_dt'] ? strtotime($a['out_dt']) : min(time(), strtotime($a['in_dt']) + self::OPEN_H * 3600);
+			$l = self::outs($a, $evs);
+			foreach ($l as $x) {
+				$s = max(0, ($x['to'] ?: $end) - $x['from']); $sec += $s; if (!$x['to']) $now = $x['from'];
+				if (!isset($w[$x['why']])) $w[$x['why']] = [0, 0];
+				$w[$x['why']][0]++; $w[$x['why']][1] += $s;
+			}
+			foreach ($w as $k => $x) $w[$k][1] = intdiv($x[1], 60);
+			foreach ($evs as $e) if (strtotime($e['dt']) <= $end) { if ($e['kind'] == 'geo_off') $off = true; elseif ($e['kind'] == 'geo_on') $off = false; }
+			return ['min' => intdiv($sec, 60), 'n' => count($l), 'now' => $now > 0, 'off' => $off, 'left' => $now ? date('Y-m-d H:i:s', $now) : '', 'why' => $w, 'outs' => $l];
+		}
+		// «Темекі 3 · Дүкен 1»: себебі бойынша неше рет. Себепсізі — «себебі белгісіз»
+		public static function why_txt($w) {
+			$o = [];
+			foreach (self::WHY as $k => $n) if (!empty($w[$k])) $o[] = $n.' '.$w[$k][0];
+			if ($o && !empty($w[''])) $o[] = 'себебі белгісіз '.$w[''][0];
+			return implode(' · ', $o);
 		}
 		public static function evs($ids) {
 			$o = []; if (!$ids) return $o;
