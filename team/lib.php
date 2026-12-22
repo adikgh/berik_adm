@@ -122,6 +122,20 @@
 				db::query("insert ignore into company_staff_role (company_id, k, name, rk, sys, shift, icon, sort, upd_dt) values ('$cmp', '$k', '".mysqli_real_escape_string(db::$connect, $v[0])."', '{$v[1]}', '{$v[2]}', '{$v[3]}', '{$v[4]}', '".($i++)."', '$now')");
 		}
 
+		// Жүйеге Менеджер не Раздача болып кіретін адам бар, ал тізімде ондай маман жоқ болса — қосылады
+		// (user 2026-12-22: рөл бөлек таңдалмайды, сондықтан лауазымдар тізімінде болуы керек). Сменаға шықпайды.
+		public static function role_fill($cmp) {
+			$cmp = intval($cmp); if (!$cmp) return; $rs = self::roles($cmp); $old = self::role_old(); $now = date('Y-m-d H:i:s'); $add = 0;
+			$q = db::query("select distinct positions_id from company_staff where company_id = '$cmp' and positions_id in (4, 8) and IFNULL(archive, 0) = 0");
+			while ($q && $r = mysqli_fetch_row($q)) {
+				$k = (int)$r[0] == 4 ? 'manager' : 'dist'; if (isset($rs[$k])) continue;
+				foreach ($rs as $x) if ((int)$x['sys'] == (int)$r[0] && !(int)$x['arh']) continue 2;
+				$v = $old[$k]; $add = 1;
+				db::query("insert ignore into company_staff_role (company_id, k, name, rk, sys, shift, icon, sort, upd_dt) values ('$cmp', '$k', '{$v[0]}', '{$v[1]}', '{$v[2]}', 0, '{$v[4]}', '".count($rs)."', '$now')");
+			}
+			if ($add) self::roles($cmp, true);
+		}
+
 		// Жүйедегі рөл → қай сайтқа кіреді (user 2026-12-21: «кім жүйеге кіретінін атауымен, сілтемесімен»)
 		public static $sys_names = [2 => 'Директор', 3 => 'Басқарушы', 4 => 'Менеджер', 7 => 'Маркетолог', 5 => 'Кассир', 8 => 'Раздача', 9 => 'Аспазшы', 6 => 'Курьер', 10 => 'Поставщик'];
 		public static function sys_site($sys) {

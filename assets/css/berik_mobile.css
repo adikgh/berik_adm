@@ -32,35 +32,61 @@
 	.footer{ padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 	.footer_b{ width: 100%; flex-wrap: wrap; justify-content: center; gap: 8px; text-align: center; }
 
-	/* ---------- Төменгі мәзір (Telegram сияқты) ---------- */
+	/* ---------- Төменгі мәзір: iPhone-дағыдай шыны (user 2026-12-23) ----------
+	   Үлгісі: Berik POS программасының мәзірі. Екі қабат: .bm_lens артындағы түсті ашық өткізеді (жоғарғы жиекте жарқырап көрінеді),
+	   .bm_glass ортасын күңгірттеп, жазуды оқылатын етеді. backdrop-filter ата-элементке қойылмайды, әйтпесе ішкі қабаттар бетті көрмейді.
+	   Төмен айналдырғанда body.bm_min: мәзір кішірейеді, жоғары айналдырғанда үлкейеді (berik_mobile.js).
+	   Қараңғы түстері: theme.css --bm-*. */
 	.bm_nav{
+		--bm-bg1: rgba(255,255,255,.74); --bm-bg2: rgba(255,255,255,.62); --bm-lens: rgba(255,255,255,.34);
+		--bm-rim: rgba(255,255,255,.8); --bm-hi: rgba(255,255,255,.95); --bm-pill: rgba(28,31,29,.085);
+		--bm-ink: #1c1f1d; --bm-on: #08794b; --bm-sh: 0 10px 30px rgba(28,31,29,.16), 0 1px 4px rgba(28,31,29,.07);
+		--bm-ease: cubic-bezier(.3,1.25,.45,1);
 		display: block; position: fixed; z-index: 6900;
-		left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+		left: 14px; right: 14px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 6px));
 		pointer-events: none;
 	}
 	.bm_nav_c{
-		pointer-events: auto;
-		max-width: 520px; margin: 0 auto; padding: 6px;
-		display: flex; gap: 2px;
-		background: rgba(255,255,255,.88);
-		-webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
-		border: 1px solid rgba(0,0,0,.06); border-radius: 30px;
-		box-shadow: 0 10px 30px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.06);
+		pointer-events: auto; position: relative;
+		width: 100%; max-width: 460px; height: 64px; margin: 0 auto; padding: 4px;
+		display: flex; border-radius: 32px; box-shadow: var(--bm-sh);
+		transition: width .38s var(--bm-ease), height .38s var(--bm-ease);
+	}
+	.bm_lens, .bm_glass, .bm_rim{ position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+	.bm_lens{ background: var(--bm-lens); -webkit-backdrop-filter: blur(5px) saturate(210%) brightness(1.08); backdrop-filter: blur(5px) saturate(210%) brightness(1.08); }
+	.bm_glass{
+		background: linear-gradient(var(--bm-bg1), var(--bm-bg2));
+		-webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
+		-webkit-mask-image: linear-gradient(transparent 3px, #000 20px, #000 calc(100% - 9px), rgba(0,0,0,.35)); mask-image: linear-gradient(transparent 3px, #000 20px, #000 calc(100% - 9px), rgba(0,0,0,.35));
+	}
+	.bm_rim{ box-shadow: inset 0 0 0 1px var(--bm-rim), inset 0 1.5px 1.5px var(--bm-hi), inset 0 -1px 2px var(--bm-rim); }
+	/* белсенді батырманың астындағы дөңгелек: басқанда жаңа орнына сырғып барады */
+	.bm_pill{
+		position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--bm-n, 4));
+		border-radius: 28px; background: var(--bm-pill); transform: translateX(calc(var(--bm-i, 0) * 100%));
+		transition: transform .38s var(--bm-ease); pointer-events: none;
 	}
 	.bm_i{
-		flex: 1 1 0; min-width: 0; height: 58px; border-radius: 24px; letter-spacing: -.2px;
-		display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-		color: #545a56; font-size: 11px; font-weight: 600; line-height: 1.1;
-		-webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none;
-		transition: background .15s, color .15s, transform .1s;
+		position: relative; flex: 1 1 0; min-width: 0; height: 100%; border-radius: 28px; letter-spacing: -.1px;
+		display: flex; flex-direction: column; align-items: center; justify-content: center;
+		color: var(--bm-ink); font-size: 11px; font-weight: 500; line-height: 14px;
+		-webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+		transition: color .2s, transform .15s;
 	}
 	.bm_i i{ font-size: 21px; line-height: 1; }
-	.bm_i span{ max-width: 100%; padding: 0 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-	.bm_i:active{ transform: scale(.94); }
+	.bm_i span{
+		max-width: 100%; height: 14px; margin-top: 5px; padding: 0 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+		transition: height .3s ease, margin .3s ease, opacity .2s ease;
+	}
+	.bm_i:active{ transform: scale(.93); }
 	.bm_i:focus, .bm_tile:focus, .bm_pop_i:focus{ outline: none; }
-	.bm_act{ background: #e3f5ec; color: var(--bp-green, #0EA768); font-weight: 600; }
-	.bm_act i{ font-weight: 400; }
-	.bm_open .bm_more{ background: #eef6f1; color: var(--bp-blue, #0c8f59); }
+	.bm_i:focus-visible{ box-shadow: 0 0 0 2px var(--bm-on); }
+	.bm_act{ color: var(--bm-on); font-weight: 600; }
+	/* кішірейген күйі */
+	.bm_min .bm_nav_c{ width: 68%; height: 46px; }
+	.bm_min .bm_i span{ height: 0; margin-top: 0; opacity: 0; }
+	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .bm_nav{ --bm-lens: #fff; } }
+	@media (prefers-reduced-motion: reduce){ .bm_nav_c, .bm_pill, .bm_i, .bm_i span{ transition: none; } }
 
 	/* ---------- «Тағы» парағы: аккаунт мәзірі төменнен шығады ---------- */
 	.bm_back{
@@ -104,8 +130,7 @@
 		position: absolute; top: 6px; right: 6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
 		background: #e74c3c; color: #fff; font-size: 11px; font-weight: 600; line-height: 20px; text-align: center; letter-spacing: 0;
 	}
-	.bm_i{ position: relative; }
-	.bm_i .bm_cnt{ top: 2px; right: calc(50% - 26px); min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+	.bm_i .bm_cnt{ top: 3px; right: calc(50% - 26px); min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
 	.bm_pop_i .bm_cnt{ position: static; margin-left: auto; }
 	.bm_tile_act i{ color: var(--bp-green, #0EA768); }
 	.acc_menu .acc_lang{ padding: 12px 4px; }
@@ -292,16 +317,9 @@
 	.footer{ padding-top: 20px; }
 }
 
-@media (max-width: 420px){
-	.bm_nav{ left: 8px; right: 8px; }
-	.bm_nav_c{ padding: 4px; }
-	.bm_i{ font-size: 10px; }
-	.bm_i span{ padding: 0; }
-}
 @media (max-width: 360px){
-	.bm_nav{ left: 6px; right: 6px; }
-	.bm_i{ height: 54px; font-size: 9.5px; }
-	.bm_i i{ font-size: 19px; }
+	.bm_nav{ left: 8px; right: 8px; }
+	.bm_i{ font-size: 10.5px; letter-spacing: -.2px; }
 	.head_c h1{ font-size: 23px; }
 }
 

@@ -12,6 +12,7 @@
 	if ($cmp) { zpay::table(); zpay::tpl_table(); }
 	// Жұмысшылар тізімі мен ставкалар — тек Бастыққа; Админ / Шеф / Раздача тек Сменаны көреді (user 2026-12-20)
 	if ($cmp && zpay::shift_can($cmp, $user_id, @$user_right['positions_id']) !== true) { header('location: /team/zp.php'); exit(); }
+	if ($cmp) zpay::role_fill($cmp);
 	$wpos = zpay::w_pos();
 	$pos_ord = array_flip(array_keys($wpos));
 	// мамандар тізімінен (компанияның шаблоны, user 2026-12-21)
@@ -32,7 +33,8 @@
 	// жүйеге кіретіндер
 	$staff = [];
 	$sq = db::query("select s.id staff_id, s.positions_id, s.branch_id, u.id uid, u.name, u.surname, u.phone,
-		(select count(*) from company_staff s2 where s2.user_id = s.user_id and s2.company_id is not null and s2.company_id != s.company_id and s2.archive = 0) other_cnt
+		(select count(*) from company_staff s2 where s2.user_id = s.user_id and s2.company_id is not null and s2.company_id != s.company_id and s2.archive = 0) other_cnt,
+		(select count(*) from company_staff s3 where s3.user_id = s.user_id and s3.company_id is not null and s3.company_id != s.company_id and s3.archive = 0 and s3.positions_id != 1) role_fix
 		from company_staff s inner join user u on u.id = s.user_id
 		where s.company_id = '$cmp' and s.positions_id != 1 and IFNULL(s.archive, 0) = 0 order by u.name asc");
 	while ($sq && $r = mysqli_fetch_assoc($sq)) $staff[(int)$r['uid']] = $r;
@@ -121,13 +123,13 @@
 					<? foreach ($rows as $i => $r): $s = $r['s'];
 						$d = ['tid' => $r['tid'], 'sid' => $s ? (int)$s['staff_id'] : 0, 'name' => $s ? $s['name'] : $r['name'], 'surname' => $s ? (string)$s['surname'] : '',
 							'k' => $r['k'], 'fmt' => $r['fmt'], 'amount' => $r['amount'], 'zp' => $r['zp'] ? 1 : 0, 'acc' => $s ? 1 : 0, 'phone' => $s ? (string)$s['phone'] : '',
-							'dbpos' => $s ? (int)$s['positions_id'] : 0, 'branch' => $s ? (int)$s['branch_id'] : 0, 'lock' => $s && $lock($s) ? 1 : 0, 'new' => $r['tid'] ? 0 : 1]; ?>
+							'dbpos' => $s ? (int)$s['positions_id'] : 0, 'branch' => $s ? (int)$s['branch_id'] : 0, 'lock' => $s && $lock($s) ? 1 : 0, 'fix' => $s && $s['role_fix'] ? 1 : 0, 'new' => $r['tid'] ? 0 : 1]; ?>
 						<tr class="tm_row" data-k="<?=$r['k']?>" data-q="<?=htmlspecialchars(mb_strtolower($r['name'].' '.($s ? $s['phone'] : '')))?>" data-w="<?=htmlspecialchars(json_encode($d, JSON_UNESCAPED_UNICODE))?>">
 							<td class="tm_n"><?=$i + 1?></td>
 							<td><div class="tm_nm"><span class="tm_av"><?=mb_strtoupper(mb_substr($r['name'], 0, 1))?></span><b><?=htmlspecialchars($r['name'])?></b></div></td>
 							<td><span class="tm_pos"><i class="fal <?=($pos_icon[$r['k']] ?? 'fa-user')?>"></i> <?=$pos_short[$r['k']] ?? $r['k']?></span></td>
 							<td class="tm_mut"><?=($s && $s['phone'] ? $ph($s['phone']) : '—')?></td>
-							<td><?=($s ? '<span class="tm_acc"><i class="fal fa-check-circle"></i> '.($db_kz[(int)$s['positions_id']] ?? 'иә').(($s['branch_id'] && isset($branches[$s['branch_id']])) ? ' · '.htmlspecialchars($branches[$s['branch_id']]['name']) : '').'</span>' : '<span class="tm_mut">жоқ</span>')?></td>
+							<td><?=($s ? '<span class="tm_acc"><i class="fal fa-check-circle"></i> '.($db_kz[(int)$s['positions_id']] ?? 'иә').(($s['branch_id'] && isset($branches[$s['branch_id']])) ? ' · '.htmlspecialchars($branches[$s['branch_id']]['name']) : '').'</span>'.(isset($wpos_on[$r['k']]) && zpay::pos_db($r['k']) != (int)$s['positions_id'] ? '<span class="tm_dif" title="Жүйедегі рөлі лауазымынан өзгеше">лауазымы: '.htmlspecialchars($pos_short[$r['k']]).'</span>' : '') : '<span class="tm_mut">жоқ</span>')?></td>
 							<td class="tm_r"><?=(zpay::pos_rk($r['k']) === '' ? '<span class="tm_mut">'.($r['k'] == 'courier' ? 'факт' : '—').'</span>' : ($r['amount'] ? $sp($r['amount']).'<span class="tm_sub">'.mb_strtolower(zpay::$fmts[$r['fmt']]).'</span>' : '<span class="tm_mut">—</span>'))?></td>
 							<td class="tm_cz"><?=($r['zp'] ? '<i class="fal fa-check tm_yes" title="ЗП беріледі"></i>' : '<span class="tm_mut">—</span>')?></td>
 							<td class="tm_r"><?=(!empty($acc[mb_strtolower($r['name'])]) ? $sp($acc[mb_strtolower($r['name'])]) : '<span class="tm_mut">—</span>')?></td>
@@ -180,9 +182,11 @@
 					<div class="form_im">
 						<div class="form_span">Лауазымы:</div>
 						<div class="tm_chips tm_in_k">
-							<? foreach ($wpos_on as $k => $pv): ?><div class="tm_chip" data-val="<?=$k?>" data-pay="<?=(zpay::pos_rk($k) !== '' ? 1 : 0)?>" data-db="<?=zpay::pos_db($k)?>" data-site="<?=htmlspecialchars(json_encode(zpay::sys_site(zpay::pos_db($k)) + ['r' => zpay::$sys_names[zpay::pos_db($k)] ?? ''], JSON_UNESCAPED_UNICODE))?>"><i class="fal <?=$pos_icon[$k]?>"></i> <?=$pos_short[$k]?></div><? endforeach ?>
+							<? foreach ($wpos_on as $k => $pv): ?><div class="tm_chip" data-val="<?=$k?>" data-pay="<?=(zpay::pos_rk($k) !== '' ? 1 : 0)?>" data-db="<?=zpay::pos_db($k)?>"><i class="fal <?=$pos_icon[$k]?>"></i> <?=$pos_short[$k]?></div><? endforeach ?>
 						</div>
-						<div class="tm_sysl"><i class="fal fa-sign-in"></i> Жүйеге кірсе: <a class="tm_sysl_a" href="#" target="_blank" rel="noopener"></a><span class="tm_mut tm_sysl_r"></span></div>
+						<? $sys_map = []; foreach (zpay::$sys_names as $si => $sn) $sys_map[$si] = zpay::sys_site($si) + ['r' => $sn]; ?>
+						<div class="tm_sysl" data-sys="<?=htmlspecialchars(json_encode($sys_map, JSON_UNESCAPED_UNICODE))?>"><i class="fal fa-sign-in"></i> Жүйеге кірсе: <a class="tm_sysl_a" href="#" target="_blank" rel="noopener"></a><span class="tm_mut tm_sysl_r"></span></div>
+						<div class="tm_sysd" hidden><span></span> <a href="#" class="tm_sysd_a"></a></div>
 					</div>
 
 					<div class="tm_sec tm_pay_sec">
@@ -212,13 +216,7 @@
 								<i class="fal fa-phone form_icon"></i>
 							</div>
 							<div class="tm_hint"></div>
-							<!-- жүйедегі рөлі бөлек таңдалмайды (user 2026-12-21 «біріктір»): маманнан өзі қойылады (Мамандар ▸ түрі) -->
-							<div class="form_im" hidden>
-								<div class="form_span">Жүйедегі рөлі:</div>
-								<div class="tm_chips tm_in_pos">
-									<? foreach ($db_kz as $pid => $n): ?><div class="tm_chip tm_chip_s" data-val="<?=$pid?>"><?=$n?></div><? endforeach ?>
-								</div>
-							</div>
+							<!-- жүйедегі рөлі бөлек таңдалмайды (user 2026-12-21 «біріктір»): жоғарыдағы Лауазымынан қойылады -->
 							<? if ($branches): ?>
 								<div class="form_im">
 									<div class="form_span">Точка:</div>

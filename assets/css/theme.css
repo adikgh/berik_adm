@@ -91,3 +91,12 @@ html.bp-winter .mp_topc::before, html.bp-winter .ub1_lt::before, html.bp-winter 
 }
 html.bp-winter.bp-dark .mp_topc::before, html.bp-winter.bp-dark .ub1_lt::before, html.bp-winter.bp-dark .head_rk::before{ filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); opacity: .55; }
 @media (max-width: 768px){ html.bp-winter .mp_topc::before, html.bp-winter .ub1_lt::before, html.bp-winter .head_rk::before{ display: none; } }
+
+/* Телефондағы төменгі шыны мәзір (berik_mobile.css .bm_nav) */
+@media (max-width: 768px){
+	html.bp-dark body .bm_nav{
+		--bm-bg1: rgba(26,32,29,.74); --bm-bg2: rgba(26,32,29,.66); --bm-lens: rgba(26,32,29,.3);
+		--bm-rim: rgba(255,255,255,.09); --bm-hi: rgba(255,255,255,.24); --bm-pill: rgba(255,255,255,.11);
+		--bm-ink: #e9eeeb; --bm-on: #4ce6a7; --bm-sh: 0 10px 30px rgba(0,0,0,.45), 0 1px 4px rgba(0,0,0,.3);
+	}
+}
