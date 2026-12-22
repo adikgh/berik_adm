@@ -239,6 +239,22 @@
 				PRIMARY KEY (`company_id`)
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Компанияның смена баптауы'");
 		}
+		// Сменаға қосу / алу; күндік жалақылыға сол күнгі сомасы да жазылады (Смена беті мен программадағы «Келдім» ортақ қолданады)
+		public static function shift_set($cmp, $has_b, $nm, $ps, $d, $on, $user_id) {
+			$cmp = intval($cmp); $on = (bool)$on; $n = mysqli_real_escape_string(db::$connect, $nm);
+			if ($on) db::query("insert ignore into company_staff_shift (company_id, day, name, pos, upd_by, ins_dt) values ('$cmp', '$d', '$n', '$ps', '".(int)$user_id."', '".date('Y-m-d H:i:s')."')");
+			else db::query("delete from company_staff_shift where company_id = '$cmp' and day = '$d' and name = '$n'");
+			$t = mysqli_fetch_assoc(db::query("select * from company_staff_pay_tpl where company_id = '$cmp' and name = '$n' and arh = 0 limit 1"));
+			if (self::pos_rk($ps) !== '' && (!$t || ((@$t['fmt'] ?: 'd') == 'd' && (int)$t['zp']))) {
+				$ex = mysqli_fetch_assoc(db::query("select amount from company_staff_pay where company_id = '$cmp' and name = '$n' and fmt = 'd' and d_from = '$d' limit 1"));
+				if ($on && (!$ex || (int)$ex['amount'] <= 0)) {
+					$a = $t ? (int)$t['amount'] : 0;
+					if ($a <= 0) $a = (int)@mysqli_fetch_assoc(db::query("select amount from company_staff_pay where company_id = '$cmp' and name = '$n' and fmt = 'd' and amount > 0 and d_from < '$d' order by d_from desc limit 1"))['amount'];
+					if ($a > 0) self::put($cmp, $has_b, 0, $nm, $ps, 'd', $d, $d, $a, (int)$user_id, true);
+					elseif ($ex) self::put($cmp, $has_b, 0, $nm, $ps, 'd', $d, $d, -1, (int)$user_id, true);
+				} elseif (!$on) self::put($cmp, $has_b, 0, $nm, $ps, 'd', $d, $d, 0, (int)$user_id, true);
+			}
+		}
 		// Бір смена ұзақтығы (сағат), әдепкі 14
 		public static function shift_h($cmp) {
 			$r = @mysqli_fetch_row(db::query("select shift_h from company_staff_cfg where company_id = '".intval($cmp)."' limit 1"));

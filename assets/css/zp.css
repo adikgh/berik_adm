@@ -451,3 +451,6 @@
 .zp_pay_q button:hover{border-color:#0EA768}
 .zp_pay_q span,.zp_pay_q em{font-size:12px;font-style:normal;color:#6f7771}
 .zp_pay_q b{font-size:15px}
+
+/* 2026-12-22: табтар 5 болды — телефонда екі қатарға бөлінеді, жазуы қиылмайды */
+@media (max-width:768px){.zp_top .zp_tabs{width:100%;flex-wrap:wrap;box-sizing:border-box}.zp_top .zp_tabs .rnp_seg_i{flex:1 1 30%;padding:0 6px;white-space:nowrap;box-sizing:border-box}}

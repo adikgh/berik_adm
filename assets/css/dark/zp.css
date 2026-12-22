@@ -221,4 +221,7 @@ html.bp-dark .zp_shc_c3{ --gb: #33131f; }
 html.bp-dark .zp_shc_c4{ --gc: #4cd0e6; --gb: #153337; }
 html.bp-dark .zp_shc_c5{ --gc: #9498a0; --gb: #1e2023; }
 html.bp-dark .zp_shc_c6{ --gc: #e6c44c; --gb: #383015; }
+html.bp-dark .zp_pay_q button{ border: 1px solid #2e5843; background: #153123; color: #d9d9d9; }
+html.bp-dark .zp_pay_q button:hover{ border-color: #0EA768; }
+html.bp-dark .zp_pay_q span, html.bp-dark .zp_pay_q em{ color: #999f9a; }
 }

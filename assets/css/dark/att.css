@@ -1,0 +1,50 @@
+/* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
+@media screen{
+html.bp-dark .att_page, html.bp-dark .att_pop{ --g: #4ce6a7; }
+html.bp-dark .att_first>i{ color: #4ce6a7; }
+html.bp-dark .att_first span{ color: #8c958f; }
+html.bp-dark .att_st div{ background: #171c19; border: 1px solid #2a322d; }
+html.bp-dark .att_st span{ color: #8c958f; }
+html.bp-dark .att_st .att_st_w b{ color: #e6a84c; }
+html.bp-dark .att_st .att_st_r b{ color: #c93a3a; }
+html.bp-dark .att_red{ color: #c93a3a; }
+html.bp-dark .att_red.tm_sub{ color: #c93a3a; }
+html.bp-dark .att_no{ color: #8c958f; }
+html.bp-dark .att_tg{ background: #212824; color: #b4bcb7; }
+html.bp-dark .att_tg_g{ background: #14301f; color: #3fd08f; }
+html.bp-dark .att_tg_w{ background: #382b15; color: #e7ac55; }
+html.bp-dark .att_tg_r{ background: #3a1c1c; color: #d85a5a; }
+html.bp-dark .att_row_on td{ background: #1c271c; }
+html.bp-dark .att_log_i span{ color: #8c958f; }
+html.bp-dark .att_log_i i{ color: #8c958f; }
+html.bp-dark .att_log_i em{ color: #8c958f; }
+html.bp-dark .att_l_ok i{ color: #4ce6a6; }
+html.bp-dark .att_l_warn i{ color: #e6a84c; }
+html.bp-dark .att_l_bad i{ color: #c93a3a; }
+html.bp-dark .att_fix label{ color: #8c958f; }
+html.bp-dark .att_none_l span{ background: #212824; }
+html.bp-dark .att_none_l em{ color: #8c958f; }
+html.bp-dark .att_wait_i{ background: #1c271c; }
+html.bp-dark .att_pl_i{ border: 1px solid #2a322d; }
+html.bp-dark .att_pl_i span{ color: #8c958f; }
+html.bp-dark .att_pl_i i{ color: #8c958f; }
+html.bp-dark .att_pl_on{ border-color: #0EA768; background: #14301f; }
+html.bp-dark .att_map{ background: #242b27; }
+html.bp-dark .att_map_h{ color: #8c958f; }
+html.bp-dark .att_cf_r{ border-bottom: 1px solid #262d29; }
+html.bp-dark .att_cf_r>i{ color: #4ce6a6; }
+html.bp-dark .att_cf_r em{ color: #8c958f; }
+html.bp-dark .att_tk{ border-top: 1px solid #262d29; }
+html.bp-dark .att_tk>i{ color: #98a29b; }
+html.bp-dark .att_tk_dn>i{ color: #4ce6a7; }
+html.bp-dark .att_tk_t span, html.bp-dark .att_tk_t em{ color: #8c958f; }
+html.bp-dark .att_tk_dn .att_tk_t b{ color: #8c958f; }
+html.bp-dark .att_tk_t .att_tk_n{ color: #e7ebe8; }
+html.bp-dark .att_tk_x{ border: 0; background: transparent; color: #98a29b; }
+html.bp-dark .att_tk_x:hover{ background: #212824; color: #c93a3a; }
+@media (max-width:768px){
+html.bp-dark .att_tb tr:not(.att_det){ border-bottom: 1px solid #262d29; }
+html.bp-dark .att_tb tr:not(.att_det) td{ border: 0; }
+html.bp-dark .att_tb tr:not(.att_det) td[data-l]::before{ color: #8c958f; }
+}
+}
