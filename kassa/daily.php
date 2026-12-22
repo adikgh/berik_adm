@@ -5,7 +5,9 @@
 
 	// Күндік есеп (user 2026-12-22): дәптерге қолмен жазылатын күн есебінің дәл өзі.
 	//   Жалпы − RED − Халық − Тех персонал − Расход − Курьерлер − Жұмысшылар − Маркетинг (тапсырыс саны × баға) = Қалды.
-	//   Төменде — кімге қанша беріледі: есептелгені (+ бонус − штраф) − сол күні «Берілді».
+	// Жалақы (user 2026-12-22): есептелген емес, сол күні нақты «Берілді» деп жазылған сома (company_staff_payout) шегеріледі.
+	//   Курьер — фактімен (тапсырыстардан), Маркетинг — маркетологқа берілгені, жазылмаса саны × баға. Сондықтан олар төмендегі тізімге кірмейді (қос саналмасын).
+	//   Төменде — әлі берілмегені: есептелгені (+ бонус − штраф) − сол күні берілгені.
 	// Бәрі базадан: Касса (ksnap), Расход (company_expense), Жалақы (company_staff_pay / _adj / _payout), курьер — фактімен.
 	// Қолмен тек 3 сан жазылады, company_pnl-де dr_ кілтімен сақталады (ОПиУ қосындыларына кірмейді):
 	//   dr_halyk — Халық, dr_minus — соңындағы шегерім, dr_mkt — бір тапсырысқа маркетинг бағасы (келесі күндерге өзі өтеді).
@@ -59,8 +61,8 @@
 		if ($a > 0) $cour[] = ['n' => (string)($w_uid[(int)$uid] ?? ($c_names[$uid] ?? '#'.$uid)), 'a' => $a, 'plus' => 0, 'minus' => 0];
 	}
 
-	// жалақы: күндік / апталық / айлық жазбаның осы күнге тиесілі бөлігі
-	$staff = []; $by_rk = [];
+	// есептелген жалақы: күндік / апталық / айлық жазбаның осы күнге тиесілі бөлігі (тек төмендегі «Әлі берілмеген» үшін)
+	$staff = [];
 	$add = function ($n, $rk, $f, $v) use (&$staff, $lc) {
 		$k = $lc($n).'|'.$rk;
 		if (!isset($staff[$k])) $staff[$k] = ['n' => $n, 'rk' => $rk, 'a' => 0, 'plus' => 0, 'minus' => 0];
@@ -72,7 +74,6 @@
 		$v = (int)(zpay::split($r['d_from'], $r['d_to'], $r['amount'])[$d] ?? 0);
 		if (!$v) continue;
 		$add((string)$r['name'] !== '' ? $r['name'] : ($rk_n[$r['row_key']] ?? $r['row_key']), $r['row_key'], 'a', $v);
-		$by_rk[$r['row_key']] = ($by_rk[$r['row_key']] ?? 0) + $v;
 	}
 	$q = db::query("select * from company_staff_adj where company_id = '$cmp' and day = '$d' order by id asc");
 	while ($q && $r = mysqli_fetch_assoc($q)) {
@@ -83,18 +84,12 @@
 			continue;
 		}
 		$add($r['name'], $rk, $f, $v);
-		$by_rk[$rk] = ($by_rk[$rk] ?? 0) + ($f == 'plus' ? $v : -$v);
 	}
 
 	// ---------- company_pnl: қолмен жазылғандар ----------
 	$pnl = [];
 	$q = db::query("select row_key, SUM(amount) as a from company_pnl where company_id = '$cmp' and `plan` = 0 and `day` = '$d' group by row_key");
 	while ($q && $r = mysqli_fetch_assoc($q)) $pnl[$r['row_key']] = (int)$r['a'];
-	// ОПиУ ұяшығына тікелей жазылған жалақы (адам аты жоқ)
-	foreach ($rk_n as $rk => $n) {
-		$v = ($pnl[$rk] ?? 0) - ($by_rk[$rk] ?? 0);
-		if ($v > 0) $add($n.' (ОПиУ)', $rk, 'a', $v);
-	}
 	uasort($staff, function ($a, $b) use ($w_by, $lc) { return [$w_by[$lc($a['n'])]['ord'] ?? 9999, $a['n']] <=> [$w_by[$lc($b['n'])]['ord'] ?? 9999, $b['n']]; });
 
 	// ---------- Расход: әр жазба жеке, сосын ОПиУ-ға тікелей жазылған шығын ----------
@@ -113,40 +108,45 @@
 		if ($v > 0) $exp[] = ['n' => $n.' (ОПиУ)', 'a' => $v];
 	}
 
-	// ---------- Маркетинг: тапсырыс саны × баға. Баға жазылмаса — маркетологтың жазылған жалақысы ----------
+	// ---------- Маркетинг: тапсырыс саны × баға. Баға жазылмаса — маркетологқа сол күні берілгені ----------
 	$r = mysqli_fetch_assoc(db::query("select amount from company_pnl where company_id = '$cmp' and `plan` = 0 and row_key = 'dr_mkt' and `day` <= '$d' order by `day` desc limit 1"));
 	$mkt_rate = $r ? (int)$r['amount'] : 0;
 
 	$net = function ($x) { return $x['a'] + $x['plus'] - $x['minus']; };
 	$sum = function ($l) use ($net) { $s = 0; foreach ($l as $x) $s += $net($x); return $s; };
-	$tech = $mkt_p = $team = [];
-	foreach ($staff as $x) { if ($x['rk'] == 'st_tech') $tech[] = $x; elseif ($x['rk'] == 'st_agency') $mkt_p[] = $x; else $team[] = $x; }
-	$s_mkt = $mkt_rate ? $orders * $mkt_rate : $sum($mkt_p);
+
+	// ---------- Сол күні берілген жалақы: Жұмысшылар | Тех | Маркетолог ----------
+	$paid = []; $give_t = $give_m = $give_w = []; $has = []; $is_c = [];
+	foreach ($staff as $x) $has[$lc($x['n'])] = $x['rk'];
+	foreach ($cour as $x) $is_c[$lc($x['n'])] = 1;
+	$q = db::query("select name, SUM(amount) as a from company_staff_payout where company_id = '$cmp' and day = '$d' group by name order by MIN(id)");
+	while ($q && $r = mysqli_fetch_assoc($q)) {
+		$k = $lc($r['name']); $a = (int)$r['a']; if (!$a) continue;
+		$pos = $w_by[$k]['pos'] ?? '';
+		// тек курьер болса — жалақысы «Курьерлер» жолында фактімен тұр, екінші рет алынбайды
+		if (!isset($has[$k]) && ($pos == 'courier' || isset($is_c[$k]))) continue;
+		$rk = $has[$k] ?? zpay::pos_rk($pos);
+		$paid[$k] = ($paid[$k] ?? 0) + $a;
+		$x = ['n' => $r['name'], 'a' => $a, 'plus' => 0, 'minus' => 0];
+		if ($rk == 'st_tech') $give_t[] = $x; elseif ($rk == 'st_agency') $give_m[] = $x; else $give_w[] = $x;
+	}
+	usort($give_w, function ($a, $b) use ($w_by, $lc) { return [$w_by[$lc($a['n'])]['ord'] ?? 9999, $a['n']] <=> [$w_by[$lc($b['n'])]['ord'] ?? 9999, $b['n']]; });
+	$mkt_paid = $sum($give_m); // нақты берілгені жазылса — сол, жазылмаса саны × баға
+	$s_mkt = $mkt_paid ?: $orders * $mkt_rate;
 
 	$halyk = $pnl['dr_halyk'] ?? 0; $minus = $pnl['dr_minus'] ?? 0;
-	$s_exp = array_sum(array_column($exp, 'a')); $s_tech = $sum($tech); $s_cour = $sum($cour); $s_team = $sum($team);
+	$s_exp = array_sum(array_column($exp, 'a')); $s_tech = $sum($give_t); $s_cour = $sum($cour); $s_team = $sum($give_w);
 	$left = $sales - $red - $halyk - $s_tech - $s_exp - $s_cour - $s_team - $s_mkt;
 
-	// ---------- Беріледі: есептелгені − сол күні «Берілді» ----------
-	$paid = [];
-	$q = db::query("select name, SUM(amount) as a from company_staff_payout where company_id = '$cmp' and day = '$d' group by name");
-	while ($q && $r = mysqli_fetch_assoc($q)) $paid[$lc($r['name'])] = ($paid[$lc($r['name'])] ?? 0) + (int)$r['a'];
-	// бір адам екі тізімде болса (повар әрі курьер), берілгені алдымен бірінші тізімнен шегеріледі; артық берілгені ескі қарыз — басқаларға тимейді
-	$give = function ($names, $a) use (&$paid, $lc) {
-		$p = 0;
-		foreach ($names as $n) { $n = $lc($n); $t = min(max(0, $a - $p), $paid[$n] ?? 0); if ($t > 0) { $paid[$n] -= $t; $p += $t; } }
-		return ['p' => $p, 'r' => $a - $p];
-	};
-	$pay_l = $pay_r = [];
-	foreach ($team as $x) $pay_l[] = ['n' => $x['n']] + $give([$x['n']], $net($x));
-	foreach ($tech as $x) $pay_l[] = ['n' => $x['n'], 's' => 'Тех'] + $give([$x['n']], $net($x));
-	if ($s_mkt) {
-		$mn = []; foreach ($tpl as $t) if (zpay::pos_rk($t['pos']) == 'st_agency') $mn[] = $t['name'];
-		foreach ($mkt_p as $x) $mn[] = $x['n'];
-		$pay_l[] = ['n' => t::w('Marketing', 'Маркетинг')] + $give(array_unique($mn), $s_mkt);
+	// ---------- Әлі берілмеген: есептелгені − сол күні берілгені (артық берілгені — ескі қарыз, басқаларға тимейді) ----------
+	$owe = []; $s_owe = 0;
+	foreach ($staff as $x) {
+		if ($x['rk'] == 'st_agency' && $mkt_rate) continue; // маркетинг жоғарыда толық шегерілген
+		$k = $lc($x['n']); $a = max(0, $net($x));
+		$p = min($a, $paid[$k] ?? 0); if ($p) $paid[$k] -= $p;
+		if ($a > $p) $owe[] = ['n' => $x['n'], 's' => $x['rk'] == 'st_tech' ? 'Тех' : '', 'p' => $p, 'r' => $a - $p];
+		$s_owe += $a - $p;
 	}
-	foreach ($cour as $x) $pay_r[] = ['n' => $x['n']] + $give([$x['n']], $net($x));
-	$s_give = array_sum(array_column($pay_l, 'r')) + array_sum(array_column($pay_r, 'r'));
 
 	$m_low = ['', 'қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
 	$title = (int)date('j', strtotime($d)).' '.$m_low[(int)date('n', strtotime($d))].' '.substr($d, 0, 4).($d == $today ? ' · '.t::w('today', 'бүгін') : '');
@@ -164,7 +164,7 @@
 	};
 	$give_rows = function ($l) use ($sp, $h) {
 		$o = '';
-		foreach ($l as $x) $o .= '<div class="dr_r"><span>'.$h($x['n']).(isset($x['s']) ? ' <em>'.$h($x['s']).'</em>' : '').($x['p'] ? ' <em>'.t::w('paid', 'берілді').' '.$sp($x['p']).'</em>' : '').'</span><b>'.$sp($x['r']).'</b></div>';
+		foreach ($l as $x) $o .= '<div class="dr_r"><span>'.$h($x['n']).($x['s'] !== '' ? ' <em>'.$h($x['s']).'</em>' : '').($x['p'] ? ' <em>'.t::w('paid', 'берілді').' '.$sp($x['p']).'</em>' : '').'</span><b>'.$sp($x['r']).'</b></div>';
 		return $o;
 	};
 
@@ -193,12 +193,12 @@
 				<div class="dr_r dr_top"><span><?=t::w('Total', 'Жалпы')?></span><b><?=$sp($sales)?></b></div>
 				<div class="dr_r"><span>RED</span><b><?=$sp($red)?></b></div>
 				<div class="dr_r"><span>Халық</span><?=$inp('dr_halyk', $halyk, 'Халық')?></div>
-				<div class="dr_r"><span><?=t::w('Tech staff', 'Тех персонал')?></span><b><?=$sp($s_tech)?></b></div>
+				<div class="dr_r"><span><?=t::w('Tech staff', 'Тех персонал')?> <em><?=t::w('paid', 'берілді')?></em></span><b><?=$sp($s_tech)?></b></div>
 				<div class="dr_r"><span><?=t::w('Expense', 'Расход')?></span><b><?=$sp($s_exp)?></b></div>
 				<? if ($exp): ?><div class="dr_exp"><? foreach ($exp as $x): ?><div><span><?=$h($x['n'])?></span><span><?=$sp($x['a'])?></span></div><? endforeach ?></div><? endif ?>
 				<div class="dr_r"><span><?=t::w('Couriers', 'Курьерлер')?></span><b><?=$sp($s_cour)?></b></div>
-				<div class="dr_r"><span><?=t::w('Staff', 'Жұмысшылар')?></span><b><?=$sp($s_team)?></b></div>
-				<div class="dr_r"><span class="dr_mk"><?=t::w('Marketing', 'Маркетинг')?> <em><?=$orders?> ×</em> <?=$inp('dr_mkt', $mkt_rate, 'Бір тапсырысқа маркетинг бағасы')?></span><b><?=$sp($s_mkt)?></b></div>
+				<div class="dr_r"><span><?=t::w('Staff', 'Жұмысшылар')?> <em><?=t::w('paid', 'берілді')?></em></span><b><?=$sp($s_team)?></b></div>
+				<div class="dr_r"><span class="dr_mk"><?=t::w('Marketing', 'Маркетинг')?> <? if ($mkt_paid): ?><em><?=t::w('paid', 'берілді')?></em><? else: ?><em><?=$orders?> ×</em> <?=$inp('dr_mkt', $mkt_rate, 'Бір тапсырысқа маркетинг бағасы')?><? endif ?></span><b><?=$sp($s_mkt)?></b></div>
 				<div class="dr_r dr_res"><span><?=t::w('Left', 'Қалды')?></span><b class="<?=$left < 0 ? 'dr_neg' : ''?>"><?=$sp($left)?></b></div>
 			</div>
 
@@ -209,19 +209,19 @@
 			</div>
 
 			<div class="st_card">
-				<div class="st_card_h"><?=t::w('Staff', 'Жұмысшылар')?></div>
-				<?=$people($team)?>
+				<div class="st_card_h"><?=t::w('Paid to staff', 'Жұмысшыларға берілді')?></div>
+				<?=$people($give_w)?>
 				<div class="dr_r dr_sum"><span><?=t::w('All', 'Барлығы')?></span><b><?=$sp($s_team)?></b></div>
 			</div>
 		</div>
 
 		<div class="st_card">
-			<div class="st_card_h"><?=t::w('To pay out', 'Қолға беріледі')?> <span class="st_card_hs"><?=t::w('Accrued minus paid that day', 'Есептелгені − сол күні берілгені')?></span></div>
-			<? if ($pay_l || $pay_r): ?><div class="dr_two"><div><?=$give_rows($pay_l)?></div><div><?=$give_rows($pay_r)?></div></div><? else: ?><div class="dr_no"><?=t::w('No records for this day', 'Бұл күнге жазба жоқ')?></div><? endif ?>
+			<div class="st_card_h"><?=t::w('Not paid yet', 'Әлі берілмеген жалақы')?> <span class="st_card_hs"><?=t::w('Accrued minus paid that day', 'Есептелгені − сол күні берілгені')?></span></div>
+			<? if ($owe): $half = (int)ceil(count($owe) / 2); ?><div class="dr_two"><div><?=$give_rows(array_slice($owe, 0, $half))?></div><div><?=$give_rows(array_slice($owe, $half))?></div></div><? else: ?><div class="dr_no"><?=t::w('Nothing left to pay', 'Берілмеген жалақы жоқ')?></div><? endif ?>
 			<div class="dr_end">
-				<div class="dr_r"><span><?=t::w('All', 'Барлығы')?></span><b><?=$sp($s_give)?></b></div>
+				<div class="dr_r"><span><?=t::w('All', 'Барлығы')?></span><b><?=$sp($s_owe)?></b></div>
 				<div class="dr_r"><span><?=t::w('Deduction', 'Шегерім')?></span><?=$inp('dr_minus', $minus, 'Шегерім')?></div>
-				<div class="dr_r dr_res"><span><?=t::w('Payout left', 'Берілетін қалдық')?></span><b class="<?=$s_give < $minus ? 'dr_neg' : ''?>"><?=$sp($s_give - $minus)?></b></div>
+				<div class="dr_r dr_res"><span><?=t::w('Payout left', 'Берілетін қалдық')?></span><b class="<?=$s_owe < $minus ? 'dr_neg' : ''?>"><?=$sp($s_owe - $minus)?></b></div>
 			</div>
 		</div>
 
