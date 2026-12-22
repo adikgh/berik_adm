@@ -12,7 +12,7 @@
 	mysqli_report(MYSQLI_REPORT_OFF);
 
 	// Аудармалар: бірінші ашылғанда site_word-қа 5 тілде жазылады (бар сөз өзгермейді)
-	$cs_ver = 'cs:_v8';
+	$cs_ver = 'cs:_v9';
 	$W = include __DIR__.'/words.php';
 	$wl = ['kz', 'en', 'uz', 'ky', 'ru'];
 	if (mysqli_num_rows(sch::q("SHOW TABLES LIKE 'site_word'")) && !mysqli_num_rows(db::query("select id from site_word where name = '$cs_ver' and lang = 'kz'"))) {
@@ -29,6 +29,7 @@
 	// Базада бар бағандар
 	$cols = function ($tb) { $r = []; $q = sch::q("SHOW COLUMNS FROM `$tb`"); while ($q && $x = mysqli_fetch_assoc($q)) $r[$x['Field']] = 1; return $r; };
 	$cc = $cols('company');
+	if (!isset($cc['app_only']) && @db::query("ALTER TABLE `company` ADD COLUMN `app_only` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = жұмысшылар тек Berik POS программасымен істейді'")) { sch::reset('company'); $cc['app_only'] = 1; }
 	$bc = $cols('company_branch');
 	$has = function ($c) use ($cc) { return isset($cc[$c]); };
 	$bhas = function ($c) use ($bc) { return isset($bc[$c]); };
@@ -110,6 +111,8 @@
 					bt::ot_union($cmp);
 					header('location: /company/?saved=types#br'.$ot_bid); exit;
 				}
+			} elseif ($sec == 'app') {
+				if ($has('app_only')) $set[] = "app_only = '".$sw('app_only')."'";
 			} elseif ($sec == 'delivery') {
 				if ($has('delivery_price')) $set[] = "delivery_price = '".max(0, min(1000000, (int)preg_replace('/\D+/', '', (string)@$_POST['delivery_price'])))."'";
 				if ($has('kv')) $set[] = "kv = '".$sw('kv')."'";
@@ -498,6 +501,16 @@
 			</div>
 		</div>
 
+		<? if ($has('app_only')): // жұмысшылар тек программамен (config/app_only.php) ?>
+		<?=$form('app')?>
+			<div class="cl_box_h"><div><i class="fal fa-mobile"></i> <?=$w('cs:Staff app')?></div><a class="cmp_lnk" href="/team/att.php"><?=$w('cs:Attendance')?> <i class="far fa-angle-right"></i></a></div>
+			<div class="lc_body">
+				<?=$swh('app_only', (int)$c['app_only'], $w('cs:App only'), $w('cs:app_only_note'))?>
+				<div class="cl_small"><?=$w('cs:app_only_who')?></div>
+			</div>
+			<?=$save?>
+		</form>
+		<? endif ?>
 		<? if ($bt_on && !$multi): // бір точка: бизнес түрі — компания баптауы ?><div class="cl_box lc_set cmp_box cmp_br" id="c_biz"><? $bt_box(0); ?></div><? endif ?>
 		<? if ($t_has && !$ot_br) $types_box(0, $c, $bt_t); // бір точка не SQL салынбаған: компанияның тапсырыс түрлері ?>
 
