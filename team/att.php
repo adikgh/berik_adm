@@ -57,8 +57,7 @@
 
 	$h = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
 	$whys = function ($w) use ($h) { $t = att::why_txt($w); return $t === '' ? '' : '<span class="tm_sub">'.$h($t).'</span>'; };
-	$ev_n = ['brk' => ['Өзі белгілеп шықты', 'fa-walking', 'warn'], 'brk_end' => ['«Қайттым» деп белгіледі', 'fa-map-marker-check', 'ok'],
-		'in' => ['Келді', 'fa-sign-in', 'ok'], 'out' => ['Кетті', 'fa-sign-out', 'ok'], 'exit' => ['Аймақтан шықты', 'fa-walking', 'warn'], 'enter' => ['Аймаққа қайта кірді', 'fa-map-marker-check', 'ok'],
+	$ev_n = ['in' => ['Келді', 'fa-sign-in', 'ok'], 'out' => ['Кетті', 'fa-sign-out', 'ok'],
 		'geo_off' => ['Локация рұқсатын өшірді', 'fa-location-slash', 'bad'], 'geo_on' => ['Локация рұқсатын қосты', 'fa-location-arrow', 'ok'], 'fix' => ['Уақыты қолмен түзетілді', 'fa-pen', 'warn'],
 		'bad_face' => ['Беті сәйкес келмеді', 'fa-user-times', 'bad'], 'bad_place' => ['Аймақтан тыс белгілемек болды', 'fa-map-marker-times', 'bad'], 'bad_gps' => ['Жалған локация анықталды', 'fa-exclamation-triangle', 'bad']];
 	// сменаға кірмеген сәтсіз әрекеттер (күн көрінісінде)
@@ -145,8 +144,12 @@
 				</tr>
 				<tr class="att_det" data-for="<?=(int)$r['id']?>"><td colspan="7">
 					<div class="att_log">
-						<? foreach ($el as $e): $n = $ev_n[$e['kind']] ?? [$e['kind'], 'fa-circle', '']; ?>
-							<div class="att_log_i att_l_<?=$n[2]?>"><span><?=$hm($e['dt'])?></span><i class="fal <?=$n[1]?>"></i><b><?=$n[0]?><?=(isset(att::WHY[(string)@$e['why']]) ? ': '.att::WHY[$e['why']] : '')?></b><em><?=$h($places[(int)$e['place_id']]['name'] ?? '')?><?=($e['kind'] == 'out' && !$e['place_id'] ? 'орыннан '.(int)$e['dist'].' м қашықта' : '')?></em></div>
+						<? $ol = array_column($w['outs'], null, 'id'); foreach ($el as $e): $n = $ev_n[$e['kind']] ?? [$e['kind'], 'fa-circle', '']; ?>
+							<? // шығу мен қайту бір жолда: қашаннан қашанға дейін және қанша уақыт
+							if (in_array($e['kind'], ['exit', 'brk', 'enter', 'brk_end'], true)): $o = $ol[(int)$e['id']] ?? null; if (!$o) continue; ?>
+								<div class="att_log_i att_l_warn"><span><?=date('H:i', $o['from'])?></span><i class="fal fa-walking"></i><b><?=($o['to'] ? 'Шықты, '.date('H:i', $o['to']).' қайтты' : 'Шықты, әлі сыртта')?> · <?=att::dur(intdiv(($o['to'] ?: time()) - $o['from'], 60))?></b><em><?=(isset(att::WHY[$o['why']]) ? att::WHY[$o['why']] : '')?></em></div>
+							<? continue; endif ?>
+							<div class="att_log_i att_l_<?=$n[2]?>"><span><?=$hm($e['dt'])?></span><i class="fal <?=$n[1]?>"></i><b><?=$n[0]?></b><em><?=$h($places[(int)$e['place_id']]['name'] ?? '')?><?=($e['kind'] == 'out' && !$e['place_id'] ? 'орыннан '.(int)$e['dist'].' м қашықта' : '')?></em></div>
 						<? endforeach ?>
 					</div>
 					<? if ($boss): ?><div class="att_fix" data-id="<?=(int)$r['id']?>">
@@ -198,7 +201,7 @@
 		</table>
 	</div>
 	<? endif ?>
-	<div class="tm_note">Орны тек смена ашық кезде бақыланады: «Келдім» мен «Кеттім» аралығы. Телефон орнынан шамамен 50 метр және одан алыс шыққанды өзі байқайды, 1–3 минутқа дейін кешігуі мүмкін. Есік алдына ғана шыққанды GPS ажырата алмайды: оны жұмысшы өзі белгілейді (Темекі, Дүкен, Тамақ, Жұмыспен). Жұмысшы программаны мүлде жауып тастаса не интернеті болмаса, оқиғалар программаны қайта ашқанда түседі.</div>
+	<div class="tm_note">Орны тек смена ашық кезде бақыланады: «Келдім» мен «Кеттім» аралығы. Телефон орыннан шамамен 50 метр және одан алыс шыққанды локация мен қозғалыс датчигі арқылы өзі жазады, жұмысшы ештеңе баспайды, 1–3 минутқа дейін кешігуі мүмкін. Не үшін шыққанын (темекі, дүкен) телефон ажырата алмайды, есік алдына ғана шыққанды да байқамайды. Телефоны орнында қалса, шыққаны жазылмайды. Жұмысшы программаны мүлде жауып тастаса не интернеті болмаса, оқиғалар программаны қайта ашқанда түседі.</div>
 	<? endif ?>
 </div>
 

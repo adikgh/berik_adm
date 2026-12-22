@@ -16,7 +16,7 @@
 
 		const Q_DT = "ALTER TABLE `company_staff_att` ADD COLUMN IF NOT EXISTS `q_dt` datetime DEFAULT NULL COMMENT 'курьер кезекке тұрған уақыты, NULL = кезекте емес'";
 
-		// Смена ішінде неге шықты (user 2026-12-23: темекіге, дүкенге неше рет). Телефон себебін білмейді, жұмысшы өзі белгілейді
+		// Смена ішінде неге шықты (user 2026-12-23: темекіге, дүкенге неше рет). Программаның 1.3.1 нұсқасынан бастап себеп сұралмайды: тек шыққан, қайтқан уақыты жазылады; бұл тізім ескі жазбалар мен 1.3.0 үшін
 		const WHY = ['smoke' => 'Темекі', 'shop' => 'Дүкен', 'food' => 'Тамақ', 'work' => 'Жұмыспен', 'other' => 'Басқа'];
 		const EV_WHY = "ALTER TABLE `company_staff_att_ev` ADD COLUMN IF NOT EXISTS `why` varchar(10) DEFAULT NULL COMMENT 'неге шықты: smoke, shop, food, work, other'";
 		const OUT_MIN = 60;    // телефон өзі байқаған, себебі жазылмаған шығу осынша секундтан қысқа болса — GPS секіруі, саналмайды
