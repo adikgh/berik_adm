@@ -1,4 +1,4 @@
-// Berik admin: телефонға арналған төменгі мәзір (Telegram сияқты иконкалы батырмалар).
+// Berik admin: телефонға арналған төменгі шыны мәзір (iPhone-дағыдай, стилі berik_mobile.css .bm_nav).
 // Жоғарғы мәзірдің (.mp_topi) сілтемелерін көшіріп алады, сондықтан menu.php өзгерсе де өзі жаңарады.
 $(function () {
 
@@ -12,7 +12,7 @@ $(function () {
 	var links = $('.mp_topc .mp_topi');
 	if (!links.length || $('.bm_nav').length) return;
 
-	var nav = $('<nav class="bm_nav"><div class="bm_nav_c"></div></nav>');
+	var nav = $('<nav class="bm_nav"><div class="bm_nav_c"><div class="bm_lens"></div><div class="bm_glass"></div><div class="bm_pill"></div><div class="bm_rim"></div></div></nav>');
 	var box = nav.find('.bm_nav_c');
 
 	// Компьютердегі мәзірдің ретімен: әр ашылмалы топ (.mp_dd: Аналитика, Тағамдар ...) телефонда бір батырма,
@@ -72,25 +72,27 @@ $(function () {
 			var on = !pop.hasClass('bm_pop_on');
 			$('.bm_pop').removeClass('bm_pop_on'); holder.removeClass('menu_act');
 			pop.toggleClass('bm_pop_on', on);
-			$('body').toggleClass('bm_open', on);
+			sync();
 		});
+		return pop;
 	}
 
 	var anyAct = false;
 	$.each(entries.slice(0, MAX), function (i, e) {
-		var it = $('<a class="bm_i"></a>').attr('href', e.href).append(e.icon).append($('<span></span>').text(e.text)).append(e.cnt || null);
+		var it = $('<a class="bm_i"></a>').attr('href', e.href).append(e.icon.removeClass('fal far').addClass('fas')).append($('<span></span>').text(e.text)).append(e.cnt || null);
+		it.data('pop', bindPop(it, e));
 		if (e.act) { it.addClass('bm_act'); anyAct = true; }
-		bindPop(it, e);
 		box.append(it);
 	});
 	var restEntries = entries.slice(MAX);
 
 	// «Тағы»: артық сілтемелер + аккаунт мәзірі бір парақта
 	var moreTxt = { kz: 'Тағы', ru: 'Ещё', en: 'More', uz: 'Yana', ky: 'Дагы' }[window.ui_lang] || 'Тағы';
-	var more = $('<a class="bm_i bm_more" href="javascript:;"><i class="fal fa-bars"></i><span>' + w('More', moreTxt) + '</span></a>');
+	var more = $('<a class="bm_i bm_more" href="javascript:;"><i class="fas fa-ellipsis-h"></i><span>' + w('More', moreTxt) + '</span></a>');
 	box.append(more);
 	// белсенді бет төменгі батырмалардың ішінде болмаса, «Тағы» белсенді болады
 	if (!anyAct) more.addClass('bm_act');
+	var btns = box.children('.bm_i'), home = btns.filter('.bm_act').first();
 
 	// «Тағы» ішінде: жеке сілтемелер бір торда, ал әр топтың (Тағамдар ...) ішкі пункттері
 	// өз атауының астында бірден плитка болып тұрады (бөлек парақ ашылмайды)
@@ -147,6 +149,7 @@ $(function () {
 		if (t.length && t.filter(function () { return $.inArray((this.pathname || '').split('/').pop(), ddFiles) < 0; }).length == 0) $(this).addClass('bm_dup');
 	});
 
+	mark(home);
 	$('body').append(nav).append('<div class="bm_back"></div>');
 	$('body').addClass('bm_has_nav');
 
@@ -157,7 +160,36 @@ $(function () {
 		if (on) $('.ub1_lx .acc_menu').scrollTop(0); // парақ әрдайым басынан ашылады
 		sync();
 	}
-	function sync() { $('body').toggleClass('bm_open', (holder.hasClass('menu_act') || $('.bm_pop_on').length > 0) && $(window).width() <= 768); }
+	// белсенді батырма (артындағы дөңгелек соған сырғиды)
+	function mark(b) {
+		btns.removeClass('bm_act'); b.addClass('bm_act');
+		box[0].style.setProperty('--bm-n', btns.length); box[0].style.setProperty('--bm-i', btns.index(b));
+	}
+	function sync() {
+		var acc = holder.hasClass('menu_act'), pop = btns.filter(function () { var p = $(this).data('pop'); return p && p.hasClass('bm_pop_on'); });
+		var on = (acc || pop.length > 0) && $(window).width() <= 768;
+		$('body').toggleClass('bm_open', on);
+		if (on) small(false);
+		mark(on ? (pop.length ? pop.first() : more) : home);
+	}
+
+	// төмен айналдырғанда мәзір кішірейеді, жоғары айналдырса не бет басына келсе қайта үлкейеді
+	var lastY = 0, run = 0;
+	function small(on) { run = 0; $('body').toggleClass('bm_min', on); }
+	function scrollPos() { return Math.min(Math.max(window.pageYOffset, 0), Math.max(document.documentElement.scrollHeight - window.innerHeight, 0)); } // iOS серпілуі есептелмейді
+	lastY = scrollPos();
+	window.addEventListener('scroll', function () {
+		var y = scrollPos(), d = y - lastY;
+		lastY = y;
+		if (!d || document.body.classList.contains('bm_open')) return;
+		if (y < 24) return small(false);
+		run = (run > 0) == (d > 0) ? run + d : d;
+		if (run > 12) small(true); else if (run < -12) small(false);
+	}, { passive: true });
+
+	// жай сілтеме: бет ашылғанша дөңгелек бірден жаңа батырмаға барады; «артқа» қайтқанда орнына келеді
+	btns.not(more).on('click', function (e) { if (!e.isDefaultPrevented() && !e.ctrlKey && !e.metaKey && !e.shiftKey) mark($(this)); });
+	window.addEventListener('pageshow', function (e) { if (e.persisted) sync(); });
 
 	more.on('click', function (e) { e.preventDefault(); e.stopPropagation(); open(!holder.hasClass('menu_act')); });
 	$('.bm_back').on('click', function () { open(false); });

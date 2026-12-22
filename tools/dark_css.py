@@ -12,7 +12,7 @@ import colorsys, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_CSS = {'theme.css'}
-SKIP_PHP = ('order_print', '/print.php', 'tools/')
+SKIP_PHP = ('config/app_only.php', 'order_print', '/print.php', 'tools/')
 
 # ---------- түстер ----------
 NAMED = {'white': (255, 255, 255), 'black': (0, 0, 0)}

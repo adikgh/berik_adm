@@ -29,6 +29,7 @@ html.bp-dark .wb_th{ border-top: 0; color: var(--mut); }
 html.bp-dark .wb_td_n{ color: var(--mut); }
 html.bp-dark .wb_name{ color: #e7ebe8; }
 html.bp-dark .wb_st_ok{ background: #14301f; color: var(--g); }
+html.bp-dark .wb_st_cost{ background: #141d34; color: #3b5bdb; }
 html.bp-dark .wb_st_draft{ background: #3a2f16; color: #e6b54c; }
 html.bp-dark .wb_empty{ color: var(--mut); }
 html.bp-dark .wb_x, html.bp-dark .wb_ic{ color: var(--mut); }
