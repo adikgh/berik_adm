@@ -79,7 +79,7 @@ $(function () {
 
 	var anyAct = false;
 	$.each(entries.slice(0, MAX), function (i, e) {
-		var it = $('<a class="bm_i"></a>').attr('href', e.href).append(e.icon.removeClass('fal far').addClass('fas')).append($('<span></span>').text(e.text)).append(e.cnt || null);
+		var it = $('<a class="bm_i"></a>').attr('href', e.href).append(e.icon).append($('<span></span>').text(e.text)).append(e.cnt || null);
 		it.data('pop', bindPop(it, e));
 		if (e.act) { it.addClass('bm_act'); anyAct = true; }
 		box.append(it);
@@ -88,7 +88,7 @@ $(function () {
 
 	// «Тағы»: артық сілтемелер + аккаунт мәзірі бір парақта
 	var moreTxt = { kz: 'Тағы', ru: 'Ещё', en: 'More', uz: 'Yana', ky: 'Дагы' }[window.ui_lang] || 'Тағы';
-	var more = $('<a class="bm_i bm_more" href="javascript:;"><i class="fas fa-ellipsis-h"></i><span>' + w('More', moreTxt) + '</span></a>');
+	var more = $('<a class="bm_i bm_more" href="javascript:;"><i class="fal fa-bars"></i><span>' + w('More', moreTxt) + '</span></a>');
 	box.append(more);
 	// белсенді бет төменгі батырмалардың ішінде болмаса, «Тағы» белсенді болады
 	if (!anyAct) more.addClass('bm_act');
