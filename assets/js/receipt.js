@@ -64,7 +64,7 @@
 		// Басы
 		h += '<div class="head">';
 		if (c.logo_on && c.logo) h += '<div class="rc_logo"><img src="' + esc(c.logo) + '" style="width:' + (+c.logo_w || 60) + '%"></div>';
-		if (c.title_on) h += '<div class="branch_name">' + esc(c.rtitle || d.title) + '</div>';
+		if (c.title_on) h += '<div class="branch_name">' + esc(c.rtitle || d.ptitle) + '</div>';
 		if (c.head_text) h += '<div class="rc_htxt">' + nl(c.head_text) + '</div>';
 		// Негізгі чекте белгі жоқ, тек қайта басқанда (кассадағы order_print.php-дағыдай)
 		h += st;

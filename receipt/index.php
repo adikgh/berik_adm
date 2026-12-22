@@ -41,7 +41,7 @@
 ?>
 <? include "../block/header.php"; ?>
 
-<div class="bl_c cl_page rc_page" data-csrf="<?=$_SESSION['csrf']?>" data-title="<?=htmlspecialchars($br_title)?>" data-bw="<?=$br_w?>" data-code="<?=htmlspecialchars((string)@$br['code'])?>">
+<div class="bl_c cl_page rc_page" data-csrf="<?=$_SESSION['csrf']?>" data-ptitle="<?=htmlspecialchars($br_title)?>" data-bw="<?=$br_w?>" data-code="<?=htmlspecialchars((string)@$br['code'])?>">
 
 	<? if ($rb_on): ?>
 	<nav class="rc_pts">
