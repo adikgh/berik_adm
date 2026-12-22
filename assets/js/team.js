@@ -5,20 +5,28 @@ $(document).ready(function() {
 		$(box).find('.tm_chip').removeClass('tm_chip_act');
 		$(box).find('.tm_chip[data-val="' + val + '"]').addClass('tm_chip_act');
 	}
-	var W = {}, tmLast = '', tmAuto = false, posTouched = false;
+	var W = {}, tmLast = '', sysLock = false, sysPos = 0; // sysPos — жүйедегі рөлі (company_staff.positions_id), Лауазымынан қойылады
+	var sysMap = function () { return JSON.parse($('.tm_sysl').attr('data-sys') || '{}') };
 
 	// лауазымға қарай: ставка/ЗП тек жалақы жазылатындарға; PIN — Менеджер (4) мен Кассир (5)
 	function tmView() {
 		var k = $('.tm_in_k .tm_chip_act'), pay = k.attr('data-pay') == '1';
-		// маман таңдалса — қай жүйеге кіретіні сілтемесімен (жүйедегі рөлі осы маманнан)
-		var st = k.length ? JSON.parse(k.attr('data-site') || '{}') : null;
+		// қай жүйеге, қандай рөлмен кіретіні сілтемесімен
+		var sm = sysMap(), want = Number(k.attr('data-db')) || 0, st = sm[sysPos || want];
 		$('.tm_sysl').toggle(!!(st && st.url));
 		if (st && st.url) { $('.tm_sysl_a').attr('href', st.url).text(st.n + ' · ' + st.host); $('.tm_sysl_r').text(st.r ? ' (рөлі: ' + st.r + ')' : ''); }
+		// бұрыннан бар рөлі лауазымынан өзгеше болса — өзі ауыспайды, осы жерден бір басумен сәйкестенеді
+		var dif = !!(want && sysPos && want != sysPos && W.acc == 1 && sm[want]);
+		$('.tm_sysd').prop('hidden', !dif);
+		if (dif) {
+			$('.tm_sysd span').text(W.fix == 1 ? 'Рөлі басқа компаниядағыдай қалады, сондықтан лауазымынан өзгеше.' : 'Жүйедегі рөлі лауазымынан өзгеше.');
+			$('.tm_sysd_a').toggle(W.fix != 1).text('«' + sm[want].r + '» ету');
+		}
 		$('.tm_pay_sec').toggle(pay); $('.tm_fact_note').toggle(!pay);
 		var acc = $('.tm_in_acc').prop('checked');
 		$('.tm_acc_box').toggle(!!acc);
 		$('.tm_acc_off').toggle(!acc && !!W.acc);
-		var op = ['4', '5'].indexOf($('.tm_in_pos .tm_chip_act').attr('data-val')) != -1;
+		var op = [4, 5].indexOf(sysPos) != -1;
 		$('.tm_code_box').toggle(op);
 	}
 	// бекітулі аты-жөні (басқа компанияда да жұмыс істейді не Директор)
@@ -38,12 +46,11 @@ $(document).ready(function() {
 		$('.tm_in_acc').prop('checked', W.acc == 1);
 		var ph = $('.tm_in_phone');
 		ph.val(W.phone ? (ph.masked ? ph.masked(W.phone) : W.phone) : '');
-		tmChip('.tm_in_pos', W.dbpos || $('.tm_in_k .tm_chip_act').attr('data-db'));
-		posTouched = !!W.dbpos;
+		sysPos = Number(W.dbpos || $('.tm_in_k .tm_chip_act').attr('data-db')) || 0;
 		tmChip('.tm_in_branch', W.branch || 0);
 		$('.tm_in_code, .tm_in_pass').val('');
 		$('.tm_hint').text('').removeClass('tm_hint_warn');
-		tmLast = ''; tmAuto = false;
+		tmLast = ''; sysLock = W.fix == 1;
 		tmRo(W.lock == 1);
 		$('.tm_arh_btn').toggle(!!(W.tid || W.sid));
 		tmView();
@@ -57,12 +64,12 @@ $(document).ready(function() {
 	$('html').on('click', '.tm_row', function(e){ if ($(e.target).closest('a').length) return; var d = $(this).attr('data-w'); if (d && $('.tm_block').length) tmOpen(JSON.parse(d)) });
 	$('html').on('click', '.tm_in_k .tm_chip', function(){
 		tmChip('.tm_in_k', $(this).attr('data-val'));
-		if (!$('.tm_in_pos').hasClass('tm_chips_lock')) tmChip('.tm_in_pos', $(this).attr('data-db')); // жүйедегі рөлі маманнан өзі (бөлек таңдау жоқ)
+		if (!sysLock) sysPos = Number($(this).attr('data-db')) || 0; // жүйедегі рөлі лауазымынан өзі (бөлек таңдау жоқ)
 		if (!W.tid && !W.sid) $('.tm_in_zp').prop('checked', $(this).attr('data-pay') == '1');
 		tmView();
 	});
 	$('html').on('click', '.tm_in_fmt .tm_chip, .tm_in_branch .tm_chip', function(){ tmChip($(this).parent(), $(this).attr('data-val')) });
-	$('html').on('click', '.tm_in_pos .tm_chip', function(){ if ($(this).parent().hasClass('tm_chips_lock')) return; tmChip('.tm_in_pos', $(this).attr('data-val')); posTouched = true; tmView() });
+	$('html').on('click', '.tm_sysd_a', function(e){ e.preventDefault(); if (sysLock) return; sysPos = Number($('.tm_in_k .tm_chip_act').attr('data-db')) || sysPos; tmView() });
 	$('html').on('change', '.tm_in_acc', tmView);
 
 	// сүзгі мен іздеу
@@ -79,18 +86,20 @@ $(document).ready(function() {
 	$('html').on('input change', '.tm_in_phone', function(){
 		if (W.sid) return;
 		var dg = $(this).val().replace(/\D/g, ''), ph = dg.length >= 11 ? dg.slice(-10) : '', hint = $('.tm_hint');
-		if (ph.length < 10) { tmLast = ''; hint.text('').removeClass('tm_hint_warn'); $('.tm_in_pos').removeClass('tm_chips_lock'); return; }
+		// басқа компаниядағы рөліне бекітілген болса, босатылады
+		var free = function () { if (sysLock) { sysLock = false; sysPos = Number($('.tm_in_k .tm_chip_act').attr('data-db')) || 0; tmView() } };
+		if (ph.length < 10) { tmLast = ''; hint.text('').removeClass('tm_hint_warn'); free(); return; }
 		if (ph == tmLast) return;
 		tmLast = ph;
 		$.post('/team/get.php?find', { phone: ph }, function(d){
 			if (ph != tmLast) return;
-			hint.text('').removeClass('tm_hint_warn'); $('.tm_in_pos').removeClass('tm_chips_lock');
+			hint.text('').removeClass('tm_hint_warn'); free();
 			if (!d || !d.name) return;
-			var who = (d.name + ' ' + d.surname).trim(), pn = function (p) { return $('.tm_in_pos .tm_chip[data-val="' + p + '"]').text().trim() };
+			var who = (d.name + ' ' + d.surname).trim(), pn = function (p) { return (sysMap()[p] || {}).r || '' };
 			if (d.staff == 'here') hint.text(who + ' бұрын осы компанияда болған' + (d.pos ? ' (' + pn(d.pos) + ')' : '') + '. Сақтасаңыз, қайта қосылады.');
 			else if (d.staff == 'lead') {
 				hint.text(who + ' басқа компанияда ' + pn(d.pos) + '. Мұнда да тек ' + pn(d.pos) + ' болып кіреді.');
-				tmChip('.tm_in_pos', d.pos); posTouched = true; $('.tm_in_pos').addClass('tm_chips_lock'); tmView();
+				sysPos = Number(d.pos) || 0; sysLock = true; tmView();
 			} else if (d.staff == 'other') hint.addClass('tm_hint_warn').text('Бұл нөмір басқа компанияда жұмысшы болып тіркелген.');
 			else hint.text('Базада бар адам: ' + who + '. Жаңасы жасалмайды, осы адам қосылады.');
 			if (d.staff != 'other' && !$('.tm_in_name').val()) { $('.tm_in_name').val(d.name); $('.tm_in_surname').val(d.surname) }
@@ -108,7 +117,7 @@ $(document).ready(function() {
 				tid: W.tid || 0, sid: W.sid || 0, name: $('.tm_in_name').val(), surname: $('.tm_in_surname').val(),
 				k: $('.tm_in_k .tm_chip_act').attr('data-val'), fmt: $('.tm_in_fmt .tm_chip_act').attr('data-val') || 'd',
 				amount: $('.tm_in_amount').val(), zp: $('.tm_in_zp').prop('checked') ? 1 : 0,
-				acc: $('.tm_in_acc').prop('checked') ? 1 : 0, phone: $('.tm_in_phone').val(), dbpos: $('.tm_in_pos .tm_chip_act').attr('data-val') || 0,
+				acc: $('.tm_in_acc').prop('checked') ? 1 : 0, phone: $('.tm_in_phone').val(), dbpos: sysPos,
 				branch: $('.tm_in_branch .tm_chip_act').attr('data-val') || 0, code: $('.tm_in_code').val(), pass: $('.tm_in_pass').val(),
 			},
 			beforeSend: function(){ mess('Сақталуда..') },
