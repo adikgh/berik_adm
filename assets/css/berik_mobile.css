@@ -90,6 +90,7 @@
 	.bm_i:focus, .bm_tile:focus, .bm_pop_i:focus{ outline: none; }
 	.bm_i:focus-visible{ box-shadow: 0 0 0 2px var(--bm-on); }
 	.bm_act{ color: var(--bm-on); font-weight: 600; }
+	.bm_act i{ font-weight: 400; } /* жұқа иконка, белсендісі сәл қалыңырақ */
 	/* кішірейген күйі */
 	.bm_min .bm_nav_c{ width: 68%; height: 46px; }
 	.bm_min .bm_i span{ height: 0; margin-top: 0; opacity: 0; }
