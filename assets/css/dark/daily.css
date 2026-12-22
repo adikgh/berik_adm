@@ -6,6 +6,8 @@ html.bp-dark .st_card_h + .dr_r, html.bp-dark .dr_two > div > .dr_r:first-child,
 html.bp-dark .dr_res > b{ color: var(--bp-green-ink, #3fd08f); }
 html.bp-dark .dr_res > b.dr_neg{ color: var(--bp-red, #dc2626); }
 html.bp-dark .dr_exp{ color: var(--st-muted); }
+html.bp-dark .dr_page .dr_btn{ border: 0; background: #14301f; color: var(--bp-green-ink, #3fd08f); }
+html.bp-dark .dr_page .dr_btn:hover{ background: #19402c; }
 html.bp-dark .dr_page .dr_f .dr_inp{ border: 1px solid var(--st-line); background: #212824; color: inherit; }
 html.bp-dark .dr_page .dr_f .dr_inp:focus{ outline: 2px solid var(--st-green); }
 html.bp-dark .dr_tb th{ color: var(--st-muted); }

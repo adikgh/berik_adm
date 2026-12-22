@@ -10,6 +10,7 @@
 	// Жалақы (user 2026-12-22): есептелген емес, сол күні нақты «Берілді» деп жазылған сома (company_staff_payout) шегеріледі.
 	//   Курьер — фактімен (тапсырыстардан), Маркетинг — маркетологқа берілгені, жазылмаса саны × баға. Бұл екеуі толық берілген болып саналады.
 	// Бәрі базадан: Касса (ksnap), Расход (company_expense), Жалақы (company_staff_pay / _adj / _payout), курьер — фактімен.
+	// Расход осы беттен де жазылады: «+ Қосу» шапкадағы Расход терезесін ашық тұрған күнге ашады (user 2026-12-22).
 	// Қолмен тек 3 сан жазылады, company_pnl-де dr_ кілтімен сақталады (ОПиУ қосындыларына кірмейді):
 	//   dr_halyk — Халық, dr_minus — соңындағы шегерім, dr_mkt — бір тапсырысқа маркетинг бағасы (келесі күндерге өзі өтеді).
 	if (!$user_id) { header('location: /'); exit(); }
@@ -179,10 +180,11 @@
 	$page_key = 'Daily report';
 	$css = ['stats', 'daily'];
 	$js = ['st_pick'];
+	$qa_on = 1; // Расход терезесі (qa_pop) шапкада «+ Қосу» жоқ кезде де керек
 ?>
 <? include "../block/header.php"; ?>
 
-	<div class="bl_c st_page dr_page" data-ajx-nav=".dr_page">
+	<div class="bl_c st_page dr_page" data-ajx-nav=".dr_page" data-qa-live>
 
 		<div class="st_bar">
 			<div class="st_nav">
@@ -198,7 +200,7 @@
 				<div class="dr_r dr_top"><span><?=t::w('Total', 'Жалпы')?></span><b><?=$sp($sales)?></b></div>
 				<div class="dr_r"><span>RED</span><b><?=$sp($red)?></b></div>
 				<div class="dr_r"><span>Халық</span><?=$inp('dr_halyk', $halyk, 'Халық')?></div>
-				<div class="dr_r"><span><?=t::w('Expense', 'Расход')?></span><b><?=$sp($s_exp)?></b></div>
+				<div class="dr_r"><span><?=t::w('Expense', 'Расход')?> <button type="button" class="dr_btn" data-qa-exp="<?=$d?>"><i class="far fa-plus"></i> <?=t::w('Add', 'Қосу')?></button></span><b><?=$sp($s_exp)?></b></div>
 				<? if ($exp): ?><div class="dr_exp"><? foreach ($exp as $x): ?><div><span><?=$h($x['n'])?></span><span><?=$sp($x['a'])?></span></div><? endforeach ?></div><? endif ?>
 				<div class="dr_r"><span><?=t::w('Couriers', 'Курьерлер')?></span><b><?=$sp($s_cour)?></b></div>
 				<div class="dr_r"><span><?=t::w('Staff', 'Жұмысшылар')?> <em><?=t::w('paid', 'берілді')?></em></span><b><?=$sp($s_all)?></b></div>
