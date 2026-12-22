@@ -71,4 +71,7 @@ html.bp-dark .tm_sysl a{ color: #3fc486; }
 html.bp-dark .tm_rl_sy{ border: 1px solid #2a322d; background: #171c19; }
 html.bp-dark .tm_rl_go{ color: #4ce6a7; }
 html.bp-dark .tm_rl_go:hover{ color: #3fc486; }
+html.bp-dark .tm_sysd{ background: #352914; color: #e7b755; }
+html.bp-dark .tm_sysd a{ color: #3fc486; }
+html.bp-dark .tm_dif{ color: #e6ad4c; }
 }
