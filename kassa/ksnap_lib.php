@@ -439,6 +439,10 @@
 				}
 			}
 			db::query("select RELEASE_LOCK('berik_ksnap')");
+			// Күндік есеп те өзі сақталады. Бет біткен соң: opiu/lib.php-ны беттің өзі де include етеді, екі рет жарияланбасын
+			if ($done) register_shutdown_function(function () use ($done) {
+				try { include_once __DIR__.'/daily_lib.php'; dday::auto($done); } catch (Throwable $e) { error_log('dday: '.$e->getMessage()); }
+			});
 			if ($done) self::tg_day($y); // тек соңғы аяқталған күннің есебі (өткізіп алған күндерді Telegram-ға жібермейміз)
 			return $done;
 		}
