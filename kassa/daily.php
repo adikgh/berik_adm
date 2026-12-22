@@ -15,6 +15,8 @@
 	//   dr_nal — Нал (user 2026-12-22: Қалдының үстінде, Қалды ең соңында),
 	//   dr_bank — Басқа банк (Халықтан бөлек, user 2026-12-22),
 	//   dr_halyk — Халық (банк), dr_minus — соңындағы шегерім, dr_mkt — бір тапсырысқа маркетинг бағасы (келесі күндерге өзі өтеді).
+	// Сақтау (user 2026-12-22): сол сәттегі барлық сан company_daily_report-қа жазылады (бір күнге бір есеп, қайта сақтаса ауысады).
+	//   Сақталған күн ашылғанда сол бекітілген сандар тұрады (тек қарау), ?live=1 — қазіргі дерек, өзгертуге болады. Астында «Тарих».
 	if (!$user_id) { header('location: /'); exit(); }
 	$cmp = (int)$company;
 	// жалақы көрінеді, сондықтан тек Бастық (Жалақы бетіндегі ереже)
@@ -29,15 +31,26 @@
 	$next = date('Y-m-d', strtotime("$d +1 day"));
 
 	// ---------- Сақтау ----------
+	$self = '/kassa/daily.php?d='.$d; $do_save = false;
 	if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-		$k = (string)@$_POST['k'];
-		if (hash_equals($_SESSION['csrf'], (string)@$_POST['csrf']) && in_array($k, ['dr_halyk', 'dr_bank', 'dr_nal', 'dr_minus', 'dr_mkt'], true)) {
-			$v = min(1000000000, (int)preg_replace('/\D/', '', (string)@$_POST['v']));
+		$k = (string)@$_POST['k']; $keys = ['dr_halyk', 'dr_bank', 'dr_nal', 'dr_minus', 'dr_mkt'];
+		$put = function ($k, $v) use ($cmp, $d, $has_b, $user_id) {
+			$v = min(1000000000, (int)preg_replace('/\D/', '', (string)$v));
 			db::query("INSERT INTO company_pnl (company_id, ".($has_b ? "branch_id, " : "")."`day`, `plan`, row_key, amount, upd_by, upd_dt)
 				VALUES ('$cmp', ".($has_b ? "0, " : "")."'$d', 0, '$k', '$v', '".(int)$user_id."', '".date('Y-m-d H:i:s')."')
 				ON DUPLICATE KEY UPDATE amount = VALUES(amount), upd_by = VALUES(upd_by), upd_dt = VALUES(upd_dt)");
+		};
+		$ok = hash_equals($_SESSION['csrf'], (string)@$_POST['csrf']);
+		if ($ok && $k === 'save') { // өрісте жазылып, әлі жіберілмеген сан да кіреді
+			foreach ($keys as $x) if (isset($_POST[$x]) && $_POST[$x] !== '-') $put($x, $_POST[$x]);
+			$do_save = true; // сандар төменде есептелген соң сақталады
+		} elseif ($ok && $k === 'del') {
+			if (sch::tb('company_daily_report')) db::query("delete from company_daily_report where company_id = '$cmp' and id = '".(int)@$_POST['id']."'");
+			header('location: '.$self); exit();
+		} else {
+			if ($ok && in_array($k, $keys, true)) $put($k, @$_POST['v']);
+			header('location: '.$self.(isset($_GET['live']) ? '&live=1' : '')); exit();
 		}
-		header('location: /kassa/daily.php?d='.$d); exit();
 	}
 
 	$sp = function ($v) { return number_format((int)$v, 0, '', ' '); };
@@ -158,12 +171,48 @@
 	$s_give = array_sum(array_column($give_l, 'r')) + array_sum(array_column($give_r, 'r'));
 	$left = $sales - $red - $halyk - $bank - $s_exp - $s_cour - $s_all - $nal;
 
+	// ---------- Сақталған есеп ----------
+	$cur = [];
+	foreach (['sales', 'red', 'halyk', 'bank', 'nal', 'minus', 'exp', 's_exp', 'cour', 's_cour', 'rows', 'orders', 'mkt_rate', 'mkt_row', 's_mkt', 's_acc', 's_all', 's_owe', 'give_l', 'give_r', 's_give', 'left'] as $k) $cur[$k] = $$k;
+	if ($do_save) {
+		db::query("CREATE TABLE IF NOT EXISTS `company_daily_report` (
+			`id` int(11) NOT NULL AUTO_INCREMENT,
+			`company_id` int(11) NOT NULL,
+			`day` date NOT NULL COMMENT 'жұмыс күні (06:00-ден)',
+			`total` bigint(20) NOT NULL DEFAULT 0 COMMENT 'Жалпы',
+			`rest` bigint(20) NOT NULL DEFAULT 0 COMMENT 'Қалды',
+			`data` mediumtext NOT NULL COMMENT 'есептің барлық саны, JSON',
+			`user_id` int(11) NOT NULL DEFAULT 0,
+			`upd_dt` datetime NOT NULL,
+			PRIMARY KEY (`id`),
+			UNIQUE KEY `company_day` (`company_id`, `day`)
+		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Күндік есеп: сақталған күндер'");
+		$js_d = mysqli_real_escape_string(db::$connect, json_encode($cur, JSON_UNESCAPED_UNICODE));
+		db::query("INSERT INTO company_daily_report (company_id, `day`, `total`, `rest`, `data`, user_id, upd_dt)
+			VALUES ('$cmp', '$d', '".(int)$sales."', '".(int)$left."', '$js_d', '".(int)$user_id."', '".date('Y-m-d H:i:s')."')
+			ON DUPLICATE KEY UPDATE `total` = VALUES(`total`), `rest` = VALUES(`rest`), `data` = VALUES(`data`), user_id = VALUES(user_id), upd_dt = VALUES(upd_dt)");
+		header('location: '.$self); exit();
+	}
+	$hist = []; $snap = null; $changed = false;
+	if (sch::tb('company_daily_report')) {
+		$q = db::query("select r.id, r.`day`, r.`total`, r.`rest`, r.upd_dt, u.name uname from company_daily_report r left join `user` u on u.id = r.user_id where r.company_id = '$cmp' order by r.`day` desc limit 60");
+		while ($q && $r = mysqli_fetch_assoc($q)) $hist[] = $r;
+		$q = db::query("select r.*, u.name uname from company_daily_report r left join `user` u on u.id = r.user_id where r.company_id = '$cmp' and r.`day` = '$d' limit 1");
+		$snap = $q ? mysqli_fetch_assoc($q) : null;
+	}
+	$is_snap = false;
+	if ($snap && is_array($x = json_decode($snap['data'], true))) {
+		foreach (['sales', 'red', 'halyk', 'bank', 'nal', 'minus', 's_exp', 's_cour', 's_all', 's_give', 'left'] as $k) if ((int)@$x[$k] !== (int)$cur[$k]) $changed = true;
+		if (!isset($_GET['live'])) { $is_snap = true; foreach ($cur as $k => $v) if (isset($x[$k])) $$k = $x[$k]; }
+	} else $snap = null;
+
 	$m_low = ['', 'қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
 	$title = (int)date('j', strtotime($d)).' '.$m_low[(int)date('n', strtotime($d))].' '.substr($d, 0, 4).($d == $today ? ' · '.t::w('today', 'бүгін') : '');
 
 	// қолмен жазылатын сан: өзгерте салысымен сақталады
-	$inp = function ($k, $v, $label) use ($sp, $h, $d) {
-		return '<form class="dr_f" method="post" action="/kassa/daily.php?d='.$d.'" data-ajx=".dr_page"><input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'"><input type="hidden" name="k" value="'.$k.'">'
+	$inp = function ($k, $v, $label) use ($sp, $h, $self, $snap, $is_snap) {
+		if ($is_snap) return '<b>'.$sp($v).'</b>'; // сақталған есеп — тек қарау
+		return '<form class="dr_f" method="post" action="'.$self.($snap ? '&live=1' : '').'" data-ajx=".dr_page"><input type="hidden" name="csrf" value="'.$h($_SESSION['csrf']).'"><input type="hidden" name="k" value="'.$k.'">'
 			.'<input class="dr_inp" type="text" inputmode="numeric" autocomplete="off" name="v" aria-label="'.$h($label).'" placeholder="0" value="'.($v ? $sp($v) : '').'" onchange="this.form.requestSubmit()"></form>';
 	};
 	// Жұмысшылар кестесінің жолы. $n — дайын HTML
@@ -171,6 +220,7 @@
 		return '<tr'.($cls ? ' class="'.$cls.'"' : '').'><td>'.$n.'</td><td>'.$sp($a).'</td><td>'.$sp($p).'</td><td>'.$sp($r).'</td></tr>';
 	};
 
+	$when = function ($dt) use ($m_low) { $t = strtotime($dt); return (int)date('j', $t).' '.$m_low[(int)date('n', $t)].' '.date('H:i', $t); };
 	$give = function ($l) use ($sp, $h) {
 		$o = ''; foreach ($l as $x) $o .= '<div class="dr_r"><span>'.$h($x['n']).($x['p'] ? ' <em>'.t::w('paid', 'берілді').' '.$sp($x['p']).'</em>' : '').'</span><b>'.$sp($x['r']).'</b></div>';
 		return $o;
@@ -194,7 +244,19 @@
 				<div class="st_nav_t" data-pick="1" data-mode="d" data-d="<?=$d?>" data-today="<?=$today?>" data-url="?d={d}"><?=$title?></div>
 				<? if ($next <= $today): ?><a class="st_nav_b" href="?d=<?=$next?>" aria-label="Келесі күн"><i class="far fa-chevron-right"></i></a><? else: ?><span class="st_nav_b dr_off"><i class="far fa-chevron-right"></i></span><? endif ?>
 			</div>
+			<? if ($snap): ?><div class="st_seg">
+				<a class="st_seg_i<?=$is_snap ? ' st_seg_act' : ''?>" href="?d=<?=$d?>"><?=t::w('Saved', 'Сақталған')?></a>
+				<a class="st_seg_i<?=$is_snap ? '' : ' st_seg_act'?>" href="?d=<?=$d?>&live=1">Live</a>
+			</div><? endif ?>
+			<? if (!$is_snap): ?><form class="dr_save" method="post" action="<?=$self?>" data-ajx=".dr_page">
+				<input type="hidden" name="csrf" value="<?=$h($_SESSION['csrf'])?>"><input type="hidden" name="k" value="save">
+				<? foreach (['dr_halyk', 'dr_bank', 'dr_nal', 'dr_minus', 'dr_mkt'] as $k): ?><input type="hidden" name="<?=$k?>" value="-"><? endforeach ?>
+				<button type="submit" class="dr_go" onclick="var f = this.form; $('.dr_f').each(function () { var v = this.elements.v; if (v.value !== v.defaultValue) f.elements[this.elements.k.value].value = v.value || '0' })"><i class="far fa-check"></i> <?=$snap ? t::w('Save again', 'Қайта сақтау') : t::w('Save', 'Сақтау')?></button>
+			</form><? endif ?>
+			<? if ($hist): ?><a class="dr_hl" href="#dr_hist"><i class="far fa-history"></i> <?=t::w('History', 'Тарих')?></a><? endif ?>
 		</div>
+		<? if ($snap): ?><div class="dr_note"><?=t::w('Saved', 'Сақталған')?>: <?=$when($snap['upd_dt'])?><?=(string)$snap['uname'] !== '' ? ', '.$h($snap['uname']) : ''?>.
+			<? if ($changed): ?><b><?=t::w('Changed after saving', 'Содан кейін деректер өзгерді')?>: <?=t::w('Left', 'Қалды')?> <?=$is_snap ? t::w('now', 'қазір').' '.$sp($cur['left']) : t::w('in saved', 'сақталғанда').' '.$sp($snap['rest'])?>.</b><? endif ?></div><? endif ?>
 
 		<div class="dr_grid">
 			<div class="st_card">
@@ -203,7 +265,7 @@
 				<div class="dr_r"><span>RED</span><b><?=$sp($red)?></b></div>
 				<div class="dr_r"><span>Халық</span><?=$inp('dr_halyk', $halyk, 'Халық')?></div>
 				<div class="dr_r"><span>Басқа банк</span><?=$inp('dr_bank', $bank, 'Басқа банк')?></div>
-				<div class="dr_r"><span><?=t::w('Expense', 'Расход')?> <button type="button" class="dr_btn" data-qa-exp="<?=$d?>"><i class="far fa-plus"></i> <?=t::w('Add', 'Қосу')?></button></span><b><?=$sp($s_exp)?></b></div>
+				<div class="dr_r"><span><?=t::w('Expense', 'Расход')?> <? if (!$is_snap): ?><button type="button" class="dr_btn" data-qa-exp="<?=$d?>"><i class="far fa-plus"></i> <?=t::w('Add', 'Қосу')?></button><? endif ?></span><b><?=$sp($s_exp)?></b></div>
 				<? if ($exp): ?><div class="dr_exp"><? foreach ($exp as $x): ?><div><span><?=$h($x['n'])?></span><span><?=$sp($x['a'])?></span></div><? endforeach ?></div><? endif ?>
 				<div class="dr_r"><span><?=t::w('Couriers', 'Курьерлер')?></span><b><?=$sp($s_cour)?></b></div>
 				<div class="dr_r"><span><?=t::w('Staff', 'Жұмысшылар')?> <em><?=t::w('paid', 'берілді')?></em></span><b><?=$sp($s_all)?></b></div>
@@ -241,6 +303,18 @@
 				<div class="dr_r dr_res"><span><?=t::w('Payout left', 'Берілетін қалдық')?></span><b class="<?=$s_give < $minus ? 'dr_neg' : ''?>"><?=$sp($s_give - $minus)?></b></div>
 			</div>
 		</div>
+
+		<? if ($hist): ?><div class="st_card dr_hist" id="dr_hist">
+			<div class="st_card_h"><?=t::w('History', 'Тарих')?> <span class="st_card_hs"><?=t::w('Saved reports', 'Сақталған есептер')?></span></div>
+			<table class="dr_tb">
+				<thead><tr><th></th><th><?=t::w('Total', 'Жалпы')?></th><th><?=t::w('Left', 'Қалды')?></th><th></th></tr></thead>
+				<tbody><? foreach ($hist as $x): $t = strtotime($x['day']); ?>
+					<tr<?=$x['day'] == $d ? ' class="dr_on"' : ''?>><td><a href="?d=<?=$x['day']?>"><?=(int)date('j', $t).' '.$m_low[(int)date('n', $t)].' '.date('Y', $t)?></a> <em><?=$when($x['upd_dt'])?><?=(string)$x['uname'] !== '' ? ', '.$h($x['uname']) : ''?></em></td>
+						<td><?=$sp($x['total'])?></td><td><?=$sp($x['rest'])?></td>
+						<td><form method="post" action="<?=$self?>" data-ajx=".dr_page"><input type="hidden" name="csrf" value="<?=$h($_SESSION['csrf'])?>"><input type="hidden" name="k" value="del"><input type="hidden" name="id" value="<?=(int)$x['id']?>"><button type="submit" class="dr_del" data-ask="Сақталған есепті өшіресіз бе? Күннің өз деректері қалады." data-ask-danger aria-label="Өшіру"><i class="fal fa-trash-alt"></i></button></form></td></tr>
+				<? endforeach ?></tbody>
+			</table>
+		</div><? endif ?>
 
 	</div>
 
