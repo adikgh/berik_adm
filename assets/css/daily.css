@@ -1,12 +1,12 @@
 /* Отчет ▸ Күндік есеп (/kassa/daily.php), 2026-12-22 */
 .dr_off{ opacity: .3; pointer-events: none; }
-.dr_grid{ display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; align-items: start; margin-bottom: 12px; }
+.dr_grid{ display: grid; grid-template-columns: 1.15fr .85fr 1.7fr; gap: 12px; align-items: start; margin-bottom: 12px; }
 .dr_grid .st_card{ margin-bottom: 0; }
 .dr_r{ display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; border-top: 1px solid var(--st-line); font-size: 15px; }
 .dr_r > span{ min-width: 0; overflow-wrap: anywhere; }
 .dr_r > b{ font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dr_r em{ font-style: normal; font-size: 13px; color: var(--st-muted); }
-.st_card_h + .dr_r, .dr_end > .dr_r:first-child{ border-top: 0; }
+.st_card_h + .dr_r, .dr_two > div > .dr_r:first-child, .dr_end > .dr_r:first-child{ border-top: 0; }
 .dr_top{ font-size: 18px; font-weight: 600; }
 .dr_res{ min-height: 52px; font-size: 20px; font-weight: 600; }
 .dr_res > b{ color: var(--bp-green-ink, #08794b); }
@@ -23,10 +23,12 @@
 .dr_tb th{ padding: 0 0 8px 12px; font-size: 13px; font-weight: 600; color: var(--st-muted); text-align: right; }
 .dr_tb td{ height: 40px; padding: 0 0 0 12px; border-top: 1px solid var(--st-line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dr_tb td:first-child{ padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
-.dr_tb td:nth-child(3), .dr_tb tfoot td{ font-weight: 600; }
+.dr_tb td:nth-child(3), .dr_tb td:last-child:nth-child(2), .dr_tb tfoot td{ font-weight: 600; }
 .dr_tb em{ font-style: normal; font-size: 13px; color: var(--st-muted); }
+.dr_no{ padding: 12px 0; font-size: 14px; color: var(--st-muted); }
+.dr_two{ display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
 .dr_end{ max-width: 420px; margin: 12px 0 0 auto; padding-top: 4px; border-top: 2px solid var(--st-line); }
-@media (max-width: 1000px){ .dr_grid{ grid-template-columns: 1fr; } }
+@media (max-width: 1100px){ .dr_grid{ grid-template-columns: 1fr; } }
 @media (max-width: 640px){
 	.dr_page .dr_f .dr_inp{ height: 40px; font-size: 16px; }
 	.dr_tb{ font-size: 14px; }
@@ -34,5 +36,7 @@
 	.dr_tb th{ font-size: 11px; }
 	.dr_tb td:first-child em{ display: block; font-size: 12px; }
 	.dr_tb td .dr_mk em{ display: inline; }
+	.dr_two{ grid-template-columns: 1fr; }
+	.dr_two > div:first-child:not(:empty) + div > .dr_r:first-child{ border-top: 1px solid var(--st-line); }
 	.dr_end{ max-width: none; }
 }
