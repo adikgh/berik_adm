@@ -4,16 +4,17 @@
 	include_once "ksnap_lib.php";
 
 	// Күндік есеп (user 2026-12-22): дәптерге қолмен жазылатын күн есебінің дәл өзі.
-	//   Жалпы − RED − Халық − Расход − Курьерлер − Жұмысшылар = Қалды.
+	//   Жалпы − RED − Халық − Басқа банк − Расход − Курьерлер − Жұмысшылар = Қалды.
 	// Жұмысшылар (user 2026-12-22): повар, оператор, тех, маркетинг бәрі бір кестеде: Есептелді | Берілді | Берілмеді. Курьерлер — бөлек бөлім.
 	// Төменде «Қолға беріледі» (user 2026-12-22, дәптердің төменгі бөлігі): барлық адам бірге, есептелгені − сол күні берілгені, соңында Шегерім.
 	// Жалақы (user 2026-12-22): есептелген емес, сол күні нақты «Берілді» деп жазылған сома (company_staff_payout) шегеріледі.
 	//   Курьер — фактімен (тапсырыстардан), Маркетинг — маркетологқа берілгені, жазылмаса саны × баға. Бұл екеуі толық берілген болып саналады.
 	// Бәрі базадан: Касса (ksnap), Расход (company_expense), Жалақы (company_staff_pay / _adj / _payout), курьер — фактімен.
 	// Расход осы беттен де жазылады: «+ Қосу» шапкадағы Расход терезесін ашық тұрған күнге ашады (user 2026-12-22).
-	// Қолмен тек 4 сан жазылады, company_pnl-де dr_ кілтімен сақталады (ОПиУ қосындыларына кірмейді):
+	// Қолмен тек 5 сан жазылады, company_pnl-де dr_ кілтімен сақталады (ОПиУ қосындыларына кірмейді):
 	//   dr_nal — Нал (user 2026-12-22; $nal_minus = true болса Қалдыдан шегеріледі, әзірге тек жазба),
-	//   dr_halyk — Халық, dr_minus — соңындағы шегерім, dr_mkt — бір тапсырысқа маркетинг бағасы (келесі күндерге өзі өтеді).
+	//   dr_bank — Басқа банк (Халықтан бөлек, user 2026-12-22),
+	//   dr_halyk — Халық (банк), dr_minus — соңындағы шегерім, dr_mkt — бір тапсырысқа маркетинг бағасы (келесі күндерге өзі өтеді).
 	if (!$user_id) { header('location: /'); exit(); }
 	$cmp = (int)$company;
 	// жалақы көрінеді, сондықтан тек Бастық (Жалақы бетіндегі ереже)
@@ -30,7 +31,7 @@
 	// ---------- Сақтау ----------
 	if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 		$k = (string)@$_POST['k'];
-		if (hash_equals($_SESSION['csrf'], (string)@$_POST['csrf']) && in_array($k, ['dr_halyk', 'dr_nal', 'dr_minus', 'dr_mkt'], true)) {
+		if (hash_equals($_SESSION['csrf'], (string)@$_POST['csrf']) && in_array($k, ['dr_halyk', 'dr_bank', 'dr_nal', 'dr_minus', 'dr_mkt'], true)) {
 			$v = min(1000000000, (int)preg_replace('/\D/', '', (string)@$_POST['v']));
 			db::query("INSERT INTO company_pnl (company_id, ".($has_b ? "branch_id, " : "")."`day`, `plan`, row_key, amount, upd_by, upd_dt)
 				VALUES ('$cmp', ".($has_b ? "0, " : "")."'$d', 0, '$k', '$v', '".(int)$user_id."', '".date('Y-m-d H:i:s')."')
@@ -144,7 +145,7 @@
 	$mkt_row = !$mkt_paid; $s_mkt = $mkt_row ? $orders * $mkt_rate : 0;
 	if ($s_mkt) $rows = array_filter($rows, function ($x) { return !$x['mk']; });
 
-	$halyk = $pnl['dr_halyk'] ?? 0; $nal = $pnl['dr_nal'] ?? 0; $nal_minus = false; $minus = $pnl['dr_minus'] ?? 0;
+	$halyk = $pnl['dr_halyk'] ?? 0; $bank = $pnl['dr_bank'] ?? 0; $nal = $pnl['dr_nal'] ?? 0; $nal_minus = false; $minus = $pnl['dr_minus'] ?? 0;
 	$s_exp = array_sum(array_column($exp, 'a')); $s_cour = $sum($cour);
 	$s_acc = array_sum(array_column($rows, 'a')) + $s_mkt;
 	$s_all = $s_paid + $s_mkt; // шегерілетіні: берілгені
@@ -155,7 +156,7 @@
 	if ($s_mkt) $give_l[] = ['n' => t::w('Marketing', 'Маркетинг'), 'p' => 0, 'r' => $s_mkt];
 	foreach ($cour as $x) { $p = $c_paid[$lc($x['n'])] ?? 0; $give_r[] = ['n' => $x['n'], 'p' => $p, 'r' => max(0, $net($x) - $p)]; }
 	$s_give = array_sum(array_column($give_l, 'r')) + array_sum(array_column($give_r, 'r'));
-	$left = $sales - $red - $halyk - $s_exp - $s_cour - $s_all - ($nal_minus ? $nal : 0);
+	$left = $sales - $red - $halyk - $bank - $s_exp - $s_cour - $s_all - ($nal_minus ? $nal : 0);
 
 	$m_low = ['', 'қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
 	$title = (int)date('j', strtotime($d)).' '.$m_low[(int)date('n', strtotime($d))].' '.substr($d, 0, 4).($d == $today ? ' · '.t::w('today', 'бүгін') : '');
@@ -202,6 +203,7 @@
 				<div class="dr_r dr_top"><span><?=t::w('Total', 'Жалпы')?></span><b><?=$sp($sales)?></b></div>
 				<div class="dr_r"><span>RED</span><b><?=$sp($red)?></b></div>
 				<div class="dr_r"><span>Халық</span><?=$inp('dr_halyk', $halyk, 'Халық')?></div>
+				<div class="dr_r"><span>Басқа банк</span><?=$inp('dr_bank', $bank, 'Басқа банк')?></div>
 				<? if ($nal_minus) echo $nal_row; ?>
 				<div class="dr_r"><span><?=t::w('Expense', 'Расход')?> <button type="button" class="dr_btn" data-qa-exp="<?=$d?>"><i class="far fa-plus"></i> <?=t::w('Add', 'Қосу')?></button></span><b><?=$sp($s_exp)?></b></div>
 				<? if ($exp): ?><div class="dr_exp"><? foreach ($exp as $x): ?><div><span><?=$h($x['n'])?></span><span><?=$sp($x['a'])?></span></div><? endforeach ?></div><? endif ?>
