@@ -79,7 +79,7 @@
 	<div class="pop_bl pop_bl2 att_pop att_tk_pop">
 		<div class="pop_bl_a att_close"></div>
 		<div class="pop_bl_c">
-			<div class="head_c"><h4><i class="fal fa-tasks"></i> Тапсырма беру</h4><div class="btn btn_dd att_close"><i class="fal fa-times"></i></div></div>
+			<div class="head_c"><h4>Тапсырма беру</h4><div class="btn btn_dd att_close"><i class="fal fa-times"></i></div></div>
 			<div class="pop_bl_cl">
 				<label class="att_lb">Не істеу керек<input type="text" class="form_txt att_tk_title" maxlength="200" placeholder="Мысалы: Витринаны сүрту"></label>
 				<label class="att_lb">Толығырақ (міндетті емес)<textarea class="form_txt att_tk_note" maxlength="1000" rows="3"></textarea></label>
@@ -90,11 +90,11 @@
 				</select></label>
 				<div class="att_f2 att_f3">
 					<label class="att_lb">Қайталау<select class="form_txt att_tk_rep"><option value="">Бір рет</option><option value="d">Күн сайын</option><option value="w">Апта сайын</option></select></label>
-					<label class="att_lb">Күні<input type="date" class="form_txt att_tk_day" min="<?=$today?>" value="<?=$today?>"></label>
-					<label class="att_lb">Сағат нешеге дейін<input type="time" class="form_txt att_tk_till"></label>
+					<div class="att_lb">Күні<span class="att_tm att_dt"><input type="hidden" class="att_tk_day" value="<?=$today?>" data-min="<?=$today?>"><button type="button" class="att_tm_b att_tm_on"><?=date('d.m.Y', strtotime($today))?></button></span></div>
+					<div class="att_lb">Нешеге дейін<?=att::tm('att_tk_till', '', 'Уақытсыз')?></div>
 				</div>
-				<div class="att_pl_b"><button type="button" class="cl_btn cl_btn_green att_tk_save"><i class="far fa-check"></i> Беру</button></div>
 			</div>
+			<div class="att_ft"><button type="button" class="cl_btn cl_btn_green att_tk_save">Тапсырма беру</button></div>
 		</div>
 	</div>
 <? endif ?>

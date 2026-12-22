@@ -64,6 +64,7 @@
 		while ($q && $r = mysqli_fetch_assoc($q)) if (isset($people[(int)$r['user_id']]) && $see($people[(int)$r['user_id']]['pos'])) $bad[] = $r;
 	}
 	$h = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
+	$tm = function ($c, $v, $ph, $at = '') { return att::tm($c, $v, $ph, $at); };
 
 	// site setting
 	$menu_name = 'zp';
@@ -146,8 +147,8 @@
 						<? endforeach ?>
 					</div>
 					<? if ($boss): ?><div class="att_fix" data-id="<?=(int)$r['id']?>">
-						<label>Келді <input type="time" class="cl_inp att_fx_in" value="<?=date('H:i', strtotime($r['in_dt']))?>"></label>
-						<label>Кетті <input type="time" class="cl_inp att_fx_out" value="<?=($r['out_dt'] ? date('H:i', strtotime($r['out_dt'])) : '')?>"></label>
+						<div>Келді <?=$tm('att_fx_in', date('H:i', strtotime($r['in_dt'])), 'Қою')?></div>
+						<div>Кетті <?=$tm('att_fx_out', $r['out_dt'] ? date('H:i', strtotime($r['out_dt'])) : '', 'Қою')?></div>
 						<button type="button" class="cl_btn cl_btn_light att_fx_go">Уақытын түзету</button>
 					</div><? endif ?>
 				</td></tr>
@@ -203,36 +204,40 @@
 	<div class="pop_bl pop_bl2 att_pop att_pl_pop">
 		<div class="pop_bl_a att_close"></div>
 		<div class="pop_bl_c">
-			<div class="head_c"><h4><i class="fal fa-map-marker-alt"></i> Жұмыс орындары</h4><div class="btn btn_dd att_close"><i class="fal fa-times"></i></div></div>
+			<div class="head_c"><h4>Жұмыс орындары</h4><div class="btn btn_dd att_close"><i class="fal fa-times"></i></div></div>
 			<div class="pop_bl_cl">
-				<div class="att_pl_l"><? foreach ($places as $p): ?><div class="att_pl_i" data-p="<?=$h(json_encode($p, JSON_UNESCAPED_UNICODE))?>"><i class="fal fa-map-marker-alt"></i><b><?=$h($p['name'])?></b><span><?=(int)$p['radius']?> м</span><i class="fal fa-pen"></i></div><? endforeach ?><div class="att_pl_i att_pl_new"><i class="fal fa-plus"></i><b>Жаңа орын</b></div></div>
-				<div class="att_pl_f">
-					<div class="att_map"></div>
-					<div class="att_map_h">Картаны басып не белгіні сүйреп, есік тұрған жерді көрсетіңіз. 2GIS сілтемесін не координатты қойса да болады.</div>
-					<div class="att_f2"><input type="text" class="form_txt att_pl_link" placeholder="2GIS сілтемесі не 42.3417, 69.5901"><button type="button" class="cl_btn cl_btn_light att_pl_me"><i class="fal fa-location-arrow"></i> Мен тұрған жер</button></div>
-					<label class="att_lb">Атауы<input type="text" class="form_txt att_pl_name" maxlength="80" placeholder="Мысалы: Негізгі точка"></label>
-					<label class="att_lb">Аймақ радиусы: <b class="att_r_t">100 м</b><input type="range" class="att_r" min="100" max="500" step="10" value="100"></label>
-					<div class="att_map_h">100 метрден аз қоюға болмайды: телефон локациясы ғимарат ішінде 20–60 метрге қателеседі.</div>
-					<div class="att_pl_b"><button type="button" class="cl_btn cl_btn_light att_pl_del"><i class="fal fa-archive"></i> Архивке</button><button type="button" class="cl_btn cl_btn_green att_pl_save"><i class="far fa-check"></i> Сақтау</button></div>
+				<div class="att_pl_l"><? if ($places): foreach ($places as $p): ?><div class="att_pl_i" data-p="<?=$h(json_encode($p, JSON_UNESCAPED_UNICODE))?>"><b><?=$h($p['name'])?></b><span><?=(int)$p['radius']?> м</span></div><? endforeach ?><div class="att_pl_i att_pl_new"><i class="far fa-plus"></i><b>Жаңа орын</b></div><? endif ?></div>
+				<div class="att_lb">Картадан іздеу
+					<div class="att_sr"><i class="far fa-search"></i><input type="text" class="att_sr_q" placeholder="Мекенжай, ғимарат не 2GIS сілтемесі" autocomplete="off"><button type="button" class="att_sr_go">Іздеу</button></div>
+					<div class="att_sr_l"></div>
 				</div>
+				<div class="att_mapw"><div class="att_map"></div><button type="button" class="att_pl_me"><i class="fal fa-location-arrow"></i> Мен тұрған жер</button></div>
+				<div class="att_map_h">Есік тұрған жерді картадан басыңыз не белгіні сүйреңіз.</div>
+				<label class="att_lb">Орынның атауы<input type="text" class="form_txt att_pl_name" maxlength="80" placeholder="Мысалы: Негізгі точка"></label>
+				<div class="att_lb att_rw"><span>Аймақ радиусы</span><b class="att_r_t"><?=att::R_MIN?> м</b></div>
+				<input type="range" class="att_r" min="<?=att::R_MIN?>" max="500" step="10" value="<?=att::R_MIN?>" aria-label="Аймақ радиусы">
+				<div class="att_r_l"><span><?=att::R_MIN?> м</span><span>500 м</span></div>
+				<div class="att_map_h">Үй ішінде телефон орнын бірнеше ондаған метрге қате көрсетуі мүмкін, сондықтан «Келдім» тексергенде 50 метрге дейін жеңілдік беріледі. Сыртқа шыққанын iPhone шамамен 100 метр алыстағанда біледі.</div>
 			</div>
+			<div class="att_ft"><button type="button" class="cl_btn cl_btn_light att_pl_del">Архивке</button><button type="button" class="cl_btn cl_btn_green att_pl_save">Сақтау</button></div>
 		</div>
 	</div>
 	<!-- Баптау -->
 	<div class="pop_bl pop_bl2 att_pop att_cf_pop">
 		<div class="pop_bl_a att_close"></div>
 		<div class="pop_bl_c">
-			<div class="head_c"><h4><i class="fal fa-cog"></i> Келу-кету баптауы</h4><div class="btn btn_dd att_close"><i class="fal fa-times"></i></div></div>
+			<div class="head_c"><h4>Келу-кету баптауы</h4><div class="btn btn_dd att_close"><i class="fal fa-times"></i></div></div>
 			<div class="pop_bl_cl">
-				<label class="tm_tg att_tg0"><span class="zp_sw"><input type="checkbox" class="att_cf_shift"<?=($cfg && (int)$cfg['att_shift'] ? ' checked' : '')?>><i></i></span><span><b>Келгенін Сменаға өзі белгілеу</b><br>Қосулы болса, «Келдім» басқан адам Смена бетінде белгіленіп, күндік ставкасы жалақыға өзі жазылады</span></label>
+				<label class="att_cf_sw"><span><b>Келгенін Сменаға өзі белгілеу</b>«Келдім» басқан адам Смена бетінде белгіленіп, күндік ставкасы жалақыға өзі жазылады</span><span class="zp_sw"><input type="checkbox" class="att_cf_shift"<?=($cfg && (int)$cfg['att_shift'] ? ' checked' : '')?>><i></i></span></label>
 				<div class="att_h">Смена басталуы</div>
-				<div class="att_map_h">Осы уақыттан <?=att::LATE_MIN?> минуттан артық кейін келсе — «кешікті». Бос болса кешігу саналмайды.</div>
-				<? foreach ($roles as $k => $r): if ((int)$r['arh']) continue; ?><label class="att_cf_r"><i class="fal <?=$h($r['icon'])?>"></i><span><?=$h($r['name'])?></span><input type="time" class="cl_inp att_cf_t" data-id="<?=(int)$r['id']?>" value="<?=$h(att::hm(@$r['start_t']))?>"></label><? endforeach ?>
+				<div class="att_map_h">Осы уақыттан <?=att::LATE_MIN?> минуттан артық кейін келсе, «кешікті» деп шығады. Уақыты қойылмаса, кешігу саналмайды.</div>
+				<div class="att_cf_r att_cf_all"><i class="fal fa-users"></i><span>Бәріне бірдей</span><?=$tm('att_cf_a', '', 'Қою')?></div>
+				<? foreach ($roles as $k => $r): if ((int)$r['arh']) continue; ?><div class="att_cf_r"><i class="fal <?=$h($r['icon'])?>"></i><span><?=$h($r['name'])?></span><?=$tm('att_cf_t', att::hm(@$r['start_t']), 'Қою', 'data-id="'.(int)$r['id'].'"')?></div><? endforeach ?>
 				<div class="att_h">Тіркелген беттер</div>
-				<? $nf = 0; foreach ($people as $uid => $p) if (isset($faces[$uid])): $nf++; ?><div class="att_cf_r"><i class="fal fa-user"></i><span><?=$h($p['name'])?><em><?=($faces[$uid] ? 'расталған' : 'растауды күтіп тұр')?></em></span><button type="button" class="cl_btn cl_btn_light att_face" data-a="face_del" data-u="<?=$uid?>">Өшіру</button></div><? endif ?>
+				<? $nf = 0; foreach ($people as $uid => $p) if (isset($faces[$uid])): $nf++; ?><div class="att_cf_r"><i class="fal fa-user"></i><span><?=$h($p['name'])?><em><?=($faces[$uid] ? 'расталған' : 'растауды күтіп тұр')?></em></span><button type="button" class="att_tm_b att_face" data-a="face_del" data-u="<?=$uid?>">Өшіру</button></div><? endif ?>
 				<? if (!$nf): ?><div class="att_map_h">Әзірге жоқ. Жұмысшы программаға бірінші рет кіргенде бетін өзі тіркейді.</div><? endif ?>
-				<div class="att_pl_b"><button type="button" class="cl_btn cl_btn_green att_cf_save"><i class="far fa-check"></i> Сақтау</button></div>
 			</div>
+			<div class="att_ft"><button type="button" class="cl_btn cl_btn_green att_cf_save">Сақтау</button></div>
 		</div>
 	</div>
 	<script src="/assets/pl/leaflet/leaflet.js"></script>

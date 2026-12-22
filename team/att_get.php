@@ -44,11 +44,19 @@
 	if (!$boss) att_err('Рұқсат жоқ');
 
 	// ---------- орындар ----------
+	if ($a == 'geo') {
+		$q = mb_substr(trim(strip_tags((string)@$_POST['q'])), 0, 150); $c = null;
+		if (is_numeric(@$_POST['lat']) && is_numeric(@$_POST['lon'])) $c = [(float)$_POST['lat'], (float)$_POST['lon']];
+		if (!$c) $c = att::city(@mysqli_fetch_row(db::query("select city from company where id = '$cmp'"))[0]);
+		if ($q === '') att_out(['ok' => 1, 'city' => $c]); // терезе ашылғанда картаны қалаға жылжыту
+		$l = att::geo($q, $c);
+		$l ? att_out(['ok' => 1, 'list' => $l]) : att_err('Табылмады. Басқаша жазып көріңіз не картадан белгілеңіз');
+	}
 	if ($a == 'place_save') {
 		$nm = mb_substr(trim(strip_tags((string)@$_POST['name'])), 0, 80); $la = @$_POST['lat']; $lo = @$_POST['lon'];
 		if ($nm === '') att_err('Орынның атауын жазыңыз');
 		if (!is_numeric($la) || !is_numeric($lo) || abs($la) > 90 || abs($lo) > 180 || (!(float)$la && !(float)$lo)) att_err('Картадан орнын белгілеңіз');
-		$r = max(100, min(500, (int)@$_POST['radius'])); $la = round((float)$la, 7); $lo = round((float)$lo, 7); $n = att::esc($nm);
+		$r = max(att::R_MIN, min(500, (int)@$_POST['radius'])); $la = round((float)$la, 7); $lo = round((float)$lo, 7); $n = att::esc($nm);
 		if ($id) db::query("update company_staff_att_place set name = '$n', lat = '$la', lon = '$lo', radius = '$r', upd_by = '$uid', upd_dt = '$now' where id = '$id' and company_id = '$cmp'");
 		else {
 			if (count(att::places($cmp)) >= 15) att_err('15 орыннан артық қоса алмайсыз');
