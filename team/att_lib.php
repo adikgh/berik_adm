@@ -1,0 +1,240 @@
+<?php
+	// Келу-кету (user 2026-12-22): жұмысшы Berik POS программасында (iOS) бетімен және жұмыс орнының локациясымен
+	// «Келдім» / «Кеттім» деп белгілейді, смена ашық кезде аймақтан шыққан-кіргені жазылады, тапсырмаларын көреді.
+	//   company_staff_att_place — жұмыс орындары (админкада картадан белгіленеді)
+	//   company_staff_face      — бет үлгісі: 128 сан (суреттен қайта қалпына келмейді); сурет тек Бастық растағанша тұрады
+	//   company_staff_att       — бір келу-кету (смена), company_staff_att_ev — оқиғалар журналы
+	//   company_staff_task, company_staff_task_done — тапсырмалар
+	// Координат сақталмайды: тек орны мен неше метр екені. Сменадан тыс уақытта ешқандай қозғалыс жазылмайды.
+	// API: api/att.php (программа), админ: team/att.php, team/tasks.php, team/att_get.php. SQL: team/att.sql (бет ашылғанда өзі де құрылады).
+	class att {
+		const COS = 0.363;     // SFace: осыдан жоғары болса — сол адам (OpenCV Zoo ұсынған шек)
+		const COS_MIN = 0.30;  // растауға жақын, бірақ жетпеген: қайта түсіруді сұраймыз
+		const OPEN_H = 20;     // осынша сағаттан ескі ашық смена — «кетуін белгілемеген»
+		const LATE_MIN = 5;    // осынша минутқа дейін кешігу саналмайды
+
+		public static function tables() {
+			static $ok = false; if ($ok) return; $ok = true;
+			foreach (self::sql() as $s) db::query($s);
+			if (sch::tb('company_staff_role') && !sch::col('company_staff_role', 'start_t')) @db::query("ALTER TABLE `company_staff_role` ADD COLUMN `start_t` varchar(5) NOT NULL DEFAULT '' COMMENT 'смена басталуы HH:MM, бос = кешігу саналмайды'");
+			if (sch::tb('company_staff_cfg') && !sch::col('company_staff_cfg', 'att_shift')) @db::query("ALTER TABLE `company_staff_cfg` ADD COLUMN `att_shift` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = программада келді десе, Сменада өзі белгіленеді'");
+		}
+		public static function sql() {
+			$e = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci";
+			return [
+				"CREATE TABLE IF NOT EXISTS `company_staff_att_place` (
+					`id` int(11) NOT NULL AUTO_INCREMENT,
+					`company_id` int(11) NOT NULL,
+					`name` varchar(80) NOT NULL,
+					`lat` decimal(10,7) NOT NULL,
+					`lon` decimal(10,7) NOT NULL,
+					`radius` int(11) NOT NULL DEFAULT 100 COMMENT 'метр',
+					`arh` tinyint(1) NOT NULL DEFAULT 0,
+					`upd_by` int(11) DEFAULT NULL,
+					`upd_dt` datetime DEFAULT NULL,
+					PRIMARY KEY (`id`), KEY `cmp` (`company_id`, `arh`)
+				) $e COMMENT='Жұмыс орындары (келу-кету геоаймағы)'",
+				"CREATE TABLE IF NOT EXISTS `company_staff_face` (
+					`id` int(11) NOT NULL AUTO_INCREMENT,
+					`company_id` int(11) NOT NULL,
+					`user_id` int(11) NOT NULL,
+					`vec` text NOT NULL COMMENT 'бет үлгісі: 128 сан, JSON',
+					`photo` mediumblob DEFAULT NULL COMMENT 'тек Бастық растағанша, сосын өшеді',
+					`st` tinyint(1) NOT NULL DEFAULT 0 COMMENT '0 растауды күтеді, 1 расталған',
+					`ok_by` int(11) DEFAULT NULL,
+					`ins_dt` datetime DEFAULT NULL,
+					`upd_dt` datetime DEFAULT NULL,
+					PRIMARY KEY (`id`), UNIQUE KEY `cmp_user` (`company_id`, `user_id`)
+				) $e COMMENT='Жұмысшының бет үлгісі'",
+				"CREATE TABLE IF NOT EXISTS `company_staff_att` (
+					`id` int(11) NOT NULL AUTO_INCREMENT,
+					`company_id` int(11) NOT NULL,
+					`user_id` int(11) NOT NULL,
+					`name` varchar(80) NOT NULL DEFAULT '' COMMENT 'company_staff_pay_tpl.name (сол кездегі)',
+					`pos` varchar(20) NOT NULL DEFAULT '' COMMENT 'company_staff_role.k',
+					`day` date NOT NULL COMMENT 'жұмыс күні (06:00-ден)',
+					`in_dt` datetime NOT NULL,
+					`in_place` int(11) DEFAULT NULL,
+					`in_dist` int(11) DEFAULT NULL COMMENT 'метр',
+					`in_cos` decimal(4,3) DEFAULT NULL COMMENT 'бет ұқсастығы',
+					`out_dt` datetime DEFAULT NULL,
+					`out_place` int(11) DEFAULT NULL COMMENT 'NULL = аймақтан тыс белгіледі',
+					`out_dist` int(11) DEFAULT NULL,
+					`out_cos` decimal(4,3) DEFAULT NULL,
+					`fix_by` int(11) DEFAULT NULL COMMENT 'уақытын қолмен түзеткен',
+					`fix_dt` datetime DEFAULT NULL,
+					PRIMARY KEY (`id`), KEY `cmp_day` (`company_id`, `day`), KEY `user_in` (`user_id`, `in_dt`)
+				) $e COMMENT='Келу-кету: бір жол = бір келу мен кету'",
+				"CREATE TABLE IF NOT EXISTS `company_staff_att_ev` (
+					`id` int(11) NOT NULL AUTO_INCREMENT,
+					`company_id` int(11) NOT NULL,
+					`user_id` int(11) NOT NULL,
+					`att_id` int(11) DEFAULT NULL,
+					`kind` varchar(10) NOT NULL COMMENT 'in, out, enter, exit, geo_off, geo_on, bad_face, bad_place, bad_gps, fix',
+					`place_id` int(11) DEFAULT NULL,
+					`dist` int(11) DEFAULT NULL COMMENT 'метр',
+					`cos` decimal(4,3) DEFAULT NULL,
+					`dt` datetime NOT NULL COMMENT 'оқиға уақыты',
+					`ins_dt` datetime NOT NULL COMMENT 'серверге түскен уақыты',
+					PRIMARY KEY (`id`), UNIQUE KEY `once` (`user_id`, `kind`, `dt`), KEY `att` (`att_id`, `dt`), KEY `cmp_dt` (`company_id`, `dt`)
+				) $e COMMENT='Келу-кету оқиғалары'",
+				"CREATE TABLE IF NOT EXISTS `company_staff_task` (
+					`id` int(11) NOT NULL AUTO_INCREMENT,
+					`company_id` int(11) NOT NULL,
+					`title` varchar(200) NOT NULL,
+					`note` varchar(1000) NOT NULL DEFAULT '',
+					`user_id` int(11) DEFAULT NULL COMMENT 'бір адамға',
+					`pos` varchar(20) DEFAULT NULL COMMENT 'маманға (company_staff_role.k); екеуі де бос = бәріне',
+					`rep` char(1) NOT NULL DEFAULT '' COMMENT 'бос бір рет, d күн сайын, w апта сайын (day-дің апта күні)',
+					`day` date NOT NULL COMMENT 'бір реттік — күні, қайталанатын — басталуы',
+					`till` varchar(5) NOT NULL DEFAULT '' COMMENT 'неше сағатқа дейін HH:MM',
+					`arh` tinyint(1) NOT NULL DEFAULT 0,
+					`ins_by` int(11) DEFAULT NULL,
+					`ins_dt` datetime DEFAULT NULL,
+					PRIMARY KEY (`id`), KEY `cmp` (`company_id`, `arh`, `day`)
+				) $e COMMENT='Жұмысшыларға тапсырма'",
+				"CREATE TABLE IF NOT EXISTS `company_staff_task_done` (
+					`id` int(11) NOT NULL AUTO_INCREMENT,
+					`task_id` int(11) NOT NULL,
+					`day` date NOT NULL,
+					`user_id` int(11) NOT NULL,
+					`note` varchar(300) NOT NULL DEFAULT '',
+					`dt` datetime NOT NULL,
+					PRIMARY KEY (`id`), UNIQUE KEY `once` (`task_id`, `day`)
+				) $e COMMENT='Тапсырма орындалды: күніне бір рет, кім істегені'",
+			];
+		}
+
+		public static function esc($s) { return mysqli_real_escape_string(db::$connect, (string)$s); }
+		private static function row($sql) { $q = db::query($sql); return $q ? mysqli_fetch_assoc($q) : null; }
+		private static function rows($sql) { $o = []; $q = db::query($sql); while ($q && $r = mysqli_fetch_assoc($q)) $o[] = $r; return $o; }
+		// жұмыс күні 06:00-ден
+		public static function bday($t = null) { return date('Y-m-d', ($t === null ? time() : $t) - 6 * 3600); }
+		public static function hm($s) { return preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', trim((string)$s), $m) ? sprintf('%02d:%s', $m[1], $m[2]) : ''; }
+		// минут → «8 сағ 05 мин»
+		public static function dur($min) { $min = max(0, (int)$min); return $min < 60 ? $min.' мин' : intdiv($min, 60).' сағ'.($min % 60 ? ' '.sprintf('%02d', $min % 60).' мин' : ''); }
+
+		// ---------- орындар ----------
+		public static function places($cmp) {
+			$o = [];
+			foreach (self::rows("select * from company_staff_att_place where company_id = '".(int)$cmp."' and arh = 0 order by id") as $r)
+				$o[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => $r['name'], 'lat' => (float)$r['lat'], 'lon' => (float)$r['lon'], 'radius' => (int)$r['radius']];
+			return $o;
+		}
+		public static function dist($la1, $lo1, $la2, $lo2) {
+			$r = 6371000; $a = deg2rad($la2 - $la1); $b = deg2rad($lo2 - $lo1);
+			$h = sin($a / 2) ** 2 + cos(deg2rad($la1)) * cos(deg2rad($la2)) * sin($b / 2) ** 2;
+			return (int)round(2 * $r * asin(min(1, sqrt($h))));
+		}
+		// Ең жақын орын: [орын, метр, ішінде ме]. GPS қатесіне 50 метрге дейін жол береміз
+		public static function near($places, $lat, $lon, $acc) {
+			$best = null;
+			foreach ($places as $p) {
+				$d = self::dist($lat, $lon, $p['lat'], $p['lon']);
+				$in = $d <= $p['radius'] + min(50, max(0, (int)$acc));
+				if (!$best || ($in && !$best[2]) || ($in == $best[2] && $d < $best[1])) $best = [$p, $d, $in];
+			}
+			return $best;
+		}
+
+		// ---------- бет ----------
+		// Программадан келген үлгі: 128 сан, ұзындығы 1-ге келтіріледі. Қате болса null
+		public static function vec($v) {
+			if (!is_array($v) || count($v) != 128) return null;
+			$s = 0; $o = [];
+			foreach ($v as $x) { if (!is_int($x) && !is_float($x)) return null; $x = (float)$x; if (!is_finite($x)) return null; $o[] = $x; $s += $x * $x; }
+			if ($s < 1e-6) return null;
+			$s = sqrt($s);
+			foreach ($o as $i => $x) $o[$i] = round($x / $s, 6);
+			return $o;
+		}
+		public static function cos($a, $b) { $s = 0; for ($i = 0; $i < 128; $i++) $s += $a[$i] * $b[$i]; return max(-1, min(1, $s)); }
+		public static function face($cmp, $uid) { return self::row("select id, vec, st, ins_dt from company_staff_face where company_id = '".(int)$cmp."' and user_id = '".(int)$uid."'"); }
+
+		// ---------- жұмысшы ----------
+		// Жұмысшылар тізіміндегі аты мен маманы; байланбаған болса — жүйедегі аты мен рөлі
+		public static function worker($cmp, $uid, $sys = 0) {
+			$cmp = (int)$cmp; $uid = (int)$uid;
+			$t = self::row("select name, pos from company_staff_pay_tpl where company_id = '$cmp' and user_id = '$uid' and arh = 0 limit 1");
+			if ($t) return ['name' => $t['name'], 'pos' => (string)$t['pos']];
+			$u = self::row("select name, surname from user where id = '$uid'");
+			return ['name' => zpay::clean_name(@$u['name'].' '.@$u['surname']), 'pos' => $sys ? zpay::db_pos($sys) : ''];
+		}
+		// Жүйеге кіретін барлық жұмысшы: [user_id => [name, pos]]
+		public static function people($cmp) {
+			$cmp = (int)$cmp; $o = []; $tpl = [];
+			foreach (self::rows("select user_id, name, pos from company_staff_pay_tpl where company_id = '$cmp' and user_id is not null and arh = 0") as $t) $tpl[(int)$t['user_id']] = $t;
+			foreach (self::rows("select u.id, u.name, u.surname, min(s.positions_id) sys from company_staff s inner join user u on u.id = s.user_id
+				where s.company_id = '$cmp' and s.positions_id != 1 and IFNULL(s.archive, 0) = 0 group by u.id, u.name, u.surname") as $r) {
+				$t = $tpl[(int)$r['id']] ?? null;
+				$o[(int)$r['id']] = ['name' => $t ? $t['name'] : zpay::clean_name($r['name'].' '.$r['surname']), 'pos' => $t && $t['pos'] ? $t['pos'] : zpay::db_pos($r['sys'])];
+			}
+			$ord = array_flip(array_keys(zpay::roles($cmp)));
+			uasort($o, function ($a, $b) use ($ord) { return [$ord[$a['pos']] ?? 99, mb_strtolower($a['name'])] <=> [$ord[$b['pos']] ?? 99, mb_strtolower($b['name'])]; });
+			return $o;
+		}
+
+		// ---------- смена ----------
+		public static function open($cmp, $uid) {
+			return self::row("select * from company_staff_att where company_id = '".(int)$cmp."' and user_id = '".(int)$uid."' and out_dt is null and in_dt > '".date('Y-m-d H:i:s', time() - self::OPEN_H * 3600)."' order by in_dt desc limit 1");
+		}
+		// Оқиға қосу; сол уақыттағы дәл сондай оқиға бар болса — қайталанбайды
+		public static function ev($cmp, $uid, $kind, $x = []) {
+			$v = function ($k) use ($x) { return isset($x[$k]) ? "'".self::esc($x[$k])."'" : 'NULL'; };
+			$now = date('Y-m-d H:i:s');
+			db::query("insert ignore into company_staff_att_ev (company_id, user_id, att_id, kind, place_id, dist, cos, dt, ins_dt)
+				values ('".(int)$cmp."', '".(int)$uid."', ".$v('att').", '".self::esc($kind)."', ".$v('place').", ".$v('dist').", ".$v('cos').", '".self::esc($x['dt'] ?? $now)."', '$now')");
+		}
+		// Сменаның оқиғаларынан: сыртта болған минут, неше рет, қазір сыртта ма, локациясы өшік пе
+		public static function away($a, $evs) {
+			$end = $a['out_dt'] ? strtotime($a['out_dt']) : min(time(), strtotime($a['in_dt']) + self::OPEN_H * 3600);
+			$from = 0; $sec = 0; $n = 0; $off = false;
+			foreach ($evs as $e) {
+				$t = strtotime($e['dt']);
+				if ($t > $end) break;
+				if ($e['kind'] == 'exit' && !$from) { $from = $t; $n++; }
+				elseif ($e['kind'] == 'enter' && $from) { $sec += $t - $from; $from = 0; }
+				elseif ($e['kind'] == 'geo_off') $off = true;
+				elseif ($e['kind'] == 'geo_on') $off = false;
+			}
+			if ($from) $sec += max(0, $end - $from);
+			return ['min' => intdiv($sec, 60), 'n' => $n, 'now' => $from > 0 && !$a['out_dt'], 'off' => $off, 'left' => $from ? date('Y-m-d H:i:s', $from) : ''];
+		}
+		public static function evs($ids) {
+			$o = []; if (!$ids) return $o;
+			foreach (self::rows("select * from company_staff_att_ev where att_id in (".implode(',', array_map('intval', $ids)).") order by dt, id") as $e) $o[(int)$e['att_id']][] = $e;
+			return $o;
+		}
+		// Кешігу (минут): маманның смена басталуы қойылған болса; түнгі уақыт (06:00-ге дейін) келесі күнге жатады
+		public static function late($cmp, $a) {
+			$r = zpay::roles($cmp)[$a['pos']] ?? null; $s = $r ? self::hm(@$r['start_t']) : '';
+			if ($s === '') return 0;
+			$t = strtotime($a['day'].' '.$s.':00'); if ($s < '06:00') $t += 86400;
+			$m = intdiv(strtotime($a['in_dt']) - $t, 60);
+			return $m > self::LATE_MIN ? $m : 0;
+		}
+		public static function miss($a) { return !$a['out_dt'] && strtotime($a['in_dt']) <= time() - self::OPEN_H * 3600; }
+		public static function mins($a) { return $a['out_dt'] ? max(0, intdiv(strtotime($a['out_dt']) - strtotime($a['in_dt']), 60)) : (self::miss($a) ? 0 : max(0, intdiv(time() - strtotime($a['in_dt']), 60))); }
+
+		// ---------- тапсырмалар ----------
+		// Күнге түсетін тапсырмалар (бір реттік орындалмаса — келесі күндерге де көшеді). $uid берілсе — тек соған тиістісі
+		public static function tasks($cmp, $day, $uid = 0, $pos = '') {
+			$cmp = (int)$cmp; $uid = (int)$uid; $day = self::esc($day); $today = self::bday();
+			$w = $uid ? " and (t.user_id = '$uid' or (t.user_id is null and (IFNULL(t.pos, '') = '' or t.pos = '".self::esc($pos)."')))" : '';
+			// бір реттік: орындалу жолы әрдайым t.day-мен жазылады
+			$q = self::rows("select t.*, d.user_id d_uid, d.note d_note, d.dt d_dt from company_staff_task t
+				left join company_staff_task_done d on d.task_id = t.id and d.day = if(t.rep = '', t.day, '$day')
+				where t.company_id = '$cmp' and t.arh = 0 and t.day <= '$day'
+				and (t.rep = 'd' or (t.rep = 'w' and weekday(t.day) = weekday('$day'))
+					or (t.rep = '' and (t.day = '$day' or ('$day' = '$today' and (d.id is null or date(d.dt - interval 6 hour) = '$day')))))$w
+				order by (d.id is not null), (t.till = ''), t.till, t.id");
+			return $q;
+		}
+		public static function task_late($t, $day) {
+			if ($t['d_uid']) return false;
+			if ($t['rep'] === '' && $t['day'] < $day) return true;
+			if ($t['till'] === '') return $day < self::bday();
+			$x = strtotime($day.' '.$t['till'].':00'); if ($t['till'] < '06:00') $x += 86400;
+			return time() > $x;
+		}
+	}

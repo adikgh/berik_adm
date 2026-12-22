@@ -26,19 +26,7 @@
 		$can = zpay::shift_can($cmp, $user_id, @$user_right['positions_id']);
 		if ($can !== true && !in_array($ps, (array)$can, true)) zp_out(['ok' => 0, 'err' => 'Бұл адамның сменасын белгілеуге рұқсатыңыз жоқ']);
 		if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d) || $d > $today_bd) zp_out(['ok' => 0, 'err' => 'Күн қате']);
-		$on = !empty($_POST['on']); $n = mysqli_real_escape_string(db::$connect, $nm);
-		if ($on) db::query("insert ignore into company_staff_shift (company_id, day, name, pos, upd_by, ins_dt) values ('$cmp', '$d', '$n', '$ps', '".(int)$user_id."', '".date('Y-m-d H:i:s')."')");
-		else db::query("delete from company_staff_shift where company_id = '$cmp' and day = '$d' and name = '$n'");
-		$t = mysqli_fetch_assoc(db::query("select * from company_staff_pay_tpl where company_id = '$cmp' and name = '$n' and arh = 0 limit 1"));
-		if (zpay::pos_rk($ps) !== '' && (!$t || ((@$t['fmt'] ?: 'd') == 'd' && (int)$t['zp']))) {
-			$ex = mysqli_fetch_assoc(db::query("select amount from company_staff_pay where company_id = '$cmp' and name = '$n' and fmt = 'd' and d_from = '$d' limit 1"));
-			if ($on && (!$ex || (int)$ex['amount'] <= 0)) {
-				$a = $t ? (int)$t['amount'] : 0;
-				if ($a <= 0) $a = (int)@mysqli_fetch_assoc(db::query("select amount from company_staff_pay where company_id = '$cmp' and name = '$n' and fmt = 'd' and amount > 0 and d_from < '$d' order by d_from desc limit 1"))['amount'];
-				if ($a > 0) zpay::put($cmp, $has_b, 0, $nm, $ps, 'd', $d, $d, $a, (int)$user_id, true);
-				elseif ($ex) zpay::put($cmp, $has_b, 0, $nm, $ps, 'd', $d, $d, -1, (int)$user_id, true);
-			} elseif (!$on) zpay::put($cmp, $has_b, 0, $nm, $ps, 'd', $d, $d, 0, (int)$user_id, true);
-		}
+		zpay::shift_set($cmp, $has_b, $nm, $ps, $d, !empty($_POST['on']), $user_id);
 		zp_out(['ok' => 1]);
 	}
 
