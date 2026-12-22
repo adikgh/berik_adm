@@ -11,6 +11,7 @@
 		const COS = 0.363;     // SFace: осыдан жоғары болса — сол адам (OpenCV Zoo ұсынған шек)
 		const COS_MIN = 0.30;  // растауға жақын, бірақ жетпеген: қайта түсіруді сұраймыз
 		const OPEN_H = 20;     // осынша сағаттан ескі ашық смена — «кетуін белгілемеген»
+		const R_MIN = 30;      // аймақтың ең аз радиусы, метр (user 2026-12-22); «Келдім» тексергенде GPS қатесіне 50 метрге дейін қосылады (near)
 		const LATE_MIN = 5;    // осынша минутқа дейін кешігу саналмайды
 
 		public static function tables() {
@@ -111,6 +112,10 @@
 		// жұмыс күні 06:00-ден
 		public static function bday($t = null) { return date('Y-m-d', ($t === null ? time() : $t) - 6 * 3600); }
 		public static function hm($s) { return preg_match('/^([01]?\d|2[0-3]):([0-5]\d)$/', trim((string)$s), $m) ? sprintf('%02d:%s', $m[1], $m[2]) : ''; }
+		// Сағат өрісі: өз таңдағышымыз ашылады (assets/js/att.js), мәні жасырын input-та
+		public static function tm($cls, $v, $ph, $attr = '') {
+			return '<span class="att_tm"><input type="hidden" class="'.$cls.'" value="'.$v.'" '.$attr.'><button type="button" class="att_tm_b'.($v !== '' ? ' att_tm_on' : '').'" data-ph="'.$ph.'">'.($v !== '' ? $v : $ph).'</button></span>';
+		}
 		// минут → «8 сағ 05 мин»
 		public static function dur($min) { $min = max(0, (int)$min); return $min < 60 ? $min.' мин' : intdiv($min, 60).' сағ'.($min % 60 ? ' '.sprintf('%02d', $min % 60).' мин' : ''); }
 
@@ -135,6 +140,51 @@
 				if (!$best || ($in && !$best[2]) || ($in == $best[2] && $d < $best[1])) $best = [$p, $d, $in];
 			}
 			return $best;
+		}
+
+		// ---------- картадан іздеу ----------
+		private static function http($url) {
+			if (!function_exists('curl_init')) return null;
+			$ch = curl_init($url);
+			curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8, CURLOPT_USERAGENT => 'berik-pos-admin/1.0', CURLOPT_HTTPHEADER => ['Accept-Language: ru']]);
+			$b = curl_exec($ch); curl_close($ch);
+			$j = is_string($b) ? json_decode($b, true) : null;
+			return is_array($j) ? $j : null;
+		}
+		public static function geo_2gis($j) {
+			$o = [];
+			foreach ((array)@$j['result']['items'] as $r) if (isset($r['point']['lat'], $r['point']['lon']))
+				$o[] = ['name' => (string)(@$r['name'] ?: @$r['full_name']), 'addr' => (string)(@$r['address_name'] ?: @$r['full_name']), 'lat' => (float)$r['point']['lat'], 'lon' => (float)$r['point']['lon']];
+			return $o;
+		}
+		public static function geo_osm($j) {
+			$o = [];
+			foreach ((array)$j as $r) if (isset($r['lat'], $r['lon'])) {
+				$a = array_map('trim', explode(',', (string)@$r['display_name']));
+				$o[] = ['name' => (string)(@$r['name'] ?: $a[0]), 'addr' => implode(', ', array_slice($a, 0, 4)), 'lat' => (float)$r['lat'], 'lon' => (float)$r['lon']];
+			}
+			return $o;
+		}
+		private static function osm($q, $c = null) {
+			$p = ['q' => $q, 'format' => 'jsonv2', 'limit' => 6, 'countrycodes' => 'kz'];
+			if ($c) $p += ['viewbox' => ($c[1] - .3).','.($c[0] + .2).','.($c[1] + .3).','.($c[0] - .2), 'bounded' => 1];
+			return self::geo_osm(self::http('https://nominatim.openstreetmap.org/search?'.http_build_query($p)));
+		}
+		// Компания қаласының ортасы [lat, lon] (сессияда сақталады)
+		public static function city($city) {
+			$city = trim((string)$city); if ($city === '') return null;
+			$k = 'geo_city_'.md5(mb_strtolower($city));
+			if (!isset($_SESSION[$k])) { $r = self::osm($city); if (!$r) return null; $_SESSION[$k] = [$r[0]['lat'], $r[0]['lon']]; }
+			return $_SESSION[$k];
+		}
+		// Орын не мекенжай іздеу: 2GIS (кілті dev ▸ Кілттер, sys_setting.map_2gis_key), таппаса OpenStreetMap. $c — айналасынан іздейтін нүкте
+		public static function geo($q, $c) {
+			$key = sys_set('map_2gis_key');
+			if ($key !== '' && $c) {
+				$r = self::geo_2gis(self::http('https://catalog.api.2gis.com/3.0/items?'.http_build_query(['q' => $q, 'lon' => $c[1], 'lat' => $c[0], 'radius' => 40000, 'page_size' => 8, 'fields' => 'items.point', 'key' => $key])));
+				if ($r) return $r;
+			}
+			return self::osm($q, $c) ?: [];
 		}
 
 		// ---------- бет ----------
