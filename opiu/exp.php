@@ -67,7 +67,7 @@
 		if ($v <= 0) ex_out(['ok' => 0, 'err' => 'Соманы жазыңыз']);
 		$st = mysqli_prepare(db::$connect, "INSERT INTO company_expense (company_id, `day`, row_key, amount, note, pay, user_id, ins_dt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
 		$uid = intval($user_id); $now = date('Y-m-d H:i:s');
-		mysqli_stmt_bind_param($st, 'ississsis', $company, $d, $k, $v, $note, $pay, $uid, $now);
+		mysqli_stmt_bind_param($st, 'ississis', $company, $d, $k, $v, $note, $pay, $uid, $now);
 		if (!mysqli_stmt_execute($st)) ex_out(['ok' => 0, 'err' => 'Сақталмады']);
 		$pnl_add($d, $k, $v);
 		ex_out(['ok' => 1] + $list($d));

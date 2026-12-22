@@ -37,8 +37,9 @@
 	var MNB = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];
 	function dname(d) { var t = new Date(d + 'T00:00:00'); return t.getDate() + ' ' + MN[t.getMonth()]; }
 	// user 2026-12-21: «қосу дегенде күн таңдалмасын, ағымдағы күн қосылсын» — күн өрісі жоқ, әрқашан бүгін (тақырыпта көрінеді)
-	function dayToday(today) {
-		if ($p) $p.find('.qap_t').html($p.find('.qap_t').text() + '<em class="qap_td">' + dname(today) + ' · бүгін</em>');
+	// past — бүгін емес, басқа күнге ашылды (Күндік есеп)
+	function dayToday(today, past) {
+		if ($p) $p.find('.qap_t').html($p.find('.qap_t').text() + '<em class="qap_td">' + dname(today) + (past ? '' : ' · бүгін') + '</em>');
 		return '<div class="qap_dayf" data-today="' + today + '" hidden></div>';
 	}
 	// Накладной: күнді таңдауға болады (user «тек накладной басқа»)
@@ -88,10 +89,14 @@
 		$f.trigger('qap_day');
 	});
 
+	// Терезеде жазылған дерек артындағы бетте де бірден көрінсін: [data-qa-live] блогы жаңарады (Күндік есеп)
+	function live() { if (window.ajx && $('[data-qa-live]').length) ajx('[data-qa-live]'); }
+
 	// ---------- Расход ----------
-	function openExp() {
+	// day — қай күнге жазылады (Күндік есепте ашық тұрған күн), бос болса бүгін
+	function openExp(day) {
 		var b = shell('fa-receipt', 'Расход қосу');
-		get('/opiu/exp.php').then(function (r) {
+		get('/opiu/exp.php' + (day ? '?d=' + day : '')).then(function (r) {
 			if (!r.ok) { b.html('<div class="qap_empty">' + esc(r.err || 'Қате') + '</div>'); return; }
 			var h = '<div class="qap_f"><div class="qap_l">Санат</div>', g = null;
 			r.cats.forEach(function (c) {
@@ -102,14 +107,14 @@
 				+ '<div class="qap_f"><div class="qap_l">Сома</div><input class="qap_in qap_big qap_sum" inputmode="numeric" placeholder="0"></div>'
 				+ '<div class="qap_f"><div class="qap_l">Не үшін</div><input class="qap_in qap_note" maxlength="255" placeholder="Мысалы: газ баллон, пакет, такси"></div>'
 				+ '<div class="qap_f"><div class="qap_l">Төлем</div><div class="qap_chips qap_pay"><div class="qap_chip qap_on" data-v="cash">Қолма-қол</div><div class="qap_chip" data-v="kaspi">Kaspi</div><div class="qap_chip" data-v="card">Карта</div><div class="qap_chip" data-v="other">Басқа</div></div></div>'
-				+ dayToday(r.today)
+				+ dayToday(r.d, r.d !== r.today)
 				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_go"><i class="far fa-plus"></i> Қосу</button></div>'
 				+ '<div class="qap_list"></div>';
 			b.html(h);
 			// бір топта бірнеше chips блогы: таңдау барлық санатта біреу
 			b.on('click', '.qap_cat .qap_chip', function () { b.find('.qap_cat .qap_chip').not(this).removeClass('qap_on'); });
 			var list = function (x) {
-				var s = '<div class="qap_lh"><span>Бүгінгі расходтар</span><span>' + money(x.sum) + '</span></div>';
+				var s = '<div class="qap_lh"><span>' + (r.d === r.today ? 'Бүгінгі расходтар' : 'Осы күннің расходтары') + '</span><span>' + money(x.sum) + '</span></div>';
 				if (!x.items.length) s += '<div class="qap_empty">Әзірге жоқ</div>';
 				x.items.forEach(function (i) { s += '<div class="qap_li"><div class="qap_li_m"><b>' + esc(i.cat) + '</b><span>' + esc([i.note, i.pay, i.time, i.who].filter(Boolean).join(' · ')) + '</span></div><div class="qap_li_s">' + money(i.amount) + '</div><div class="qap_li_d" data-id="' + i.id + '" title="Өшіру"><i class="fal fa-trash-alt"></i></div></div>'; });
 				b.find('.qap_list').html(s);
@@ -124,14 +129,14 @@
 				post('/opiu/exp.php?add', d).then(function (x) {
 					btn.classList.remove('qap_wait');
 					if (!x.ok) return toast(x.err || 'Қате');
-					toast('Расход қосылды, ОПиУ-ға түсті', 1); list(x);
+					toast('Расход қосылды, ОПиУ-ға түсті', 1); list(x); live();
 					b.find('.qap_sum, .qap_note').val(''); b.find('.qap_sum').focus();
 				});
 			});
 			b.on('click', '.qap_li_d', function () {
 				var id = this.getAttribute('data-id');
 				if (!confirm('Расходты өшіресіз бе?')) return;
-				post('/opiu/exp.php?del', { id: id }).then(function (x) { if (!x.ok) return toast(x.err || 'Қате'); toast('Өшірілді', 1); list(x); });
+				post('/opiu/exp.php?del', { id: id }).then(function (x) { if (!x.ok) return toast(x.err || 'Қате'); toast('Өшірілді', 1); list(x); live(); });
 			});
 		});
 	}
@@ -179,14 +184,14 @@
 				post('/team/zp_quick.php?add&d=' + d.d, d).then(function (x) {
 					btn.classList.remove('qap_wait');
 					if (!x.ok) return toast(x.err || 'Қате');
-					toast({ p: 'Берілді деп жазылды', b: 'Бонус жазылды', f: 'Штраф жазылды' }[d.kind], 1);
+					toast({ p: 'Берілді деп жазылды', b: 'Бонус жазылды', f: 'Штраф жазылды' }[d.kind], 1); live();
 					people = x.people; who(); list(x.items); b.find('.qap_sum, .qap_note').val('');
 				});
 			});
 			b.on('click', '.qap_li_d', function () {
 				var id = this.getAttribute('data-id');
 				if (!confirm('Жазбаны өшіресіз бе?')) return;
-				post('/team/zp_quick.php?del&d=' + dayVal(), { id: id }).then(function (x) { if (!x.ok) return toast(x.err || 'Қате'); toast('Өшірілді', 1); people = x.people; who(); list(x.items); });
+				post('/team/zp_quick.php?del&d=' + dayVal(), { id: id }).then(function (x) { if (!x.ok) return toast(x.err || 'Қате'); toast('Өшірілді', 1); people = x.people; who(); list(x.items); live(); });
 			});
 		});
 	}
@@ -336,6 +341,7 @@
 		});
 	}
 
+	$(document).on('click', '[data-qa-exp]', function (e) { e.preventDefault(); openExp(this.getAttribute('data-qa-exp')); });
 	$(document).on('click', '.qa_i[data-qa]', function (e) {
 		e.preventDefault(); $('.head_qa').removeClass('qa_on'); $('body').removeClass('bm_open'); $('.bm_pop, .acc_menu').removeClass('menu_act');
 		({ exp: openExp, sh: openSh, zp: openZp, wb: openWb })[this.getAttribute('data-qa')]();
