@@ -258,7 +258,7 @@
 			$cols = [];
 			for ($t = strtotime($r_start); $t < strtotime($r_end); $t += 86400) $cols[] = date('Y-m-d', $t);
 			$shares = rnp_shares($company, $fb, $branches, $cols, $bd, $p_start, $p_to);
-			foreach (rnp_pnl_vals($company, $fb, $shares, "`day`", $r_start, $r_end) as $d => $x) foreach ($x as $k => $v) { $m[$k] = intval(@$m[$k]) + $v; if ($v) $filled = true; if ($k == 'cost' && $v) $man_cost[$d] = 1; }
+			foreach (rnp_pnl_vals($company, $fb, $shares, "`day`", $r_start, $r_end) as $d => $x) foreach ($x as $k => $v) { $m[$k] = intval(@$m[$k]) + $v; if ($v && strpos($k, 'dr_') !== 0) $filled = true; if ($k == 'cost' && $v) $man_cost[$d] = 1; }
 		}
 		// себес: автомат, қолмен жазылған күндерде — қолмен жазылғаны
 		$auto = rnp_cost_auto($company, $fb, $bd, $p_start, $p_to);
