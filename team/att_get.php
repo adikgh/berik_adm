@@ -19,27 +19,8 @@
 	$a = (string)@$_POST['a']; $id = (int)@$_POST['id']; $uid = (int)$user_id; $now = date('Y-m-d H:i:s');
 
 	// ---------- тапсырма ----------
-	if ($a == 'task_add') {
-		$ti = mb_substr(trim(strip_tags((string)@$_POST['title'])), 0, 200); $nt = mb_substr(trim(strip_tags((string)@$_POST['note'])), 0, 1000);
-		if ($ti === '') att_err('Не істеу керегін жазыңыз');
-		$w = (string)@$_POST['who']; $u = 'NULL'; $p = 'NULL'; $pk = '';
-		if (preg_match('/^u:(\d+)$/', $w, $m)) { $pl = att::people($cmp); if (!isset($pl[(int)$m[1]])) att_err('Жұмысшы табылмады'); $u = "'".(int)$m[1]."'"; $pk = $pl[(int)$m[1]]['pos']; }
-		elseif (preg_match('/^p:([a-z_]+)$/', $w, $m)) { if (!isset(zpay::w_pos_on($cmp)[$m[1]])) att_err('Маман табылмады'); $p = "'".$m[1]."'"; $pk = $m[1]; }
-		if (!$boss && !in_array($pk, $can, true)) att_err('Бұл адамға тапсырма беруге рұқсатыңыз жоқ');
-		$rp = in_array(@$_POST['rep'], ['d', 'w'], true) ? $_POST['rep'] : '';
-		$d = (string)@$_POST['day']; if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d) || $d < att::bday()) att_err('Күнін тексеріңіз');
-		$ok = db::query("insert into company_staff_task (company_id, title, note, user_id, pos, rep, day, till, ins_by, ins_dt)
-			values ('$cmp', '".att::esc($ti)."', '".att::esc($nt)."', $u, $p, '$rp', '$d', '".att::hm(@$_POST['till'])."', '$uid', '$now')");
-		$ok ? att_out(['ok' => 1]) : att_err('Сақталмады');
-	}
-	if ($a == 'task_del') {
-		$t = mysqli_fetch_assoc(db::query("select * from company_staff_task where id = '$id' and company_id = '$cmp'"));
-		if (!$t) att_err('Тапсырма табылмады');
-		$pk = $t['user_id'] ? (att::people($cmp)[(int)$t['user_id']]['pos'] ?? '') : (string)$t['pos'];
-		if (!$boss && !in_array($pk, $can, true) && (int)$t['ins_by'] != $uid) att_err('Рұқсат жоқ');
-		db::query("update company_staff_task set arh = 1 where id = '$id'");
-		att_out(['ok' => 1]);
-	}
+	if ($a == 'task_add') { $e = att::task_add($cmp, $uid, $can, $_POST); $e === '' ? att_out(['ok' => 1]) : att_err($e); }
+	if ($a == 'task_del') { $e = att::task_del($cmp, $uid, $can, $id); $e === '' ? att_out(['ok' => 1]) : att_err($e); }
 
 	if (!$boss) att_err('Рұқсат жоқ');
 

@@ -84,6 +84,13 @@ function alias_gate() {
 		exit();
 	}
 
+	// «Тек программа арқылы» қосулы компания: Раздача мен Повардың тапсырыс беттері жабық, программаға шақырады (config/app_only.php)
+	if ($user_id && in_array((int)$user_right['positions_id'], [8, 9], true) && preg_match('~^/orders/(dist|kitchen)/~', $self)) {
+		require_once __DIR__ . '/app_only.php';
+		if (app_only_on($company) && !app_only_skip()) app_only_page(@$GLOBALS['ui_lang'] == 'ru', $alias == 'ktc'
+			? ['/products/stop/' => t::w('Stop list', 'Стоп-лист'), '/waybill/' => t::w('Waybill', 'Накладной')] : ['/kassa/' => t::w('Cashbox', 'Касса')]);
+	}
+
 	// Кухня: накладной мен ревизия тек жоба (бұрынғы Кухня сайтындағыдай) — қабылдау, төлем, ревизияны аяқтау админде
 	if ($alias == 'ktc') {
 		if ($self == '/waybill/get.php') {

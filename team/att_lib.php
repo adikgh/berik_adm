@@ -14,9 +14,12 @@
 		const R_MIN = 30;      // аймақтың ең аз радиусы, метр (user 2026-12-22); «Келдім» тексергенде GPS қатесіне 50 метрге дейін қосылады (near)
 		const LATE_MIN = 5;    // осынша минутқа дейін кешігу саналмайды
 
+		const Q_DT = "ALTER TABLE `company_staff_att` ADD COLUMN IF NOT EXISTS `q_dt` datetime DEFAULT NULL COMMENT 'курьер кезекке тұрған уақыты, NULL = кезекте емес'";
+
 		public static function tables() {
 			static $ok = false; if ($ok) return; $ok = true;
 			foreach (self::sql() as $s) db::query($s);
+			if (!sch::col('company_staff_att', 'q_dt')) @db::query(self::Q_DT);
 			if (sch::tb('company_staff_role') && !sch::col('company_staff_role', 'start_t')) @db::query("ALTER TABLE `company_staff_role` ADD COLUMN `start_t` varchar(5) NOT NULL DEFAULT '' COMMENT 'смена басталуы HH:MM, бос = кешігу саналмайды'");
 			if (sch::tb('company_staff_cfg') && !sch::col('company_staff_cfg', 'att_shift')) @db::query("ALTER TABLE `company_staff_cfg` ADD COLUMN `att_shift` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = программада келді десе, Сменада өзі белгіленеді'");
 		}
@@ -210,14 +213,15 @@
 			$u = self::row("select name, surname from user where id = '$uid'");
 			return ['name' => zpay::clean_name(@$u['name'].' '.@$u['surname']), 'pos' => $sys ? zpay::db_pos($sys) : ''];
 		}
-		// Жүйеге кіретін барлық жұмысшы: [user_id => [name, pos]]
+		// Создатель мен Директордан келу-кету сұралмайды (user 2026-12-22), сондықтан олар мұнда жоқ
+		// Жүйеге кіретін барлық жұмысшы: [user_id => [sys, name, pos]]
 		public static function people($cmp) {
 			$cmp = (int)$cmp; $o = []; $tpl = [];
 			foreach (self::rows("select user_id, name, pos from company_staff_pay_tpl where company_id = '$cmp' and user_id is not null and arh = 0") as $t) $tpl[(int)$t['user_id']] = $t;
 			foreach (self::rows("select u.id, u.name, u.surname, min(s.positions_id) sys from company_staff s inner join user u on u.id = s.user_id
-				where s.company_id = '$cmp' and s.positions_id != 1 and IFNULL(s.archive, 0) = 0 group by u.id, u.name, u.surname") as $r) {
+				where s.company_id = '$cmp' and IFNULL(s.archive, 0) = 0 group by u.id, u.name, u.surname having sys not in (1, 2)") as $r) {
 				$t = $tpl[(int)$r['id']] ?? null;
-				$o[(int)$r['id']] = ['name' => $t ? $t['name'] : zpay::clean_name($r['name'].' '.$r['surname']), 'pos' => $t && $t['pos'] ? $t['pos'] : zpay::db_pos($r['sys'])];
+				$o[(int)$r['id']] = ['sys' => (int)$r['sys'], 'name' => $t ? $t['name'] : zpay::clean_name($r['name'].' '.$r['surname']), 'pos' => $t && $t['pos'] ? $t['pos'] : zpay::db_pos($r['sys'])];
 			}
 			$ord = array_flip(array_keys(zpay::roles($cmp)));
 			uasort($o, function ($a, $b) use ($ord) { return [$ord[$a['pos']] ?? 99, mb_strtolower($a['name'])] <=> [$ord[$b['pos']] ?? 99, mb_strtolower($b['name'])]; });
@@ -279,6 +283,30 @@
 					or (t.rep = '' and (t.day = '$day' or ('$day' = '$today' and (d.id is null or date(d.dt - interval 6 hour) = '$day')))))$w
 				order by (d.id is not null), (t.till = ''), t.till, t.id");
 			return $q;
+		}
+		// Тапсырма беру (админ беті мен программа ортақ). $can — zpay::shift_can: true не өз мамандары. Қайтарады: '' не қатенің мәтіні
+		public static function task_add($cmp, $uid, $can, $in) {
+			$cmp = (int)$cmp; $uid = (int)$uid;
+			$ti = mb_substr(trim(strip_tags((string)@$in['title'])), 0, 200); $nt = mb_substr(trim(strip_tags((string)@$in['note'])), 0, 1000);
+			if ($ti === '') return 'Не істеу керегін жазыңыз';
+			$w = (string)@$in['who']; $u = 'NULL'; $p = 'NULL'; $pk = '';
+			if (preg_match('/^u:(\d+)$/', $w, $m)) { $pl = self::people($cmp); if (!isset($pl[(int)$m[1]])) return 'Жұмысшы табылмады'; $u = "'".(int)$m[1]."'"; $pk = $pl[(int)$m[1]]['pos']; }
+			elseif (preg_match('/^p:([a-z_]+)$/', $w, $m)) { if (!isset(zpay::w_pos_on($cmp)[$m[1]])) return 'Маман табылмады'; $p = "'".$m[1]."'"; $pk = $m[1]; }
+			if ($can !== true && !in_array($pk, $can, true)) return 'Бұл адамға тапсырма беруге рұқсатыңыз жоқ';
+			$rp = in_array(@$in['rep'], ['d', 'w'], true) ? $in['rep'] : '';
+			$d = (string)@$in['day']; if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d) || $d < self::bday()) return 'Күнін тексеріңіз';
+			$ok = db::query("insert into company_staff_task (company_id, title, note, user_id, pos, rep, day, till, ins_by, ins_dt)
+				values ('$cmp', '".self::esc($ti)."', '".self::esc($nt)."', $u, $p, '$rp', '$d', '".self::hm(@$in['till'])."', '$uid', '".date('Y-m-d H:i:s')."')");
+			return $ok ? '' : 'Сақталмады';
+		}
+		public static function task_del($cmp, $uid, $can, $id) {
+			$cmp = (int)$cmp; $id = (int)$id;
+			$t = self::row("select * from company_staff_task where id = '$id' and company_id = '$cmp'");
+			if (!$t) return 'Тапсырма табылмады';
+			$pk = $t['user_id'] ? (self::people($cmp)[(int)$t['user_id']]['pos'] ?? '') : (string)$t['pos'];
+			if ($can !== true && !in_array($pk, $can, true) && (int)$t['ins_by'] != (int)$uid) return 'Рұқсат жоқ';
+			db::query("update company_staff_task set arh = 1 where id = '$id'");
+			return '';
 		}
 		public static function task_late($t, $day) {
 			if ($t['d_uid']) return false;
