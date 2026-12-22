@@ -61,7 +61,6 @@
 .or_card .cr_st .cr_btn{background:transparent; border-color:transparent;}
 .or_card .cr_st .cr_btn b, .or_card .cr_st .cr_btn i{color:#fff;}
 .or_card .cr_tp .cr_list, .or_card .cr_st .cr_list{min-width:180px;}
-.uc_ui.or_card{border-left: 4px solid var(--st, #0c8f59);}
 .or_card.or_busy{opacity: .6; pointer-events: none; transition: opacity .2s;}
 .or_card .or_meta{height: 24px; line-height: 24px;}
 .or_dt{display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; overflow: hidden;}

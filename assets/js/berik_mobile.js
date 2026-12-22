@@ -187,6 +187,42 @@ $(function () {
 		if (run > 12) small(true); else if (run < -12) small(false);
 	}, { passive: true });
 
+	// iOS сияқты: мәзірді ұстап сырғытса, дөңгелек саусақпен бірге жүреді, жіберген жердегі батырма ашылады
+	var bar = box[0], drag = null, eatTill = 0;
+	btns.attr('draggable', 'false');
+	function dragTo(x) {
+		var r = bar.getBoundingClientRect(), n = btns.length, pos = (x - r.left - 4) / ((r.width - 8) / n) - .5;
+		bar.style.setProperty('--bm-i', Math.min(Math.max(pos, -.06), n - .94).toFixed(3));
+		var b = btns.eq(Math.min(Math.max(Math.round(pos), 0), n - 1));
+		if (!b.hasClass('bm_act')) { btns.removeClass('bm_act'); b.addClass('bm_act'); if (navigator.vibrate) try { navigator.vibrate(5); } catch (e) {} }
+	}
+	function dragOn() { drag.on = true; clearTimeout(drag.t); small(false); box.addClass('bm_drag'); dragTo(drag.x); }
+	bar.addEventListener('pointerdown', function (e) {
+		if (drag || !e.isPrimary || e.button) return;
+		drag = { id: e.pointerId, x0: e.clientX, x: e.clientX, on: false, from: btns.filter('.bm_act').first() };
+		drag.t = setTimeout(function () { if (drag && !drag.on) dragOn(); }, 220);
+		try { bar.setPointerCapture(e.pointerId); } catch (er) {}
+	});
+	bar.addEventListener('pointermove', function (e) {
+		if (!drag || e.pointerId !== drag.id) return;
+		drag.x = e.clientX;
+		if (drag.on) dragTo(drag.x); else if (Math.abs(drag.x - drag.x0) > 8) dragOn();
+	});
+	function dragEnd(e) {
+		if (!drag || e.pointerId !== drag.id) return;
+		var d = drag, to; drag = null; clearTimeout(d.t);
+		if (!d.on) return; // жай басу: кәдімгі click
+		to = btns.filter('.bm_act').first(); box.removeClass('bm_drag');
+		eatTill = Date.now() + 400; // саусақты жібергеннен кейінгі браузердің өз click-і екінші рет ашпасын
+		if (e.type === 'pointercancel' || to.is(d.from)) return sync();
+		if (to.is(home) && !to.data('pop')) return open(false);
+		mark(to); to[0].click();
+	}
+	bar.addEventListener('pointerup', dragEnd);
+	bar.addEventListener('pointercancel', dragEnd);
+	bar.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+	nav[0].addEventListener('click', function (e) { if (e.isTrusted && Date.now() < eatTill) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+
 	// жай сілтеме: бет ашылғанша дөңгелек бірден жаңа батырмаға барады; «артқа» қайтқанда орнына келеді
 	btns.not(more).on('click', function (e) { if (!e.isDefaultPrevented() && !e.ctrlKey && !e.metaKey && !e.shiftKey) mark($(this)); });
 	window.addEventListener('pageshow', function (e) { if (e.persisted) sync(); });
