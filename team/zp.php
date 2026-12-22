@@ -295,6 +295,8 @@
 		foreach ($grid as $k => $g) { $grid[$k]['ym'] = [];
 			foreach ([$g['c'], $g['part']] as $src) foreach ($src as $d => $v) { $ym = substr($d, 0, 7); $grid[$k]['ym'][$ym] = ($grid[$k]['ym'][$ym] ?? 0) + $v; $ytot[$ym] = ($ytot[$ym] ?? 0) + $v; } }
 	}
+	// «Жалақы берілді» терезесі: таңдалған күннің сменасы (user 2026-12-22), соңғы 62 күн
+	$due = $cmp ? zpay::day_due($cmp, min($m_start, date('Y-m-d', strtotime("$today_bd -62 day"))), $today_bd) : [];
 	$n_people = 0; foreach ($grid as $g) if (empty($g['old'])) $n_people++;
 	// Апталық/айлық төлем: осы кезеңдегі жазбасы
 	foreach ($wm as $k => $g) {
@@ -541,8 +543,9 @@
 		<form class="zp_md_c" method="post" autocomplete="off" data-ajx=".zp_page" data-ajx-msg=".pm_msg">
 			<div class="zp_md_h"><b><i class="fal fa-hand-holding-usd"></i> Жалақы берілді</b><span class="zp_md_x" role="button" aria-label="Жабу"><i class="fal fa-times"></i></span></div>
 			<input type="hidden" name="csrf" value="<?=$_SESSION['csrf']?>">
-			<label><span>Кімге</span><select name="name" class="cl_inp" id="zp_pay_n" required><option value="">— таңдаңыз —</option><? foreach ($grid as $g): ?><option value="<?=htmlspecialchars($g['n'])?>" data-bal="<?=max(0, (int)$g['bal'])?>"><?=htmlspecialchars($g['n'])?><?=($g['bal'] > 0 ? ' · қалдық '.$sp($g['bal']) : '')?></option><? endforeach ?></select></label>
+			<label><span>Кімге</span><select name="name" class="cl_inp" id="zp_pay_n" required><option value="">— таңдаңыз —</option><? foreach ($grid as $k => $g): ?><option value="<?=htmlspecialchars($g['n'])?>" data-bal="<?=max(0, (int)$g['bal'])?>" data-due="<?=htmlspecialchars(json_encode($due[$k] ?? new stdClass()))?>"><?=htmlspecialchars($g['n'])?><?=($g['bal'] > 0 ? ' · қалдық '.$sp($g['bal']) : '')?></option><? endforeach ?></select></label>
 			<label><span>Сома</span><div class="lc_inp_w"><input type="number" name="amount" id="zp_pay_a" class="cl_inp" min="1" step="1" placeholder="0" required><span>₸</span></div></label>
+			<div class="zp_pay_q" id="zp_pay_q" hidden></div>
 			<label><span>Күні</span><input type="date" name="pday" class="cl_inp" value="<?=$today_bd?>" max="<?=$today_bd?>"></label>
 			<button type="submit" name="payout" value="1" class="cl_btn cl_btn_green"><i class="fal fa-check"></i> Берілді</button>
 			<? if ($payouts): ?>
@@ -701,10 +704,10 @@
 			mdOpen('zp_md_adj'); setTimeout(function () { $('#zp_adj_a').focus() }, 0)
 		})
 		$(document).on('click', '.zp_payb:not(.zp_adjb)', function () {
-			var n = $(this).closest('tr').attr('data-n'), bal = Number($(this).attr('data-bal')) || 0
+			var n = $(this).closest('tr').attr('data-n')
 			$('#zp_pay_n option').filter(function () { return this.value == n }).prop('selected', true)
-			$('#zp_pay_a').val(bal > 0 ? bal : '')
 			if ($(this).attr('data-d')) $('#zp_md_pay input[name=pday]').val($(this).attr('data-d'))
+			payFill(true)
 			mdOpen('zp_md_pay'); setTimeout(function () { $('#zp_pay_a').focus().select() }, 0)
 		})
 		// Смена «+»: сол топтың лауазымы таңдалып ашылады; курьерге ставка жоқ (факт)
@@ -714,7 +717,20 @@
 			mdOpen('zp_md_add'); setTimeout(function () { $('#zp_md_add input[name=name]').val('').focus() }, 0)
 		})
 		$(document).on('change', '#zp_add_k', addPay)
-		$(document).on('change', '#zp_pay_n', function () { var b = $(this).find(':selected').attr('data-bal'); $('#zp_pay_a').val(Number(b) > 0 ? b : '') })
+		// Сома: таңдалған күннің сменасы; сменасы жоқ күнге — жалпы қалдық. Екеуі де астында батырма болып тұрады
+		var payAuto = ''
+		function payFill(force) {
+			var $o = $('#zp_pay_n').find(':selected'), d = $('#zp_md_pay input[name=pday]').val(), bal = Number($o.attr('data-bal')) || 0, due = {}, h = ''
+			try { due = JSON.parse($o.attr('data-due') || '{}') } catch (e) {}
+			var x = due[d], v = x ? x[1] : bal, $a = $('#zp_pay_a'), f = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') }
+			if (x) h += '<button type="button" data-v="' + x[1] + '"><span>Смена ' + d.slice(8) + '.' + d.slice(5, 7) + '</span><b>' + f(x[0]) + '</b>' + (x[1] != x[0] ? '<em>' + (x[1] ? 'беретіні ' + f(x[1]) : 'берілген') + '</em>' : '') + '</button>'
+			if (bal > 0) h += '<button type="button" data-v="' + bal + '"><span>Жалпы қалдық</span><b>' + f(bal) + '</b></button>'
+			$('#zp_pay_q').html(h).prop('hidden', !h)
+			if (force || $a.val() === '' || $a.val() === payAuto) { payAuto = v > 0 ? String(v) : ''; $a.val(payAuto) }
+		}
+		$(document).on('change', '#zp_pay_n', function () { payFill(true) })
+		$(document).on('change', '#zp_md_pay input[name=pday]', function () { payFill(false) })
+		$(document).on('click', '#zp_pay_q button', function () { var v = Number($(this).attr('data-v')); if (v > 0) { payAuto = String(v); $('#zp_pay_a').val(payAuto).focus() } })
 		$(document).on('input', '.zp_sum_i', function () {
 			var t = $(this).closest('table'), s = 0
 			t.find('.zp_sum_i').each(function () { s += Number(this.value) || 0 })

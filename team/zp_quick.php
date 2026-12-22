@@ -18,12 +18,13 @@
 	$num = function ($v) { return (int)round((float)str_replace([' ', ','], ['', '.'], (string)$v)); };
 
 	// жұмысшылар + қалдығы (барлық уақыт)
-	$people = function () use ($cmp, $today) {
+	$people = function ($d) use ($cmp, $today) {
 		$m0 = substr($today, 0, 7).'-01'; $m1 = date('Y-m-d', strtotime("$m0 +1 month"));
-		$bal = zpay::balances($cmp, $m0, $m1, $today); $out = [];
+		$bal = zpay::balances($cmp, $m0, $m1, $today); $due = zpay::day_due($cmp, $d, $d); $out = [];
 		foreach (zpay::tpl_get($cmp) as $t) {
 			$b = $bal[mb_strtolower($t['name'])] ?? ['bal' => 0, 'paid' => 0];
-			$out[] = ['n' => $t['name'], 'pos' => zpay::pos_name($t['pos']), 'bal' => (int)$b['bal'], 'paid' => (int)$b['paid']];
+			$s = $due[mb_strtolower($t['name'])][$d] ?? null; // сол күнгі смена: [сомасы, беретіні]
+			$out[] = ['n' => $t['name'], 'pos' => zpay::pos_name($t['pos']), 'bal' => (int)$b['bal'], 'paid' => (int)$b['paid'], 'sh' => $s ? $s[0] : null, 'due' => $s ? $s[1] : null];
 		}
 		return $out;
 	};
@@ -77,7 +78,7 @@
 			db::query("insert into company_staff_adj (company_id, kind, name, day, amount, reason, row_key, upd_by, ins_dt) values ('$cmp', '$kind', '$n', '$d', '$a', '".$e($why)."', '$rk', '$uid', '$now')");
 			zpay::pnl_add($cmp, $has_b, $rk, $d, $kind == 'b' ? $a : -$a, $uid);
 		}
-		zq_out(['ok' => 1, 'people' => $people(), 'items' => $list($d)]);
+		zq_out(['ok' => 1, 'people' => $people($d), 'items' => $list($d)]);
 	}
 
 	if (isset($_GET['del'])) {
@@ -87,7 +88,7 @@
 			$f = mysqli_fetch_assoc(db::query("select * from company_staff_adj where id = '$i' and company_id = '$cmp'"));
 			if ($f) { zpay::pnl_add($cmp, $has_b, $f['row_key'], $f['day'], $f['kind'] == 'b' ? -(int)$f['amount'] : (int)$f['amount'], $uid); db::query("delete from company_staff_adj where id = '$i'"); }
 		}
-		zq_out(['ok' => 1, 'people' => $people(), 'items' => $list($d)]);
+		zq_out(['ok' => 1, 'people' => $people($d), 'items' => $list($d)]);
 	}
 
-	zq_out(['ok' => 1, 'today' => $today, 'd' => $d, 'people' => $people(), 'items' => $list($d)]);
+	zq_out(['ok' => 1, 'today' => $today, 'd' => $d, 'people' => $people($d), 'items' => $list($d)]);
