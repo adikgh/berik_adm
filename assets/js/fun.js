@@ -168,6 +168,7 @@ $(document).on('submit', 'form[data-ajx]', function (e) {
    var AI_URL = /\/waybill\/ai\.php(?!\?ping)|\/(set|kind)_ai\.php|\/import\/get\.php\?(read|add|fill_one|fill_set)|\/tpl\/get\.php\?(semi_ai|dish_ai|prices|all|semi_all)|get\.php\?(ai_suggest|semi_suggest)/
    var AI_PROG = '.mi_stat, .gt_prog, .gt_sprog, .wbi_drop_wait b, .prp_st.load, .gt_mp, [data-ai-prog]'
    var n = 0, man = 0, box = null, t0 = 0, tick = 0, hideTm = 0, lastBtn = null, txt = ''
+   var scan = null, res = null, fin = 0, files = [], aft = [] // накладной анимациясы (assets/js/wb_scan.js) пен ЖИ жауабы
    function lbl(u) {
       u = String(u || '')
       if (/waybill/.test(u)) return 'ЖИ накладнойды оқып жатыр…'
@@ -203,15 +204,24 @@ $(document).on('submit', 'form[data-ajx]', function (e) {
       box.querySelector('.aiw_p').textContent = p && p != box.querySelector('.aiw_t').textContent ? p : ''
       box.querySelector('.aiw_s').textContent = (s >= 60 ? Math.floor(s / 60) + ' мин ' : '') + (s % 60) + ' сек'
    }
-   function show(t) {
+   function show(t, u) {
       clearTimeout(hideTm)
+      if (box && fin) close()
       if (box) { if (t) box.querySelector('.aiw_t').textContent = t; return }
       css(); t0 = Date.now()
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur()
       box = document.createElement('div'); box.className = 'aiw'
       box.innerHTML = '<div class="aiw_b"><div class="aiw_sp"></div><div class="aiw_t"></div><div class="aiw_p"></div><div class="aiw_s">0 сек</div><div class="aiw_h">Күте тұрыңыз, бетті жаппаңыз. Әдетте 10–90 сек.</div></div>'
       box.querySelector('.aiw_t').textContent = t || 'ЖИ жұмыс істеп жатыр…'
+      if (window.wbScan && /waybill\/ai\.php/.test(u || '')) {
+         box.classList.add('aiw_scan')
+         var s = box.querySelector('.aiw_s'), ft = document.createElement('div'), wt = document.createElement('div')
+         ft.className = 'aiw_ft'; wt.className = 'aiw_wt'; s.parentNode.insertBefore(ft, s); wt.appendChild(s); wt.appendChild(box.querySelector('.aiw_h')); ft.appendChild(wt)
+         ft.insertAdjacentHTML('beforeend', '<div class="aiw_sum"><span>0</span><span class="tg_sym">₸</span></div>')
+      }
       document.body.appendChild(box)
+      if (box.classList.contains('aiw_scan')) scan = wbScan.mount(box.querySelector('.aiw_sp'), files)
+      files = []; res = null
       requestAnimationFrame(function () { box && box.classList.add('aiw_on') })
       tick = setInterval(upd, 500); upd()
    }
@@ -220,22 +230,39 @@ $(document).on('submit', 'form[data-ajx]', function (e) {
       // кезекпен жүретін сұраулар арасында экран жыпылықтамасын
       hideTm = setTimeout(function () {
          if (n > 0 || man > 0 || !box) return
-         clearInterval(tick); box.remove(); box = null; txt = ''
-      }, 700)
+         var it = scan && res && res.ok && res.items || []
+         if (!it.length) return close()
+         // накладной оқылды: тауарлар ашылып, сома саналып болған соң жабылады (басса бірден жабылады)
+         var sum = 0, el = box.querySelector('.aiw_sum span'); it.forEach(function (i) { sum += wbScan.sum(i) })
+         fin = 1; clearInterval(tick)
+         box.querySelector('.aiw_t').textContent = it.length + ' тауар оқылды'; box.classList.add('aiw_fin')
+         scan.finish(it, function (k) { el.textContent = wbScan.fmt(sum * k) }, close)
+      }, scan ? 150 : 700)
    }
-   function start(u) { n++; show(lbl(u)) }
+   function close() {
+      if (!box) return
+      var b = box, s = scan, a = aft
+      clearInterval(tick); box = scan = res = null; fin = 0; txt = ''; aft = []
+      b.style.pointerEvents = 'none'; b.classList.remove('aiw_on')
+      setTimeout(function () { if (s) s.stop(); b.remove() }, 460)
+      a.forEach(function (f) { f() })
+   }
+   function start(u) { n++; show(lbl(u), u) }
    function end() { n = Math.max(0, n - 1); if (!n) hide() }
    window.aiWait = {
       on: function (t) { man++; show(t) }, off: function () { man = Math.max(0, man - 1); if (!man && !n) hide() },
-      msg: function (t) { txt = t || ''; upd() }, busy: function () { return n + man > 0 }, url: AI_URL
+      msg: function (t) { txt = t || ''; upd() }, busy: function () { return n + man > 0 }, url: AI_URL,
+      files: function (l) { files = l || [] },                 // келесі ЖИ сұрауының файлдары (анимацияда фото көрінеді)
+      after: function (f) { if (box) aft.push(f); else f() }   // күту экраны жабылған соң орындау
    }
    // ЖИ жүріп жатқанда: пернетақта (Enter/Space) мен басулар өтпейді, бетті жапса ескертеді
    document.addEventListener('click', function (e) {
+      if (box && fin) { e.preventDefault(); e.stopPropagation(); scan.skip(); return }
       if (box && !(e.target.closest && e.target.closest('.ask_bg'))) { e.preventDefault(); e.stopPropagation(); return }
       lastBtn = e.target.closest && e.target.closest('button, .btn, a, [class*="_b"], [class*="_ai"]')
    }, true)
    document.addEventListener('keydown', function (e) { if (box && e.key != 'Tab' && !document.querySelector('.ask_bg')) { e.preventDefault(); e.stopPropagation() } }, true)
-   window.addEventListener('beforeunload', function (e) { if (box) { e.preventDefault(); e.returnValue = 'ЖИ әлі жұмыс істеп жатыр'; return e.returnValue } })
+   window.addEventListener('beforeunload', function (e) { if (box && !fin) { e.preventDefault(); e.returnValue = 'ЖИ әлі жұмыс істеп жатыр'; return e.returnValue } })
    // fetch
    if (window.fetch) {
       var of = window.fetch
@@ -244,13 +271,13 @@ $(document).on('submit', 'form[data-ajx]', function (e) {
          var o = arguments[1], dry = o && o.body && o.body.get && o.body.get('dry') // алдын ала тексеру (dry) — тез, экран керек емес
          if (!AI_URL.test(s) || dry) return of.apply(this, arguments)
          start(s)
-         return of.apply(this, arguments).then(function (r) { end(); return r }, function (e) { end(); throw e })
+         return of.apply(this, arguments).then(function (r) { if (scan) r.clone().json().then(function (d) { res = d }, function () {}); end(); return r }, function (e) { end(); throw e })
       }
    }
    // jQuery $.ajax
    if (window.jQuery) {
       jQuery(document).ajaxSend(function (e, x, o) { if (AI_URL.test(o.url || '')) { x._aiw = 1; start(o.url) } })
-      jQuery(document).ajaxComplete(function (e, x) { if (x._aiw) { x._aiw = 0; end() } })
+      jQuery(document).ajaxComplete(function (e, x) { if (x._aiw) { x._aiw = 0; if (scan) res = x.responseJSON; end() } })
    }
 })()
 

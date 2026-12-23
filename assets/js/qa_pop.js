@@ -275,6 +275,7 @@
 				var fd = new FormData(); files.forEach(function (f) { fd.append('f[]', f); });
 				var lab = b.find('.qap_ai').addClass('qap_wait').find('b').text('ЖИ оқып жатыр...');
 				this.value = '';
+				if (window.aiWait && aiWait.files) aiWait.files(files);
 				fetch('/waybill/ai.php', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); })
 					.catch(function () { return { ok: 0, msg: 'Байланыс қатесі' }; })
 					.then(function (d) {
@@ -300,7 +301,8 @@
 						});
 						if (!b.find('.qap_wbi').length) row();
 						total();
-						toast('ЖИ оқыды: ' + (d.items || []).length + ' тауар. Тексеріп, сақтаңыз', 1);
+						var done = function () { toast('ЖИ оқыды: ' + (d.items || []).length + ' тауар. Тексеріп, сақтаңыз', 1); };
+						if (window.aiWait && aiWait.after) aiWait.after(done); else done();
 					});
 			});
 			b.find('.qap_wbn').first().focus();

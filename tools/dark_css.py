@@ -11,7 +11,7 @@ CSS өзгерген соң қайта іске қосыңыз:  python3 tools/d
 import colorsys, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP_CSS = {'theme.css'}
+SKIP_CSS = {'theme.css', 'wb_scan.css'}
 SKIP_PHP = ('config/app_only.php', 'order_print', '/print.php', 'tools/')
 
 # ---------- түстер ----------
