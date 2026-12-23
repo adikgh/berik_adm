@@ -235,8 +235,8 @@ $(document).on('submit', 'form[data-ajx]', function (e) {
          // накладной оқылды: тауарлар ашылып, сома саналып болған соң жабылады (басса бірден жабылады)
          var sum = 0, el = box.querySelector('.aiw_sum span'); it.forEach(function (i) { sum += wbScan.sum(i) })
          fin = 1; clearInterval(tick)
-         box.querySelector('.aiw_t').textContent = it.length + ' тауар оқылды'; box.classList.add('aiw_fin')
-         scan.finish(it, function (k) { el.textContent = wbScan.fmt(sum * k) }, close)
+         var bx = box
+         scan.finish(it, function (k) { if (k > 0 && !bx.classList.contains('aiw_fin')) { bx.classList.add('aiw_fin'); bx.querySelector('.aiw_t').textContent = it.length + ' тауар оқылды' } el.textContent = wbScan.fmt(sum * k) }, close)
       }, scan ? 150 : 700)
    }
    function close() {
