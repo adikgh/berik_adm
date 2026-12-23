@@ -232,8 +232,8 @@
 								<i class="fal fa-key form_icon"></i>
 							</div>
 							<div class="form_im tm_pass_box">
-								<div class="form_span">Админге кіру құпиясөзі:</div>
-								<input type="text" class="form_txt tm_in_pass" placeholder="Өзгертпесеңіз бос қалдырыңыз">
+								<div class="form_span">Жүйеге кіру құпиясөзі:</div>
+								<input type="text" class="form_txt tm_in_pass" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Өзгертпесеңіз бос қалдырыңыз">
 								<i class="fal fa-lock form_icon"></i>
 							</div>
 						</div>

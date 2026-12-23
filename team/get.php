@@ -108,7 +108,7 @@
 		$pos = intval(@$P['pos']);
 		$branch_id = intval(@$P['branch']);
 		$code = preg_replace('/\D/', '', @$P['code']);
-		$pass = tm_esc(@$P['pass']);
+		$pass = trim((string)@$P['pass']); // шеттегі бос орын алынады (көшіргенде қосылып кетеді), қалған таңбалар сол күйінде
 		if ($name == '') return ['name'];
 		if (strlen($phone) < 10) return ['phone'];
 		if ($pos < 2 || !mysqli_num_rows(db::query("select id from company_staff_positions where id = '$pos'"))) return ['pos'];
@@ -117,7 +117,7 @@
 		if ($branch_id && !mysqli_num_rows(db::query("select id from company_branch where id = '$branch_id' and company_id = '$company'"))) $branch_id = 0;
 		$br = $branch_id ? "'$branch_id'" : "NULL";
 		$set_code = $code != '' ? ", `code` = '$code'" : "";
-		$set_pass = $pass != '' ? ", `password` = '".pass_sql(@$P['pass'])."'" : "";
+		$set_pass = $pass !== '' ? ", `password` = '".pass_sql($pass)."'" : "";
 
 		if ($staff_id) {
 			// өзгерту: тек өз компаниясындағы жұмысшы
@@ -128,10 +128,13 @@
 			if ($o['lead'] && $pos != $o['lead']) return ['pos_lock'];
 			// басқа компанияда да жұмыс істейтін адамның, не басқа директордың аккаунтын (аты, нөмірі, құпиясөзі) өзгертпейміз
 			$lock = $o['other'] || ($st['positions_id'] == 2 && @$user_right['positions_id'] != 1 && $uid != $user_id);
+			if ($lock && $pass !== '') return ['pass_lock'];
 			if (!$lock) {
 				$other = mysqli_fetch_assoc(db::query("select id from user where phone = '$phone' and id != '$uid' limit 1"));
 				if ($other) return ['phone_busy'];
-				db::query("UPDATE `user` SET `name` = '$name', `surname` = '$surname', `phone` = '$phone' $set_pass, `upd_dt` = '".date('Y-m-d H:i:s')."' WHERE id = '$uid'");
+				// right = 1 болмаса, пароль дұрыс болса да кіргізбейді (auth_user_by_phone)
+				if (!db::query("UPDATE `user` SET `name` = '$name', `surname` = '$surname', `phone` = '$phone', `right` = 1 $set_pass, `upd_dt` = '".date('Y-m-d H:i:s')."' WHERE id = '$uid'")) return ['error'];
+				if ($pass !== '') foreach (['admin', 'dist', 'ktch'] as $s) rl_clear('pass|'.$s.'|'.$phone); // бұрынғы қате әрекеттер жаңа парольге кедергі болмасын
 			}
 			// POS коды company_staff кестесінде
 			$upd = db::query("UPDATE `company_staff` SET `positions_id` = '$pos', `branch_id` = $br $set_code WHERE id = '$staff_id'");
@@ -143,6 +146,7 @@
 		if ($u) {
 			$uid = $u['id'];
 			$o = tm_other($uid, $company);
+			if ($o['other'] && $pass !== '') return ['pass_lock']; // аккаунты ортақ: пароль өзгермейді, үнсіз қалдырмаймыз
 			// осы компанияда архивте тұрса — қайта қосылады (адам өшірілмейді, тек архивке түседі)
 			$arc = mysqli_fetch_assoc(db::query("select id from company_staff where user_id = '$uid' and company_id = '$company' and archive = 1 and positions_id != 1 limit 1"));
 			if ($arc) {
@@ -158,7 +162,7 @@
 			if (!$o['other']) db::query("UPDATE `user` SET `name` = '$name', `surname` = '$surname', `right` = 1 $set_pass WHERE id = '$uid'");
 		} else {
 			$uid = (mysqli_fetch_assoc(db::query("SELECT max(id) m FROM `user`")))['m'] + 1;
-			$ins = db::query("INSERT INTO `user` (`id`, `name`, `surname`, `phone`, `password`, `right`) VALUES ('$uid', '$name', '$surname', '$phone', ".($pass != '' ? "'".pass_sql(@$P['pass'])."'" : "NULL").", 1)");
+			$ins = db::query("INSERT INTO `user` (`id`, `name`, `surname`, `phone`, `password`, `right`) VALUES ('$uid', '$name', '$surname', '$phone', ".($pass !== '' ? "'".pass_sql($pass)."'" : "NULL").", 1)");
 			if (!$ins) return ['error'];
 		}
 		if ($code == '') $code = rand(1000, 9999);

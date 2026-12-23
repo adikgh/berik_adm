@@ -116,6 +116,7 @@ function auth_routes($pos, $site) {
 		$pass = (string)@$_POST['password'];
 		if (rl_over('pass|' . $site . '|' . $phone, 10, 900)) exit('limit');
 		$u = auth_user_by_phone($phone);
+		if ($u && !pass_ok($pass, $u['password'])) $pass = trim($pass); // көшіргенде шетіне қосылған бос орын
 		if (!$u || !pass_ok($pass, $u['password']) || !auth_staff_ok($u['id'], $pos)) { rl_hit('pass|' . $site . '|' . $phone); exit('none'); }
 		rl_clear('pass|' . $site . '|' . $phone);
 		$u['password'] = pass_upgrade($u['id'], $pass, $u['password']);
