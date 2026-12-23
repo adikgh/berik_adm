@@ -103,3 +103,5 @@ html.bp-winter.bp-dark .mp_topc::before, html.bp-winter.bp-dark .ub1_lt::before,
 	html.bp-dark body .bm_qa{ background: rgba(24,30,27,.86); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 18px 48px rgba(0,0,0,.55); }
 	html.bp-dark body .bm_qa .qa_i:active{ background: rgba(255,255,255,.08); }
 }
+/* Накладной «Себеске қосылды» белгісі: қараңғыда көк жазу оқылмайтын (2026-12-23) */
+html.bp-dark .wb_st.wb_st_cost{ color: #9db8ff; }

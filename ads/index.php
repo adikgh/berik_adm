@@ -56,7 +56,7 @@
 	// site setting
 	$menu_name = 'ads';
 	$page_name = 'Жарнама кабинеттері';
-	$page_back = '/company/#c_other';
+	$page_back = ['/company/#c_other', t::w('Company settings', 'Компания баптаулары')];
 	$css = ['clients', 'ads'];
 	$js = [];
 ?>

@@ -80,6 +80,8 @@
 	// site setting
 	$menu_name = 'products';
 	$pod_menu_name = 'raw';
+	$page_name = 'Шикізат (тауар)';
+	$page_key = 'Raw and goods';
 	$css = ['products/main', 'products/catalog', 'products/raw'];
 	$js = ['products/main', 'products/raw'];
 ?>
@@ -136,9 +138,7 @@
 		<div class="rw_data" hidden data-o="<?=$h(json_encode(['d' => $D, 't' => $TX, 'stock' => $has_stock ? 1 : 0, 'units' => c2type::$units, 'bunits' => fun::$units], JSON_UNESCAPED_UNICODE))?>"></div>
 	</div>
 
-<? include "../../block/footer.php"; ?>
-
-	<!-- оң жақтан шығатын терезе: стандарт / бренд / жаңа шикізат (мазмұнын products/raw.js салады) -->
+	<!-- raw.js футерде жүктеледі, сондықтан терезе футерден бұрын тұрады. Оң жақтан шығатын терезе: стандарт / бренд / жаңа шикізат (мазмұнын products/raw.js салады) -->
 	<div class="pop_bl pop_bl2 rw_pop">
 		<div class="pop_bl_a rw_back"></div>
 		<div class="pop_bl_c">
@@ -149,3 +149,5 @@
 			<div class="pop_bl_cl rw_pb"></div>
 		</div>
 	</div>
+
+<? include "../../block/footer.php"; ?>

@@ -187,5 +187,10 @@
 	// бүгінгі күнге айналдыру
 	var t = tb.querySelector('th.rnp_today');
 	var wrap = tb.parentNode;
-	if (t) wrap.scrollLeft = Math.max(0, t.offsetLeft - wrap.clientWidth / 2);
+	if (t) {
+		// баған жартылай қиылып тұрмасын: тұрақты бірінші бағаннан кейін бүтін баған басталады
+		var f = t.parentNode.firstElementChild, fw = f.offsetWidth, x = Math.max(0, t.offsetLeft - Math.max(fw, wrap.clientWidth / 2)), th = t;
+		while (th.previousElementSibling && th.previousElementSibling !== f && th.offsetLeft - fw > x) th = th.previousElementSibling;
+		wrap.scrollLeft = Math.max(0, th.offsetLeft - fw);
+	}
 })();
