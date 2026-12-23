@@ -19,6 +19,23 @@
 		ac_out(mysqli_stmt_execute($st), 'Сәтті сақталды');
 	}
 
+	// Аватар мен фон (acc/ava_lib.php)
+	if (isset($_GET['ava'])) {
+		require_once __DIR__.'/ava_lib.php';
+		$e = ava::save($user, $_POST, $_FILES);
+		$L = array_search(t::lang(), ['kz', 'ru', 'en', 'uz', 'ky']) ?: 0;
+		$m = [
+			'' => ['Сәтті сақталды', 'Сохранено', 'Saved', 'Saqlandi', 'Сакталды'],
+			'size' => ['Фото 8 МБ-тан аспауы керек', 'Фото должно быть не больше 8 МБ', 'The photo must be under 8 MB', 'Rasm 8 MB dan oshmasin', 'Сүрөт 8 МБдан ашпасын'],
+			'type' => ['Тек JPG, PNG немесе WEBP фото', 'Только фото JPG, PNG или WEBP', 'Only JPG, PNG or WEBP photos', 'Faqat JPG, PNG yoki WEBP rasm', 'JPG, PNG же WEBP сүрөт гана'],
+			'save' => ['Сақталмады, қайта көріңіз', 'Не сохранилось, попробуйте ещё раз', 'Not saved, please try again', 'Saqlanmadi, qayta urinib ko‘ring', 'Сакталган жок, кайра аракет кылыңыз'],
+		];
+		$t = isset($m[$e]) ? $m[$e] : $m['save'];
+		if ($e !== '') ac_out(false, $t[$L]);
+		$u = mysqli_fetch_assoc(db::query("SELECT id, img FROM `user` WHERE id = '$uid' limit 1"));
+		exit(json_encode(['ok' => true, 'msg' => $t[$L], 'ava' => ava::get($u)], JSON_UNESCAPED_UNICODE));
+	}
+
 	// Пароль: қазіргісі + жаңасы (bcrypt)
 	if (isset($_GET['pass'])) {
 		$old = (string)@$_POST['old'];

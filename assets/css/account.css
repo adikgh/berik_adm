@@ -2,18 +2,76 @@
 .acp{ position: fixed; inset: 0; z-index: 9990; display: flex; align-items: center; justify-content: center; padding: 16px; visibility: hidden; opacity: 0; transition: background-color .2s, border-color .2s, color .2s, opacity .2s, transform .2s, visibility .2s; }
 .acp.acp_on{ visibility: visible; opacity: 1; }
 .acp_bg{ position: absolute; inset: 0; background: rgba(15,23,20,.45); }
-.acp_c{ position: relative; width: 100%; max-width: 420px; max-height: calc(100vh - 32px); overflow: auto; background: #fff; border-radius: 18px; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.2); transform: translateY(12px); transition: background-color .2s, border-color .2s, color .2s, opacity .2s, transform .2s, visibility .2s; font-family: Nunito, sans-serif; }
+.acp_c{ position: relative; width: 100%; max-width: 480px; max-height: calc(100vh - 32px); overflow: auto; overscroll-behavior: contain; background: #fff; border-radius: 22px; padding: 0; box-shadow: 0 20px 60px rgba(0,0,0,.2); transform: translateY(12px); transition: background-color .2s, border-color .2s, color .2s, opacity .2s, transform .2s, visibility .2s; font-family: Nunito, sans-serif; }
 .acp.acp_on .acp_c{ transform: none; }
-.acp_hd{ display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.acp_av{ width: 48px; height: 48px; border-radius: 12px; background: #0EA768; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 18px; flex: none; overflow: hidden; }
-.acp_av img{ width: 100%; height: 100%; object-fit: cover; }
-.acp_hd_t{ flex: 1; min-width: 0; }
-.acp_nm{ font-weight: 600; font-size: 16px; color: #1c1f1d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.acp_hd_t span{ font-size: 13px; color: #767c78; font-weight: 600; }
-.acp_close{ width: 38px; height: 38px; border-radius: 10px; background: #f1f3f0; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; color: #2a2e2b; flex: none; }
-.acp_close:hover{ background: #e8eaed; }
+.acp_b{ padding: 16px 20px 20px; }
+.acp_hero{ position: relative; height: 256px; display: flex; align-items: flex-end; gap: 14px; padding: 16px 20px 6px; overflow: hidden; border-radius: 22px 22px 0 0; }
+/* фон төмен қарай баяу жоғалып, поп-аптың өз түсіне (ақ не қараңғы) сіңеді */
+.acp_hero:not(.av_on)::before{ content: ''; position: absolute; inset: 0; background: linear-gradient(150deg, #1fbd78, #0a6f45); }
+.acp_hero::before, .av_bgc{ -webkit-mask-image: linear-gradient(#000 26%, rgba(0,0,0,.96) 33%, rgba(0,0,0,.87) 41%, rgba(0,0,0,.70) 50%, rgba(0,0,0,.48) 59%, rgba(0,0,0,.27) 68%, rgba(0,0,0,.11) 77%, rgba(0,0,0,.03) 86%, transparent 94%); mask-image: linear-gradient(#000 26%, rgba(0,0,0,.96) 33%, rgba(0,0,0,.87) 41%, rgba(0,0,0,.70) 50%, rgba(0,0,0,.48) 59%, rgba(0,0,0,.27) 68%, rgba(0,0,0,.11) 77%, rgba(0,0,0,.03) 86%, transparent 94%); }
+.av_bgc{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.av_bgc.av_old{ animation: av_gone .9s ease both; }
+@keyframes av_gone{ to{ opacity: 0; } }
+.acp_face{ position: relative; z-index: 2; flex: none; width: 104px; height: 104px; padding: 0; border: 0; background: none; cursor: pointer; }
+.acp_face > i{ position: absolute; right: 2px; bottom: 2px; width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #0c8f59; font-size: 14px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.acp_hd_t{ position: relative; z-index: 2; flex: 1; min-width: 0; padding-bottom: 6px; }
+.acp_nm{ font-weight: 700; font-size: 20px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: #1c1f1d; }
+.acp_hd_t span{ font-size: 14px; font-weight: 600; color: #5b625e; }
+.acp_close{ position: absolute; z-index: 3; right: 14px; top: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; color: #fff; }
+.acp_close:hover{ background: rgba(0,0,0,.5); }
+
+/* аватар: 104 px қорап, иконканың басы шеңберден сәл шығып тұрады, көлік толық шығып кете алады */
+.avx{ position: relative; display: block; width: 104px; height: 104px; }
+.avx::before{ content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid #fff; background: radial-gradient(circle at 35% 25%, #fff, var(--c, #ffd9b8) 75%); box-shadow: 0 3px 10px rgba(0,0,0,.18); box-sizing: border-box; }
+.avx_c{ position: absolute; inset: 0; clip-path: path('M-40 -90H144V52H101A49 49 0 0 1 3 52H-40Z'); }
+.avx_c img{ position: absolute; left: 1px; bottom: 4px; width: 102px; height: 102px; max-width: none; }
+.avx_c canvas{ position: absolute; left: 50%; bottom: -9px; width: 146px; height: 146px; margin-left: -73px; }
+.avx_c canvas.avx_z{ width: 102px; height: 102px; margin-left: -51px; bottom: 3px; }
+.avx_free .avx_c{ clip-path: none; }
+.avx_free .avx_c canvas{ width: 241px; height: 241px; margin-left: -121px; bottom: -57px; }
+.avx_ph > img{ position: absolute; inset: 3px; width: 98px; height: 98px; border-radius: 50%; object-fit: cover; }
+.avx_ini{ display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 700; color: #fff; }
+.avx_ini::before{ background: #0EA768; z-index: -1; }
+
+/* «Ещё» мәзірінің басы: аватар тірі, фон таңдалса аты-жөнінің артында тұрады */
+.acc_menu .acc_hd_av.av_hd{ width: 60px; height: 60px; border-radius: 50%; background: none; cursor: pointer; overflow: visible; display: block; position: relative; }
+.av_hd .avx{ transform: scale(.577); transform-origin: 0 0; isolation: isolate; }
+.acc_menu .acc_hd{ position: relative; }
+.acc_menu .acc_hd > *{ position: relative; z-index: 2; }
+.acc_menu .acc_hd > .av_bgc{ position: absolute; z-index: 0; border-radius: inherit; }
+.acc_menu .acc_hd.av_on{ min-height: 190px; align-items: flex-end; padding: 12px 10px 10px; border: 0; border-image: none; border-radius: 14px 14px 0 0; overflow: hidden; }
+.acc_menu .av_on .acc_hd_b{ position: absolute; top: 12px; right: 12px; }
+.acc_menu .av_on .acc_hd_i{ background: rgba(0,0,0,.35); color: #fff; }
+
+.av_top{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.acp_f label.av_own, .av_own{ position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 6px 10px; border: 0; border-radius: 12px; background: #f1f3f0; color: #1c1f1d; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.av_own i{ font-size: 17px; color: #0c8f59; }
+.av_own input[type=file]{ position: absolute; width: 1px; height: 1px; opacity: 0; padding: 0; border: 0; }
+.av_chips{ display: flex; flex-wrap: wrap; gap: 6px; }
+.av_chips button{ min-height: 38px; padding: 6px 13px; border: 0; border-radius: 19px; background: #f1f3f0; color: #444; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.av_chips button[aria-pressed=true]{ background: #0EA768; color: #fff; }
+.av_g{ display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.av_t{ position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 16px; background: #f1f3f0; cursor: pointer; overflow: hidden; }
+.av_t:hover{ background: #e8eaed; }
+.av_t canvas, .av_film{ position: absolute; inset: 0; width: 100%; height: 100%; }
+.av_film{ background: url(/assets/img/ava/film.webp) 0 0/700% 100%; inset: 8%; width: 84%; height: 84%; }
+.av_film.on{ background: none; }
+.av_film img{ width: 100%; height: 100%; display: block; }
+.av_t[aria-pressed=true], .av_own[aria-pressed=true]{ box-shadow: inset 0 0 0 2px #0EA768; }
+.av_t[aria-pressed=true]{ background: #e3f5ec; }
+.av_sec b{ display: block; margin: 6px 0 8px; font-size: 15px; font-weight: 700; color: #1c1f1d; }
+.av_sec[hidden]{ display: none; }
+.bg_g{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.bg_g button{ padding: 0; border: 0; border-radius: 14px; background: #123; aspect-ratio: 366/250; overflow: hidden; cursor: pointer; }
+.bg_g canvas{ width: 100%; height: 100%; display: block; }
+.bg_g button[aria-pressed=true]{ outline: 3px solid #0EA768; outline-offset: 2px; }
+.av_save{ position: sticky; bottom: 0; margin: 0 -20px -20px; padding: 14px 20px 20px; background: #fff; z-index: 4; }
+.av_save.dsp_n, .av_save.av_hide{ display: none; }
+.av_save .acp_btn{ width: 100%; margin: 0; }
+.acp button:focus-visible, .acp label:focus-visible{ outline: 3px solid #0c8f59; outline-offset: 2px; }
+
 .acp_tabs{ display: flex; gap: 4px; background: #f1f3f0; border-radius: 12px; padding: 4px; margin-bottom: 16px; }
-.acp_tab{ flex: 1; text-align: center; padding: 8px 6px; border-radius: 8px; font-weight: 600; font-size: 14px; color: #666; cursor: pointer; user-select: none; }
+.acp_tab{ flex: 1; border: 0; background: none; font-family: inherit; min-height: 40px; text-align: center; padding: 8px 6px; border-radius: 8px; font-weight: 600; font-size: 14px; color: #666; cursor: pointer; user-select: none; }
 .acp_tab_act{ background: #fff; color: #0EA768; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
 .acp_f{ display: grid; gap: 12px; }
 .acp_f.dsp_n{ display: none; }
@@ -31,5 +89,10 @@
 .acp_btn.acp_wait{ opacity: .6; pointer-events: none; }
 @media (max-width: 560px){
 	.acp{ align-items: flex-end; padding: 0; }
-	.acp_c{ max-width: none; border-radius: 18px 18px 0 0; max-height: 92vh; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+	.acp_c{ max-width: none; border-radius: 22px 22px 0 0; max-height: 92vh; max-height: 92dvh; }
+	.acp_b{ padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); }
+	.av_g{ grid-template-columns: repeat(5, minmax(0, 1fr)); }
+	.bg_g{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.av_save{ margin: 0 -16px calc(-16px - env(safe-area-inset-bottom)); padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); }
+	.av_chips button{ min-height: 42px; }
 }

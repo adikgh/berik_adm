@@ -1,4 +1,4 @@
-// Аккаунт поп-апы: мәзірдегі «Аккаунт» басқанда ашылады. Аты-жөнін сақтау, парольді ауыстыру.
+// Аккаунт поп-апы: мәзірдегі «Аккаунт» басқанда ашылады. Аты-жөнін сақтау, парольді ауыстыру; аватар мен фон js/ava/ava.js-те.
 (function () {
 	if (window.acpReady) return; window.acpReady = 1;
 	var $p = function () { return $('.acp'); };
@@ -8,22 +8,25 @@
 		tabTo(tab || 'prof');
 		$p().addClass('acp_on').attr('aria-hidden', 'false');
 		$('#html').addClass('ovr_h');
+		$(document).trigger('acp:open');
 	}
 	function close() {
 		$p().removeClass('acp_on').attr('aria-hidden', 'true');
 		$('#html').removeClass('ovr_h');
+		$(document).trigger('acp:close');
 		$('.acp_pass')[0] && $('.acp_pass')[0].reset();
 	}
 	function tabTo(t) {
 		$('.acp_tab').removeClass('acp_tab_act').filter('[data-t="' + t + '"]').addClass('acp_tab_act');
 		$('.acp_f').addClass('dsp_n').filter('[data-t="' + t + '"]').removeClass('dsp_n');
+		$(document).trigger('acp:tab', [t]); // аватар мен фон: assets/js/ava/ava.js
 	}
 	window.acpOpen = open;
 
 	$(document).on('click', '.ac_open', function (e) { e.preventDefault(); open(this.getAttribute('data-tab')); });
 	$(document).on('click', '.acp_x', close);
 	$(document).on('keydown', function (e) { if (e.key === 'Escape' && $p().hasClass('acp_on')) close(); });
-	$(document).on('click', '.acp_tab', function () { tabTo(this.dataset.t); });
+	$(document).on('click', '.acp_tab, .acp_face', function () { tabTo(this.dataset.t); });
 
 	function send(form, what) {
 		var btn = form.querySelector('button[type=submit]'), d = new FormData(form);
