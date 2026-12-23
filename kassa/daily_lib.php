@@ -9,10 +9,25 @@
 	class dday {
 		const T = 'company_daily_report';
 		// сақталатын сандар (kassa/daily.php осы аттармен көрсетеді)
-		public static $keys = ['sales', 'red', 'halyk', 'bank', 'nal', 'minus', 'exp', 's_exp', 'cour', 's_cour', 'rows', 'orders', 'mkt_rate', 'mkt_row', 's_mkt', 's_acc', 's_all', 's_owe', 'give_l', 'give_r', 's_give', 'left', 's_av'];
+		public static $keys = ['sales', 'red', 'halyk', 'bank', 'nal', 'minus', 'exp', 's_exp', 'cour', 's_cour', 'rows', 'orders', 'mkt_rate', 'mkt_row', 's_mkt', 's_acc', 's_all', 's_owe', 'give_l', 'give_r', 's_give', 'left', 's_av', 's_avw'];
 
 		// Курьердің авансы company_pnl-де: dr_av_<user id>, жүйеде жоқ адам — аты бойынша (user 2026-12-23)
 		public static function av_ok($k) { return (bool)preg_match('/^dr_av_(\d{1,10}|n[0-9a-f]{8})$/', (string)$k); }
+		// Жұмысшының авансы — company_staff_payout, adv = 1 (user 2026-12-23): Жалақы бетіндегі қалдықтан да өзі шегеріледі.
+		// $k — жолдың кілті (dr_aw_…), аты сол күннің кестесінен табылады
+		public static function aw_key($n) { return 'dr_aw_'.hash('crc32b', mb_strtolower(trim((string)$n))); }
+		public static function aw_ok($k) { return (bool)preg_match('/^dr_aw_[0-9a-f]{8}$/', (string)$k); }
+		public static function aw_put($cmp, $d, $vals, $uid) {
+			if (!$vals || !sch::col('company_staff_payout', 'adv')) return;
+			foreach (self::calc($cmp, $d)['rows'] as $x) {
+				if (!isset($vals[$x['k']])) continue;
+				$a = min(1000000000, (int)preg_replace('/\D/', '', (string)$vals[$x['k']]));
+				if ($a === (int)$x['av']) continue;
+				$n = mysqli_real_escape_string(db::$connect, $x['n']);
+				db::query("delete from company_staff_payout where company_id = '".(int)$cmp."' and day = '$d' and adv = 1 and name = '$n'");
+				if ($a) db::query("insert into company_staff_payout (company_id, name, day, amount, adv, upd_by, ins_dt) values ('".(int)$cmp."', '$n', '$d', '$a', 1, '".(int)$uid."', '".date('Y-m-d H:i:s')."')");
+			}
+		}
 		public static function net($x) { return $x['a'] + $x['plus'] - $x['minus']; }
 		public static function tables() { rnp_table(); zpay::table(); zpay::tpl_table(); zpay::payout_table(); zpay::adj_table(); }
 
@@ -98,16 +113,16 @@
 			$sum = function ($l) use ($net) { $s = 0; foreach ($l as $x) $s += $net($x); return $s; };
 
 			// ---------- Жұмысшылар кестесі: есептелді, сол күні берілді, берілмеді ----------
-			$rows = []; $s_paid = $mkt_paid = 0; $has = []; $is_c = []; $c_paid = [];
+			$rows = []; $s_paid = $mkt_paid = $s_avw = 0; $adv = sch::col('company_staff_payout', 'adv') ? 'SUM(IF(adv = 1, amount, 0))' : '0'; $has = []; $is_c = []; $c_paid = [];
 			foreach ($staff as $x) if (!isset($has[$lc($x['n'])]) || $x['rk'] != 'st_agency') $has[$lc($x['n'])] = $x['rk'];
 			foreach ($cour as $x) $is_c[$lc($x['n'])] = 1;
 			$row = function ($n, $rk) use (&$rows, $w_by, $lc, $rk_n) {
 				$k = $lc($n);
-				if (!isset($rows[$k])) $rows[$k] = ['n' => $n, 's' => (isset($w_by[$k]) && $w_by[$k]['pos'] != 'courier' ? zpay::pos_name($w_by[$k]['pos']) : '') ?: ($rk_n[$rk] ?? ''), 'a' => 0, 'p' => 0, 'mk' => $rk == 'st_agency', 'ord' => $w_by[$k]['ord'] ?? 9999];
+				if (!isset($rows[$k])) $rows[$k] = ['n' => $n, 's' => (isset($w_by[$k]) && $w_by[$k]['pos'] != 'courier' ? zpay::pos_name($w_by[$k]['pos']) : '') ?: ($rk_n[$rk] ?? ''), 'a' => 0, 'p' => 0, 'av' => 0, 'k' => self::aw_key($n), 'mk' => $rk == 'st_agency', 'ord' => $w_by[$k]['ord'] ?? 9999];
 				return $k;
 			};
 			foreach ($staff as $x) { $k = $row($x['n'], $x['rk']); $rows[$k]['a'] += $net($x); }
-			$q = db::query("select name, SUM(amount) as a from company_staff_payout where company_id = '$cmp' and day = '$d' group by name order by MIN(id)");
+			$q = db::query("select name, SUM(amount) as a, $adv as av from company_staff_payout where company_id = '$cmp' and day = '$d' group by name order by MIN(id)");
 			while ($q && $r = mysqli_fetch_assoc($q)) {
 				$k = $lc($r['name']); $a = (int)$r['a']; if (!$a) continue;
 				$pos = $w_by[$k]['pos'] ?? '';
@@ -115,7 +130,7 @@
 				if (!isset($has[$k]) && ($pos == 'courier' || isset($is_c[$k]))) { $c_paid[$k] = $a; continue; }
 				$rk = $has[$k] ?? zpay::pos_rk($pos);
 				$k = $row($r['name'], $rk);
-				$rows[$k]['p'] += $a; $s_paid += $a;
+				$v = (int)$r['av']; $rows[$k]['p'] += $a - $v; $rows[$k]['av'] += $v; $s_avw += $v; $s_paid += $a; // аванс та берілген ақша
 				if ($rows[$k]['mk']) $mkt_paid += $a;
 			}
 			uasort($rows, function ($a, $b) { return [$a['ord'], $a['n']] <=> [$b['ord'], $b['n']]; });
@@ -126,11 +141,11 @@
 			$halyk = $pnl['dr_halyk'] ?? 0; $bank = $pnl['dr_bank'] ?? 0; $nal = $pnl['dr_nal'] ?? 0; $minus = $pnl['dr_minus'] ?? 0;
 			$s_exp = array_sum(array_column($exp, 'a')); $s_cour = $sum($cour);
 			$s_acc = array_sum(array_column($rows, 'a')) + $s_mkt;
-			$s_all = $s_paid + $s_mkt; // шегерілетіні: берілгені
-			$s_owe = 0; foreach ($rows as $k => $x) $s_owe += $rows[$k]['r'] = max(0, $x['a'] - $x['p']); // артық берілгені — ескі қарыз
+			$s_all = $s_paid + $s_mkt; // шегерілетіні: берілгені, аванс ішінде
+			$s_owe = 0; foreach ($rows as $k => $x) $s_owe += $rows[$k]['r'] = max(0, $x['a'] - $x['p'] - $x['av']); // артық берілгені — ескі қарыз
 			// Қолға беріледі: сол жақта жұмысшылар мен маркетинг, оң жақта курьерлер
 			$give_l = $give_r = [];
-			foreach ($rows as $x) if ($x['a'] > 0) $give_l[] = ['n' => $x['n'], 'p' => $x['p'], 'r' => $x['r']];
+			foreach ($rows as $x) if ($x['a'] > 0) $give_l[] = ['n' => $x['n'], 'p' => $x['p'], 'av' => $x['av'], 'r' => $x['r']];
 			if ($s_mkt) $give_l[] = ['n' => t::w('Marketing', 'Маркетинг'), 'p' => 0, 'r' => $s_mkt];
 			// Аванс — осы күнгі жалақының алдын ала берілген бөлігі: тек қолға берілетіннен шегеріледі, Қалдыда курьер жалақысы онсыз да толық тұр
 			foreach ($cour as $x) { // реті $cour-мен бірдей

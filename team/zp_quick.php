@@ -31,8 +31,8 @@
 	// сол күнгі жазбалар
 	$list = function ($d) use ($cmp) {
 		$a = [];
-		$q = db::query("select id, name, amount, ins_dt from company_staff_payout where company_id = '$cmp' and day = '$d' order by id desc");
-		while ($q && $r = mysqli_fetch_assoc($q)) $a[] = ['id' => 'p'.$r['id'], 'kind' => 'Берілді', 'n' => $r['name'], 'amount' => (int)$r['amount'], 'note' => '', 'time' => substr((string)$r['ins_dt'], 11, 5)];
+		$q = db::query("select * from company_staff_payout where company_id = '$cmp' and day = '$d' order by id desc");
+		while ($q && $r = mysqli_fetch_assoc($q)) $a[] = ['id' => 'p'.$r['id'], 'kind' => !empty($r['adv']) ? 'Аванс' : 'Берілді', 'n' => $r['name'], 'amount' => (int)$r['amount'], 'note' => '', 'time' => substr((string)$r['ins_dt'], 11, 5)];
 		$q = db::query("select id, kind, name, amount, reason, ins_dt from company_staff_adj where company_id = '$cmp' and day = '$d' order by id desc");
 		while ($q && $r = mysqli_fetch_assoc($q)) $a[] = ['id' => 'a'.$r['id'], 'kind' => $r['kind'] == 'b' ? 'Бонус' : 'Штраф', 'n' => $r['name'], 'amount' => (int)$r['amount'], 'note' => (string)$r['reason'], 'time' => substr((string)$r['ins_dt'], 11, 5)];
 		usort($a, function ($x, $y) { return strcmp($y['time'], $x['time']); });

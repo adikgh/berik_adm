@@ -551,7 +551,7 @@
 			<? if ($payouts): ?>
 				<div class="zp_sec">Берілгендер · <?=$title?></div>
 				<? foreach ($payouts as $r): ?>
-					<div class="zp_pay_i"><span class="zp_mut"><?=$dview($r['day'])?></span><b><?=htmlspecialchars($r['name'])?></b><span><?=clients::sum($r['amount'])?></span>
+					<div class="zp_pay_i"><span class="zp_mut"><?=$dview($r['day'])?></span><b><?=htmlspecialchars($r['name'])?><?=!empty($r['adv']) ? ' <span class="zp_mut">аванс</span>' : ''?></b><span><?=clients::sum($r['amount'])?></span>
 						<button type="submit" name="payout_del" value="<?=(int)$r['id']?>" formnovalidate class="pm_lnk pm_del" data-ask-danger data-ask="<?=htmlspecialchars($r['name'])?> · <?=$dview($r['day'])?> берілгенін өшіреміз бе?" title="Өшіру"><i class="fal fa-trash-alt"></i></button></div>
 				<? endforeach ?>
 			<? endif ?>
