@@ -62,7 +62,7 @@
 								<a class="mp_topi <?=($km == 'queue' ? 'mp_topi_act' : '')?>" href="/orders/kitchen/"><i class="fal fa-fire"></i><span><?=t::w('In queue', 'Кезекте')?></span></a>
 								<a class="mp_topi <?=($km == 'ready' ? 'mp_topi_act' : '')?>" href="/orders/kitchen/?sort=ready"><i class="fal fa-check-circle"></i><span><?=t::w('Ready', 'Дайын')?></span></a>
 								<a class="mp_topi <?=($km == 'stop' ? 'mp_topi_act' : '')?>" href="/products/stop/"><i class="fal fa-ban"></i><span><?=t::w('Stop list', 'Стоп-лист')?></span></a>
-								<a class="mp_topi <?=($km == 'waybill' ? 'mp_topi_act' : '')?>" href="/waybill/"><i class="fal fa-file-invoice"></i><span><?=t::w('Waybills', 'Накладной')?></span></a>
+								<? if (@$user_right['positions_id'] != 9): // поварға бағалы бет жабық (config/alias.php) ?><a class="mp_topi <?=($km == 'waybill' ? 'mp_topi_act' : '')?>" href="/waybill/"><i class="fal fa-file-invoice"></i><span><?=t::w('Waybills', 'Накладной')?></span></a><? endif ?>
 								<a class="mp_topi <?=($km == 'revision' ? 'mp_topi_act' : '')?>" href="/waybill/revision.php"><i class="fal fa-clipboard-list-check"></i><span><?=t::w('Revision', 'Ревизия')?></span></a>
 								<a class="mp_topi <?=(@$menu_name == 'zp' ? 'mp_topi_act' : '')?>" href="/team/zp.php"><i class="fal fa-calendar-check"></i><span><?=t::w('Shift', 'Смена')?></span></a>
 							<? elseif (!empty($dist)): // Раздача хосты (config/alias.php): тапсырыс түрлері + Касса. Телефонда алғашқы 3-еуі төменде, қалғаны «Тағы» ішінде ?>

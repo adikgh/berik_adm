@@ -1,7 +1,7 @@
 <? // Кухня хостында (config/alias.php) тек Накладнойлар мен Ревизия ?>
 <div class="wb_bar">
 	<div class="wb_tabs">
-		<a class="wb_tab <?=($wb_tab == 'list' ? 'wb_tab_act' : '')?>" href="/waybill/"><i class="fal fa-file-invoice"></i> Накладнойлар</a>
+		<? if (@$user_right['positions_id'] != 9): ?><a class="wb_tab <?=($wb_tab == 'list' ? 'wb_tab_act' : '')?>" href="/waybill/"><i class="fal fa-file-invoice"></i> Накладнойлар</a><? endif ?>
 		<? if (empty($ktc) && @$user_right['positions_id'] != 3): // Админ тек накладнойлар тізімін көреді ?>		<a class="wb_tab <?=($wb_tab == 'group' ? 'wb_tab_act' : '')?>" href="/waybill/group.php"><i class="fal fa-layer-group"></i> Топтап</a><? endif ?>
 		<? if (empty($ktc) && @$user_right['positions_id'] != 3): ?>		<a class="wb_tab <?=($wb_tab == 'prices' ? 'wb_tab_act' : '')?>" href="/waybill/prices.php"><i class="fal fa-chart-line"></i> Бағалар</a><? endif ?>
 		<? if (empty($ktc) && @$user_right['positions_id'] != 3): ?>		<a class="wb_tab <?=($wb_tab == 'suppliers' ? 'wb_tab_act' : '')?>" href="/waybill/suppliers.php"><i class="fal fa-truck"></i> Жеткізушілер</a><? endif ?>
@@ -9,8 +9,8 @@
 		<? if (!empty($ktc) || @$user_right['positions_id'] != 3): ?><a class="wb_tab <?=($wb_tab == 'revision' ? 'wb_tab_act' : '')?>" href="/waybill/revision.php"><i class="fal fa-clipboard-list-check"></i> Ревизия</a><? endif ?>
 	</div>
 	<div class="wb_bar_btns">
-		<a class="wb_btn wb_btn_light" href="/waybill/item.php?import=1"><i class="fal fa-file-import"></i> Файлдан жүктеу</a>
-		<a class="wb_btn <?=(!empty($qa_on) ? 'wb_btn_light' : 'wb_btn_green')?>" href="/waybill/item.php"><i class="fal fa-plus"></i> Жаңа накладной</a>
+		<? if (@$user_right['positions_id'] != 9): ?><a class="wb_btn wb_btn_light" href="/waybill/item.php?import=1"><i class="fal fa-file-import"></i> Файлдан жүктеу</a><? endif ?>
+		<? if (@$user_right['positions_id'] != 9): ?><a class="wb_btn <?=(!empty($qa_on) ? 'wb_btn_light' : 'wb_btn_green')?>" href="/waybill/item.php"><i class="fal fa-plus"></i> Жаңа накладной</a><? endif ?>
 		<? if (!empty($qa_on)): // «+ Қосу» ▸ Накладной терезесі (assets/js/qa_pop.js) ?><a class="wb_btn wb_btn_green qa_i" data-qa="wb" href="#"><i class="fal fa-camera"></i> Фотоға түсіру</a><? endif ?>
 	</div>
 </div>
