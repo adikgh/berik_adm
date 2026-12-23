@@ -210,7 +210,7 @@ body{ background: var(--bp-bg); }
 .bsel_i:hover{ background: var(--bp-pill); }
 .bsel_act, .bsel_act:hover{ background: #e3f5ec; color: var(--bp-green); font-weight: 600; }
 .bsel_company .bsel_btn{ height: 56px; min-width: 200px; border: 0; border-radius: 14px; box-shadow: var(--bp-shadow); font-size: 16px; }
-.bsel_company .bsel_btn::before{ content: "\f1ad"; font-family: "Font Awesome 5 Pro"; font-weight: 300; color: var(--bp-green); font-size: 18px; }
+.bsel_company .bsel_btn::before{ content: "\f1ad"; font-family: "Berik Icons", "Font Awesome 5 Pro"; font-weight: 300; color: var(--bp-green); font-size: 18px; }
 .bsel_company .bsel_txt{ flex: 1; }
 .bsel_company.bsel_on .bsel_btn{ background: #fff; color: var(--bp-text); }
 .bsel_company .bsel_list{ left: auto; right: 0; top: calc(100% + 12px); min-width: 260px; max-height: 420px; padding: 8px; border-radius: 14px; display: flex; flex-direction: column; gap: 6px; }
@@ -218,7 +218,7 @@ body{ background: var(--bp-bg); }
 /* компания тізімі: аты + қаласы, таңдалғанында белгі */
 .bsel_i2{ flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-height: 58px; padding: 10px 40px 10px 16px; border-radius: 10px; position: relative; }
 .bsel_i2 small{ font-size: 12px; font-weight: 500; color: var(--bp-muted); }
-.bsel_i2.bsel_act::after{ content: "\f00c"; font-family: "Font Awesome 5 Pro"; font-weight: 400; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--bp-green); }
+.bsel_i2.bsel_act::after{ content: "\f00c"; font-family: "Berik Icons", "Font Awesome 5 Pro"; font-weight: 400; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--bp-green); }
 /* сүзгі жолағындағы кіші тізім (Клиенттер, Накладной, QR): көршілес инпуттың биіктігімен бірдей */
 .cl_range .bsel_btn, .wb_range .bsel_btn, .qr_tb .bsel_btn{ height: 48px; min-width: 180px; border-radius: 10px; box-shadow: none; font-size: 14px; }
 .cl_range .bsel_on .bsel_btn, .wb_range .bsel_on .bsel_btn, .qr_tb .bsel_on .bsel_btn{ background: #fff; border-color: var(--bp-line); color: var(--bp-text); }
