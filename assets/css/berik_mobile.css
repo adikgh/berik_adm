@@ -2,7 +2,7 @@
    Тек @media ішінде, сондықтан компьютердегі көрініс өзгермейді.
    Төменгі мәзірді berik_mobile.js құрастырады. */
 
-.bm_nav, .bm_back, .bm_grid, .bm_comp, .bm_pop, .bm_qa, .bm_st{ display: none; }
+.bm_nav, .bm_back, .bm_grid, .bm_comp, .bm_pop, .bm_qa, .bm_st, .bm_sw, .bm_ft{ display: none; }
 /* біркелкі ауысуы үшін: «+» ені (төменгі мәзір) */
 @property --bm-p{ syntax: '<length>'; inherits: true; initial-value: 0px; }
 
@@ -135,6 +135,11 @@
 	.bm_plus[aria-expanded="true"] svg{ transform: rotate(135deg); }
 	.bm_plus:focus-visible{ outline: 2px solid var(--bm-on); outline-offset: 4px; }
 
+	/* iPhone дірілі үшін көрінбейтін қабат (berik_mobile.js tick()) */
+	.bm_tap{ position: absolute; inset: 0; margin: 0; z-index: 2; border-radius: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; touch-action: none; }
+	.bm_plus .bm_tap{ touch-action: manipulation; }
+	.bm_sw{ display: block; position: fixed; left: 0; top: 0; width: 1px; height: 1px; margin: 0; visibility: hidden; pointer-events: none; }
+
 	/* «+» тізімі: шыны терезе «+»-тен өсіп шығады */
 	.bm_qa{
 		display: grid; gap: 2px; position: fixed; z-index: 6915; left: 0; right: 0; margin: 0 auto; width: min(320px, calc(100% - 28px)); box-sizing: border-box; padding: 8px;
@@ -166,7 +171,7 @@
 	   body.bm_acc: беттің өзі жасырылып, орнына аккаунт мәзірі тұрады, сондықтан бүкіл бет кәдімгідей айналады */
 	.ub1_lx .menu_c.acc_menu{ display: none; }
 	body.bm_acc{ background: var(--bp-card); }
-	body.bm_acc > .app, body.bm_acc > .footer, body.bm_acc > .ob_w, body.bm_acc > .rnp_fab{ display: none !important; }
+	body.bm_acc > .app, body.bm_acc > .bl_c, body.bm_acc > .footer, body.bm_acc > .ob_w, body.bm_acc > .rnp_fab{ display: none !important; }
 	body.bm_acc .aheader{ height: auto; z-index: 1; }
 	.bm_acc .aheader::before{ display: none; }
 	.bm_acc .aheader .bl_c, .bm_acc .aheader_c, .bm_acc .aheader_r, .bm_acc .ub1_lx{ display: block; width: 100%; max-width: none; height: auto; margin: 0; padding: 0; }
@@ -182,6 +187,11 @@
 	.bm_acc .acc_menu .acc_hd.av_on:has(.acc_me){ min-height: calc(290px + env(safe-area-inset-top)); }
 	.bm_acc .acc_menu .acc_hd.av_on .acc_hd_av{ margin-left: 0; }
 	.bm_acc .acc_menu .av_on .acc_hd_b{ top: calc(14px + env(safe-area-inset-top)); right: 16px; }
+	/* футер: басқа беттерде жоқ, тек «Аккаунт» соңында */
+	body.bm_has_nav .footer{ display: none; }
+	.bm_ft{ display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 20px; padding: 18px 0 4px; font-size: 13px; color: var(--bp-muted); text-align: center; }
+	.bm_ft > div, .bm_ft .gprog_bl{ width: auto; margin: 0; padding: 0; color: inherit; }
+	.bm_ft .gprog_heart{ color: #e5484d; }
 	/* Safari жоғарғы жолағының түсі осыдан алынады (berik_mobile.js tint()); өзі көрінбейді; төмен айналдырғанда бет түсі */
 	.bm_acc .bm_st{ display: block; position: fixed; z-index: 5; top: 0; left: 0; right: 0; height: 4px; background-color: var(--bm-st, var(--bp-card)); pointer-events: none; transition: background-color .3s; -webkit-mask-image: linear-gradient(transparent, transparent); mask-image: linear-gradient(transparent, transparent); }
 	.bm_acc .bm_st.bm_st_on{ -webkit-mask-image: none; mask-image: none; height: max(4px, env(safe-area-inset-top)); background-color: var(--bp-card); }
@@ -230,6 +240,11 @@
 	.acc_list .menu_ci.bm_moved{ display: none; }
 	.tg1_top.bm_dup{ display: none; }
 	.bm_open .bm_nav{ z-index: 6930; }
+
+	/* Поп-аптар: Safari-де 100vh көрінетін экраннан биік, сондықтан терезенің басы мен «×» батырмасы экраннан шығып, жабылмай қалатын.
+	   Енді биіктігі нақты көрінетін экранға қарай, үстінде басып жабатын жер қалады */
+	body .qap .qap_c, body .cs_pop_c, body .gt_mbox, body .prp_c, body .rnp_pop_box, body .pop_bl .pop_bl_c, body .acp .acp_c{ max-height: calc(100vh - 140px); max-height: calc(100dvh - 40px - env(safe-area-inset-top)); }
+	body .qap .qap_b{ overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 
 	/* ---------- Ортақ: батырмалар, формалар, сүзгілер ---------- */
 	.btn{ min-height: 48px; }

@@ -265,6 +265,9 @@ html.bp-dark .bm_nav{ --bm-lens: #171c19; }
 html.bp-dark .bm_back{ background: rgba(17,24,39,.42); }
 html.bp-dark body.bm_acc{ background: var(--bp-card); }
 html.bp-dark .bm_acc .ub1_lx .menu_c.acc_menu{ border: 0; box-shadow: none; background: var(--bp-card); }
+html.bp-dark .bm_ft{ color: var(--bp-muted); }
+html.bp-dark .bm_ft > div, html.bp-dark .bm_ft .gprog_bl{ color: inherit; }
+html.bp-dark .bm_ft .gprog_heart{ color: #e5484d; }
 html.bp-dark .bm_acc .bm_st{ background-color: var(--bm-st, var(--bp-card)); }
 html.bp-dark .bm_acc .bm_st.bm_st_on{ background-color: var(--bp-card); }
 html.bp-dark .bm_grid_h{ color: var(--bp-muted, #8c958f); }
