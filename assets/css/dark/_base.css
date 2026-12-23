@@ -295,6 +295,10 @@ html.bp-dark .tm_tb:not(.att_tb) .tm_row:last-child{ border-bottom: 0; }
 html.bp-dark .tm_tb:not(.att_tb) .tm_row > td{ border: 0; background: none; }
 html.bp-dark .ctg_i:not(.pr_row):has(.ctg_pic) .ctg_clr{ box-shadow: 0 0 0 2px var(--bp-card, #2a322d); }
 }
+@media (max-width: 768px){
+html.bp-dark .bp-app-add, html.bp-dark .bp-app-add body{ background: var(--bp-card); }
+html.bp-dark .bp-app-add .qap_c, html.bp-dark .bp-app-add body .qap .qap_c{ box-shadow: none; }
+}
 /* onboard.css */
 html.bp-dark .ob_w{ background: var(--bp-card, #171c19); box-shadow: 0 12px 32px rgba(0,0,0,0.22), 0 0 0 1px rgba(255,255,255,0.072); color: var(--bp-text, #e7ebe8); }
 html.bp-dark .ob_hd{ outline: none; }

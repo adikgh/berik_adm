@@ -38,6 +38,7 @@
 			$n_st = 11;
 		}
 		dist_log($o['id'], $o_st, $n_st);
+		if ($n_st == 11) { require_once __DIR__.'/../../config/push.php'; push::tick($company, true); }
 		exit('yes');
 	}
 

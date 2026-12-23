@@ -17,3 +17,5 @@
 _bak_*/
 /config/client_link_secret.php
 /cache/
+/config/fcm*.json
+/config/fcm*.plist

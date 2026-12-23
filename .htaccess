@@ -1,7 +1,7 @@
 AddDefaultCharset utf-8
 ErrorDocument 404 /
 
-<FilesMatch "\.(sql|bak|example)$">
+<FilesMatch "(\.(sql|bak|example)|^fcm[a-z_]*\.(json|plist))$">
 	Require all denied
 </FilesMatch>
 

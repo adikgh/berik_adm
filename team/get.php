@@ -253,6 +253,8 @@
 			if ($tpl['name'] !== $full) { // жалақы мен берілгендер тарихы жаңа атқа көшеді
 				db::query("update company_staff_pay set name = '".$e($full)."' where company_id = '$cmp' and name = '".$e($tpl['name'])."'");
 				db::query("update company_staff_payout set name = '".$e($full)."' where company_id = '$cmp' and name = '".$e($tpl['name'])."'");
+				if (sch::tb('company_staff_adj')) db::query("update company_staff_adj set name = '".$e($full)."' where company_id = '$cmp' and name = '".$e($tpl['name'])."'");
+				if (sch::tb('company_staff_shift')) db::query("update ignore company_staff_shift set name = '".$e($full)."' where company_id = '$cmp' and name = '".$e($tpl['name'])."'");
 			}
 		} else {
 			$srt = (int)@mysqli_fetch_row(db::query("select IFNULL(MAX(sort), -1) + 1 from company_staff_pay_tpl where company_id = '$cmp'"))[0];

@@ -4,7 +4,7 @@
 	// Сома күндерге тең бөлініп (қалдығы соңғы күнге) company_pnl-ге қосылады — ОПиУ «Қызметкерлердің жалақысы» сол күндерде көрсетеді.
 	// Өзгерткенде/өшіргенде ескі бөліктер company_pnl-ден дәл сол бөлумен алынады.
 	class zpay {
-		public static $fmts = ['d' => 'Күндік', 'w' => 'Апталық', 'm' => 'Айлық'];
+		public static $fmts = ['h' => 'Сағаттық', 'd' => 'Күндік', 'w' => 'Апталық', 'm' => 'Айлық']; // h — ₸/сағат, жазбасы күндік болып түседі (team/tabel_lib.php)
 
 		public static function table() {
 			db::query("CREATE TABLE IF NOT EXISTS `company_staff_pay` (
@@ -174,7 +174,7 @@
 				$nm = self::clean_name($r[0]); if ($nm === '') continue;
 				$n = mysqli_real_escape_string(db::$connect, $nm);
 				$ps = preg_replace('/[^a-z_]/', '', $r[1]); if (!isset(self::w_pos()[$ps])) continue;
-				$k = self::pos_rk($ps) ?: $ps; $a = intval($r[2]); $f = in_array(@$r[3], ['d', 'w', 'm'], true) ? $r[3] : 'd';
+				$k = self::pos_rk($ps) ?: $ps; $a = intval($r[2]); $f = in_array(@$r[3], ['h', 'd', 'w', 'm'], true) ? $r[3] : 'd';
 				if (isset($have[mb_strtolower($nm)])) db::query("update company_staff_pay_tpl set pos = '$ps', row_key = '$k', amount = '$a', fmt = '$f', arh = 0, zp = '".(self::pos_rk($ps) !== '' ? 1 : 0)."', upd_dt = '$now' where id = '".$have[mb_strtolower($nm)]."'");
 				else { db::query("insert into company_staff_pay_tpl (company_id, name, pos, row_key, fmt, amount, zp, sort, upd_dt) values ('$cmp', '$n', '$ps', '$k', '$f', '$a', '".(self::pos_rk($ps) !== '' ? 1 : 0)."', '".($sort++)."', '$now')"); $have[mb_strtolower($nm)] = 1; }
 			}
@@ -259,7 +259,19 @@
 			if ($on) db::query("insert ignore into company_staff_shift (company_id, day, name, pos, upd_by, ins_dt) values ('$cmp', '$d', '$n', '$ps', '".(int)$user_id."', '".date('Y-m-d H:i:s')."')");
 			else db::query("delete from company_staff_shift where company_id = '$cmp' and day = '$d' and name = '$n'");
 			$t = mysqli_fetch_assoc(db::query("select * from company_staff_pay_tpl where company_id = '$cmp' and name = '$n' and arh = 0 limit 1"));
-			if (self::pos_rk($ps) !== '' && (!$t || ((@$t['fmt'] ?: 'd') == 'd' && (int)$t['zp']))) {
+			if ($on && $t && @$t['fmt'] == 'h') { // сағаттық: келу-кетуі болса — сағаты бойынша («Кеттім» дегенде), болмаса толық смена
+				if (!(int)$t['zp'] || self::pos_rk($ps) === '') return;
+				$u = (int)@$t['user_id'];
+				if ($u && sch::tb('company_staff_att') && mysqli_num_rows(db::query("select id from company_staff_att where company_id = '$cmp' and user_id = '$u' and day = '$d' limit 1"))) {
+					require_once __DIR__.'/att_lib.php'; require_once __DIR__.'/tabel_lib.php';
+					tabel::hourly($cmp, $u, $d, $user_id);
+				} else {
+					$ex = mysqli_fetch_assoc(db::query("select amount from company_staff_pay where company_id = '$cmp' and name = '$n' and fmt = 'd' and d_from = '$d' limit 1"));
+					if ((!$ex || (int)$ex['amount'] <= 0) && (int)$t['amount'] > 0) self::put($cmp, $has_b, 0, $nm, $ps, 'd', $d, $d, (int)round((int)$t['amount'] * self::shift_h($cmp)), (int)$user_id, true);
+				}
+				return;
+			}
+			if (self::pos_rk($ps) !== '' && (!$t || (in_array(@$t['fmt'] ?: 'd', ['d', 'h'], true) && (int)$t['zp']))) {
 				$ex = mysqli_fetch_assoc(db::query("select amount from company_staff_pay where company_id = '$cmp' and name = '$n' and fmt = 'd' and d_from = '$d' limit 1"));
 				if ($on && (!$ex || (int)$ex['amount'] <= 0)) {
 					$a = $t ? (int)$t['amount'] : 0;
@@ -301,6 +313,32 @@
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Жұмысшыларға берілген жалақы (жинақ: есептелді − берілді = қалдық)'");
 			// Аванс (user 2026-12-23, Күндік есептен жазылады): ол да берілген ақша, сондықтан қалдықтан өзі шегеріледі. SQL: team/zp_payout_adv.sql
 			if (!sch::col('company_staff_payout', 'adv')) try { @db::query("ALTER TABLE `company_staff_payout` ADD COLUMN `adv` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 — аванс (Күндік есептен)' AFTER `amount`"); } catch (Throwable $e) { error_log('payout adv: '.$e->getMessage()); } // қосылмаса да беттер ашылады, тек жұмысшы авансы сақталмайды
+		}
+
+		// Жалақыдан берілгені ($adv — аванс) мен бонус, штрафты жазу және өшіру: Жалақы беті, «+ Қосу» және программа ортақ
+		public static function payout_add($cmp, $nm, $d, $a, $adv, $uid) {
+			$cmp = intval($cmp); $c = $adv && sch::col('company_staff_payout', 'adv');
+			$ok = (bool)db::query("insert into company_staff_payout (company_id, name, day, amount, upd_by, ins_dt".($c ? ', adv' : '').") values ('$cmp', '".mysqli_real_escape_string(db::$connect, $nm)."', '$d', '".intval($a)."', '".intval($uid)."', '".date('Y-m-d H:i:s')."'".($c ? ', 1' : '').")");
+			if ($ok) { require_once __DIR__.'/../config/push.php'; push::pay($cmp, $adv ? 'a' : 'p', $nm, $a); }
+			return $ok;
+		}
+		public static function payout_del($cmp, $id) { db::query("delete from company_staff_payout where id = '".intval($id)."' and company_id = '".intval($cmp)."'"); }
+		public static function adj_add($cmp, $has_b, $kind, $nm, $d, $a, $why, $uid) {
+			$cmp = intval($cmp); $a = intval($a); $kind = $kind == 'b' ? 'b' : 'f'; $n = mysqli_real_escape_string(db::$connect, $nm);
+			// ОПиУ жолы жұмысшының лауазымынан, болмаса соңғы жалақы жазбасынан
+			$t = mysqli_fetch_assoc(db::query("select pos from company_staff_pay_tpl where company_id = '$cmp' and name = '$n' order by arh asc, id desc limit 1"));
+			$rk = $t ? self::pos_rk($t['pos']) : '';
+			if ($rk === '') { $l = mysqli_fetch_assoc(db::query("select row_key from company_staff_pay where company_id = '$cmp' and name = '$n' order by d_from desc limit 1")); $rk = $l ? (string)$l['row_key'] : ''; }
+			$rk = preg_replace('/[^a-z_]/', '', $rk);
+			$ok = db::query("insert into company_staff_adj (company_id, kind, name, day, amount, reason, row_key, upd_by, ins_dt) values ('$cmp', '$kind', '$n', '$d', '$a', '".mysqli_real_escape_string(db::$connect, $why)."', '$rk', '".intval($uid)."', '".date('Y-m-d H:i:s')."')");
+			if ($ok) self::pnl_add($cmp, $has_b, $rk, $d, $kind == 'b' ? $a : -$a, $uid); // ОПиУ: бонус қосылады, штраф азайтады
+			if ($ok) { require_once __DIR__.'/../config/push.php'; push::pay($cmp, $kind, $nm, $a, $why); }
+			return (bool)$ok;
+		}
+		public static function adj_del($cmp, $has_b, $id, $uid) {
+			$f = mysqli_fetch_assoc(db::query("select * from company_staff_adj where id = '".intval($id)."' and company_id = '".intval($cmp)."'")); if (!$f) return;
+			db::query("delete from company_staff_adj where id = '".(int)$f['id']."'");
+			if (mysqli_affected_rows(db::$connect) > 0) self::pnl_add($cmp, $has_b, $f['row_key'], $f['day'], $f['kind'] == 'b' ? -(int)$f['amount'] : (int)$f['amount'], $uid);
 		}
 
 		// Бонус / штраф (user 2026-12-21): kind b = бонус (қосылады), f = штраф (ұсталады).
@@ -348,6 +386,20 @@
 				if ($r['day'] >= $m_start && $r['day'] < $m_end) $out[$n][$f ? 'fine' : 'bonus'] += $a;
 			}
 			return $out;
+		}
+
+		// Курьерлердің ақысы, факт: сақталған күндік есеп (courier_day_report), болмаса тапсырыстардан, ОПиУ-дағы формула.
+		// $uid = 0 — бәрі. Қайтарады: [uid => [күн => [сома, тапсырыс саны]]], $end кірмейді
+		public static function courier_fact($cmp, $dp, $uid, $from, $end) {
+			$cmp = intval($cmp); $uid = intval($uid); $dp = intval($dp); $o = []; $bd = 'DATE(DATE_SUB(ins_dt, INTERVAL 6 HOUR))';
+			$q = db::query("select `сourier_id` as uid, $bd as dd, count(*) as n, sum(pay_delivery) as pd from retail_orders where company_id = '$cmp' and number is not null and ".($uid ? "`сourier_id` = '$uid'" : "`сourier_id` > 0")."
+				and order_status in (1, 8, 2, 11, 3, 4) and ins_dt >= '$from 06:00:00' and ins_dt < '$end 06:00:00' group by uid, dd");
+			while ($q && $r = mysqli_fetch_assoc($q)) $o[(int)$r['uid']][$r['dd']] = [(int)$r['pd'] + (int)$r['n'] * $dp, (int)$r['n']];
+			if (sch::tb('courier_day_report')) {
+				$q = db::query("select courier_id, `day`, salary, orders from courier_day_report where company_id = '$cmp'".($uid ? " and courier_id = '$uid'" : '')." and `day` >= '$from' and `day` < '$end'");
+				while ($q && $r = mysqli_fetch_assoc($q)) $o[(int)$r['courier_id']][$r['day']] = [(int)$r['salary'], (int)$r['orders']];
+			}
+			return $o;
 		}
 
 		// Күннің сменасы (user 2026-12-22): [аты(кіші әріп) => [күн => [смена сомасы, беретіні]]]
