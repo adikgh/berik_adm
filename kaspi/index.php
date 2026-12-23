@@ -45,7 +45,7 @@
 	$menu_name = 'company';
 	$page_name = 'Онлайн төлемдер';
 	$page_key = 'Online payments';
-	$page_back = '/company/#c_pay';
+	$page_back = ['/company/#c_pay', t::w('Company settings', 'Компания баптаулары')];
 	$css = ['clients', 'loyalty', 'company'];
 ?>
 <? include "../block/header.php"; ?>

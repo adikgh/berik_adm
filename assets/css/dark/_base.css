@@ -282,6 +282,18 @@ html.bp-dark .table4 td:first-child{ background: #171c19; box-shadow: 1px 0 0 #2
 html.bp-dark .ctg_i.pr_row .ctg_cnt{ color: var(--bp-text, #e7ebe8); }
 html.bp-dark .oh_pop.oh_open{ box-shadow: 0 -6px 30px rgba(0,0,0,0.396); }
 }
+@media (max-width: 768px){
+html.bp-dark body .head_c .head_back.head_back_m{ background: none; box-shadow: none; color: var(--bp-muted, #8c958f); }
+html.bp-dark .uc_u .uc_uil:has(> .fr_price) > .uc_uin_other:not(.fr_price):not(:nth-child(2)){ color: var(--bp-muted, #8c958f); }
+html.bp-dark .uc_u .uc_uil:has(> .fr_price ~ .fr_price) > .uc_uin_other.fr_price:nth-child(4){ color: var(--bp-muted, #8c958f); }
+html.bp-dark a.cl_tr > .cl_td_n{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .lc_l{ color: var(--bp-muted, #8c958f); }
+html.bp-dark .zp_page .st_nav, html.bp-dark .att_page .st_nav, html.bp-dark .zp_bar .st_nav{ background: var(--bp-card, #171c19); }
+html.bp-dark .tm_tb:not(.att_tb) .tm_row{ border-bottom: 1px solid var(--bp-line, #262d29); }
+html.bp-dark .tm_tb:not(.att_tb) .tm_row:last-child{ border-bottom: 0; }
+html.bp-dark .tm_tb:not(.att_tb) .tm_row > td{ border: 0; background: none; }
+html.bp-dark .ctg_i:not(.pr_row):has(.ctg_pic) .ctg_clr{ box-shadow: 0 0 0 2px var(--bp-card, #2a322d); }
+}
 /* onboard.css */
 html.bp-dark .ob_w{ background: var(--bp-card, #171c19); box-shadow: 0 12px 32px rgba(0,0,0,0.22), 0 0 0 1px rgba(255,255,255,0.072); color: var(--bp-text, #e7ebe8); }
 html.bp-dark .ob_hd{ outline: none; }
