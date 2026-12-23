@@ -67,9 +67,9 @@
 		$b = $r['kind'] == 'b'; $a = (int)$r['amount']; $day($r['day']); $days[$r['day']][$b ? 'b' : 'f'] += $a; $sum[$b ? 'bonus' : 'fine'] += $a;
 		$notes[] = ['k' => $b ? 'b' : 'f', 'd' => $r['day'], 'v' => $a, 'why' => (string)$r['reason']];
 	}
-	foreach ($rows("select id, name, day, amount from company_staff_payout where company_id = '$company' and name = '$n' and day <= '$today' and day >= '$m_start' and day < '$m_end' order by day, id") as $r) {
+	foreach ($rows("select * from company_staff_payout where company_id = '$company' and name = '$n' and day <= '$today' and day >= '$m_start' and day < '$m_end' order by day, id") as $r) {
 		$a = (int)$r['amount']; $day($r['day']); $days[$r['day']]['p'] += $a; $sum['paid'] += $a;
-		$notes[] = ['k' => 'p', 'd' => $r['day'], 'v' => $a, 'why' => ''];
+		$notes[] = ['k' => 'p', 'd' => $r['day'], 'v' => $a, 'why' => !empty($r['adv']) ? 'Аванс' : ''];
 	}
 	// Қалдық (барлық уақыттағы) — админдегі баған. Курьер ақысын кассамен есептескенде алады, сондықтан оған қалдық шықпайды
 	$bal = null;

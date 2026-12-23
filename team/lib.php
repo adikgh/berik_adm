@@ -299,6 +299,8 @@
 				PRIMARY KEY (`id`),
 				KEY `company_name` (`company_id`, `name`)
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Жұмысшыларға берілген жалақы (жинақ: есептелді − берілді = қалдық)'");
+			// Аванс (user 2026-12-23, Күндік есептен жазылады): ол да берілген ақша, сондықтан қалдықтан өзі шегеріледі. SQL: team/zp_payout_adv.sql
+			if (!sch::col('company_staff_payout', 'adv')) @db::query("ALTER TABLE `company_staff_payout` ADD COLUMN `adv` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 — аванс (Күндік есептен)' AFTER `amount`");
 		}
 
 		// Бонус / штраф (user 2026-12-21): kind b = бонус (қосылады), f = штраф (ұсталады).
