@@ -270,7 +270,7 @@
 
 	// ---------- тамшы батырма ----------
 	// LG.act(btn, 'Қосылуда', 'Қосылды') → btn.lg.busy() | btn.lg.done(fn) | btn.lg.fail()
-	var A = '<svg class="lg_sw_in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">', Z = '</svg>';
+	var A = '<svg class="lg_sw_in" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">', Z = '</svg>';
 	var ICO = { idle: A + '<path d="M4 12h14M11 5l7 7-7 7"/>' + Z, busy: A.replace('lg_sw_in', 'lg_spin') + '<path d="M21 12a9 9 0 1 1-6.2-8.6"/>' + Z, ok: A + '<path class="lg_draw" d="M4.5 12.8l6 6 9-13.5"/>' + Z };
 	LG.act = function (b, busy, ok) {
 		if (!b || b.lg) return b;
