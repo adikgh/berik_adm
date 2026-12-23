@@ -37,16 +37,20 @@
 								<? endforeach ?>
 							</select>
 						</div>
-					<? elseif (@$user_id && in_array((int)@$user_right['positions_id'], [1, 2], true) && $company): // таңдағыш жоқта (компания 1) «+ Қосу»: тез қосу тізімі, таңдаса осы беттің өзінде поп-ап (block/qa_pop.php, assets/js/qa_pop.js), user 2026-12-21 ?>
-						<? $qa_on = 1; ?>
+					<? elseif ($qa_l = qa_menu()): // таңдағыш жоқта (компания 1) «+ Қосу»: тез қосу тізімі, таңдаса осы беттің өзінде поп-ап (assets/js/qa_pop.js), user 2026-12-21. Кімге не шығатыны — config/qa.php ?>
+						<? $qa_on = 1; $qa_n = [
+							'exp' => ['qa_c1', 'fa-hand-holding-usd', t::w('Expense', 'Расход'), t::w('Expense hint', 'Аренда, коммуналка, таргет')],
+							'sh' => ['qa_c4', 'fa-calendar-check', t::w('Shift', 'Смена'), t::w('Shift hint', 'Бүгін кім жұмыста')],
+							'zp' => ['qa_c2', 'fa-wallet', t::w('Salary', 'Зарплата'), t::w('Salary hint', 'Берілді · Бонус · Штраф')],
+							'wb' => ['qa_c3', 'fa-file-invoice', t::w('Waybill', 'Накладной'), t::w('Waybill hint', 'Жеткізушіден келген тауар')],
+						]; ?>
 						<div class="head_rk head_qa">
-							<button type="button" class="head_add qa_tg"><span class="qa_pl"><i class="far fa-plus"></i></span><span><?=t::w('Add', 'Қосу')?></span><i class="far fa-angle-down qa_dn"></i></button>
+							<button type="button" class="head_add qa_tg"><span class="qa_pl"><i class="far fa-plus"></i></span><span><?=t::w('Add', 'Қосу')?></span><? if (count($qa_l) > 1): ?><i class="far fa-angle-down qa_dn"></i><? endif ?></button>
 							<div class="qa_dd">
 								<div class="qa_hd"><?=t::w('Quick add', 'Жылдам қосу')?></div>
-								<a class="qa_i qa_c1" href="#" data-qa="exp"><b class="qa_ic"><i class="fal fa-hand-holding-usd"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Expense', 'Расход')?></span><em><?=t::w('Expense hint', 'Аренда, коммуналка, таргет')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
-								<a class="qa_i qa_c4" href="#" data-qa="sh"><b class="qa_ic"><i class="fal fa-calendar-check"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Shift', 'Смена')?></span><em><?=t::w('Shift hint', 'Бүгін кім жұмыста')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
-								<a class="qa_i qa_c2" href="#" data-qa="zp"><b class="qa_ic"><i class="fal fa-wallet"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Salary', 'Зарплата')?></span><em><?=t::w('Salary hint', 'Берілді · Бонус · Штраф')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
-								<a class="qa_i qa_c3" href="#" data-qa="wb"><b class="qa_ic"><i class="fal fa-file-invoice"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Waybill', 'Накладной')?></span><em><?=t::w('Waybill hint', 'Жеткізушіден келген тауар')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
+								<? foreach ($qa_l as $qk): $qi = $qa_n[$qk]; ?>
+								<a class="qa_i <?=$qi[0]?>" href="#" data-qa="<?=$qk?>"><b class="qa_ic"><i class="fal <?=$qi[1]?>"></i></b><span class="qa_tx"><span class="qa_n"><?=$qi[2]?></span><em><?=$qi[3]?></em></span><i class="far fa-angle-right qa_ar"></i></a>
+								<? endforeach ?>
 							</div>
 						</div>
 					<? endif ?>
@@ -80,6 +84,7 @@
 							<? elseif ($user_right['positions_id'] == 3): ?>
 								<a class="mp_topi <?=($menu_name=='kassa'?'mp_topi_act':'')?>" href="/kassa/?time=<?=$time_sort?>"><i class="fal fa-cash-register"></i><span><?=t::w('Cashbox', 'Касса')?></span></a>
 								<a class="mp_topi <?=(@$menu_name == 'zp' ? 'mp_topi_act' : '')?>" href="/team/zp.php"><i class="fal fa-calendar-check"></i><span><?=t::w('Shift', 'Смена')?></span></a>
+								<a class="mp_topi <?=(@$menu_name == 'waybill' ? 'mp_topi_act' : '')?>" href="/waybill/"><i class="fal fa-file-invoice"></i><span><?=t::w('Waybills', 'Накладной')?></span></a>
 							<? else: ?>
 								<? // Аналитика беттері арасында ауысқанда таңдалған күн мен кезең (Күн/Апта/Ай/Жыл) сақталады
 									$an_d = null; $an_p = 'day';

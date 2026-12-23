@@ -9,7 +9,9 @@
 
 	$cmp = (int)$company;
 	if (!$user_id || !$cmp) zq_out(['ok' => 0, 'err' => 'Компания таңдалмаған']);
-	if (zpay::shift_can($cmp, $user_id, @$user_right['positions_id']) !== true) zq_out(['ok' => 0, 'err' => 'Жалақыны тек басшы жазады']);
+	$can = zpay::shift_can($cmp, $user_id, @$user_right['positions_id']);
+	// Админ (user 2026-12-23): тек Смена, өзіне рұқсат етілген лауазымдар, жалақы сомасынсыз
+	if ($can !== true && !(isset($_GET['shift']) && $can)) zq_out(['ok' => 0, 'err' => 'Жалақыны тек басшы жазады']);
 	rnp_table(); zpay::table(); zpay::tpl_table(); zpay::payout_table(); zpay::adj_table();
 	$has_b = rnp_col_ok('company_pnl', 'branch_id');
 	$today = date('Y-m-d', time() - 6 * 3600);
@@ -51,13 +53,13 @@
 		$g_of = []; $groups = [];
 		foreach (zpay::shift_groups() as $gk => $gv) { $groups[$gk] = ['n' => $gv[0], 'ic' => $gv[1], 'p' => [], 'opt' => !empty($gv[3])]; foreach ($gv[2] as $pk) $g_of[$pk] = $gk; }
 		foreach (zpay::tpl_get($cmp) as $w) {
-			if (!isset($g_of[$w['pos']])) continue;
+			if (!isset($g_of[$w['pos']]) || ($can !== true && !in_array($w['pos'], $can, true))) continue;
 			if (zpay::pos_rk($w['pos']) !== '' && isset($w['zp']) && !(int)$w['zp']) continue;
 			$k = mb_strtolower($w['name']);
-			$groups[$g_of[$w['pos']]]['p'][] = ['n' => $w['name'], 'p' => $w['pos'], 'pn' => zpay::pos_name($w['pos']), 'on' => isset($on[$k]) ? 1 : 0, 'a' => $amt[$k] ?? null, 'r' => (int)round((int)$w['amount'] * (@$w['fmt'] == 'h' ? zpay::shift_h($cmp) : 1))];
+			$groups[$g_of[$w['pos']]]['p'][] = ['n' => $w['name'], 'p' => $w['pos'], 'pn' => zpay::pos_name($w['pos']), 'on' => isset($on[$k]) ? 1 : 0, 'a' => $can === true ? ($amt[$k] ?? null) : null, 'r' => $can !== true ? 0 : (int)round((int)$w['amount'] * (@$w['fmt'] == 'h' ? zpay::shift_h($cmp) : 1))];
 		}
 		if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
-		$groups = array_filter($groups, function ($g) { return !$g['opt'] || $g['p']; });
+		$groups = array_filter($groups, function ($g) use ($can) { return (!$g['opt'] && $can === true) || $g['p']; });
 		zq_out(['ok' => 1, 'today' => $today, 'd' => $d, 'csrf' => $_SESSION['csrf'], 'groups' => array_values($groups)]);
 	}
 

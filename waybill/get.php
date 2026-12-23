@@ -4,7 +4,9 @@
 	header('Content-Type: application/json; charset=utf-8');
 	function out($ok, $data = []) { exit(json_encode(array_merge(['ok' => $ok], $data), JSON_UNESCAPED_UNICODE)); }
 
-	if (!$user_id || @$user_right['positions_id'] == 3 && empty($ktc)) out(false, ['msg' => 'Кіру рұқсаты жоқ']);
+	if (!$user_id) out(false, ['msg' => 'Кіру рұқсаты жоқ']);
+	// Админ (3): жобаны түзетеді, қабылдайды, төлемін жазады (user 2026-12-23). Қайтару, себес, жеткізушілер тізімі директорда
+	if (@$user_right['positions_id'] == 3 && !array_intersect(['save', 'delete', 'pay'], array_keys($_GET))) out(false, ['msg' => 'Кіру рұқсаты жоқ']);
 	wb::install();
 	$cmp = (int)$company;
 	$now = date('Y-m-d H:i:s');
@@ -36,6 +38,8 @@
 		$comment = wb::esc(@$_POST['comment']);
 		$paid = max(0, round(wb::num(@$_POST['paid']), 2));
 
+		// түгелденген жолдар (waybill/check.php): құжаттағы, нақты және бүлінген саны сақталып қалады
+		$old = []; if ($id) foreach (wb::items($id) as $o) $old[(int)$o['id']] = $o;
 		// жолдар: сома серверде қайта есептеледі
 		$rows = json_decode((string)@$_POST['items'], true);
 		$items = []; $total = 0;
@@ -45,12 +49,14 @@
 			$price = round(wb::num(@$r['price']), 2);
 			if ($name === '' && !$qty && !$price) continue;
 			if ($name === '') out(false, ['msg' => 'Тауардың атауын жазыңыз']);
-			if ($qty <= 0) out(false, ['msg' => '«'.$name.'» саны 0-ден көп болуы керек']);
+			$iid = (int)@$r['iid']; $chk = isset($old[$iid]['qty_doc']) ? $old[$iid] : null; if (!isset($old[$iid])) $iid = 0;
+			if ($qty < 0 || (!$qty && !$chk)) out(false, ['msg' => '«'.$name.'» саны 0-ден көп болуы керек']);
 			if ($price < 0) out(false, ['msg' => '«'.$name.'» бағасы дұрыс емес']);
 			$unit = fun::unit_norm(strip_tags((string)@$r['unit'])) ?: 'кг';
 			$sum = round($qty * $price, 2);
 			$total += $sum;
-			$items[] = ['raw_id' => (int)@$r['raw_id'], 'name' => mb_substr($name, 0, 255), 'unit' => mb_substr($unit, 0, 20), 'qty' => $qty, 'price' => $price, 'sum' => $sum];
+			$items[] = ['raw_id' => (int)@$r['raw_id'], 'name' => mb_substr($name, 0, 255), 'unit' => mb_substr($unit, 0, 20), 'qty' => $qty, 'price' => $price, 'sum' => $sum, 'iid' => $iid, 'chk' => $chk];
+			unset($old[$iid]);
 		}
 		if (!$items) out(false, ['msg' => 'Кемінде бір тауар қосыңыз']);
 		$total = round($total, 2);
@@ -90,9 +96,10 @@
 			$vals = [];
 			foreach ($items as $i) {
 				$n = wb::esc($i['name']); $u = wb::esc($i['unit']);
-				$vals[] = "('$id', ".($i['raw_id'] ? "'{$i['raw_id']}'" : 'NULL').", '$n', '$u', '{$i['qty']}', '{$i['price']}', '{$i['sum']}'".($has_f ? ", '{$i['factor']}'" : '').")";
+				$c = $i['chk'];
+				$vals[] = "(".($i['iid'] ?: 'NULL').", '$id', ".($i['raw_id'] ? "'{$i['raw_id']}'" : 'NULL').", '$n', '$u', '{$i['qty']}', '{$i['price']}', '{$i['sum']}'".($has_f ? ", '{$i['factor']}'" : '').($c ? ", '{$c['qty_doc']}', '{$c['qty_fact']}', '{$c['qty_bad']}', ".((int)$c['bad_file'] ?: 'NULL') : ', NULL, NULL, 0, NULL').")";
 			}
-			$ok = db::query("insert into waybill_item (waybill_id, raw_id, name, unit, quantity, price, sum".($has_f ? ', factor' : '').") values ".implode(',', $vals));
+			$ok = db::query("insert into waybill_item (id, waybill_id, raw_id, name, unit, quantity, price, sum".($has_f ? ', factor' : '').", qty_doc, qty_fact, qty_bad, bad_file) values ".implode(',', $vals));
 		}
 		if (!$ok || !$id) { mysqli_rollback(db::$connect); out(false, ['msg' => 'Сақтау кезінде қате шықты']); }
 		mysqli_commit(db::$connect);

@@ -221,7 +221,7 @@ $(document).on('submit', 'form[data-ajx]', function (e) {
 // Өздігінен іске қосылады: fetch пен $.ajax адресі AI_URL-ге сәйкес келсе. Кезекпен жүретін ЖИ (бірінен соң бірі) кезінде экран жабылмай тұрады.
 // Қолмен: aiWait.on('мәтін') / aiWait.off() / aiWait.msg('барысы'). Барысы беттегі прогресс жазуынан (AI_PROG) өзі алынады.
 ;(function () {
-   var AI_URL = /\/waybill\/ai\.php(?!\?ping)|\/(set|kind)_ai\.php|\/import\/get\.php\?(read|add|fill_one|fill_set)|\/tpl\/get\.php\?(semi_ai|dish_ai|prices|all|semi_all)|get\.php\?(ai_suggest|semi_suggest)/
+   var AI_URL = /\/waybill\/(ai\.php(?!\?ping)|photo\.php\?read&ui)|\/(set|kind)_ai\.php|\/import\/get\.php\?(read|add|fill_one|fill_set)|\/tpl\/get\.php\?(semi_ai|dish_ai|prices|all|semi_all)|get\.php\?(ai_suggest|semi_suggest)/
    var AI_PROG = '.mi_stat, .gt_prog, .gt_sprog, .wbi_drop_wait b, .prp_st.load, .gt_mp, [data-ai-prog]'
    var n = 0, man = 0, box = null, t0 = 0, tick = 0, hideTm = 0, lastBtn = null, txt = ''
    var scan = null, res = null, fin = 0, files = [], aft = [] // накладной анимациясы (assets/js/wb_scan.js) пен ЖИ жауабы
@@ -269,7 +269,7 @@ $(document).on('submit', 'form[data-ajx]', function (e) {
       box = document.createElement('div'); box.className = 'aiw'
       box.innerHTML = '<div class="aiw_b"><div class="aiw_sp"></div><div class="aiw_t"></div><div class="aiw_p"></div><div class="aiw_s">0 сек</div><div class="aiw_h">Күте тұрыңыз, бетті жаппаңыз. Әдетте 10–90 сек.</div></div>'
       box.querySelector('.aiw_t').textContent = t || 'ЖИ жұмыс істеп жатыр…'
-      if (window.wbScan && /waybill\/ai\.php/.test(u || '')) {
+      if (window.wbScan && /waybill\/(ai|photo)\.php/.test(u || '')) {
          box.classList.add('aiw_scan')
          var s = box.querySelector('.aiw_s'), ft = document.createElement('div'), wt = document.createElement('div')
          ft.className = 'aiw_ft'; wt.className = 'aiw_wt'; s.parentNode.insertBefore(ft, s); wt.appendChild(s); wt.appendChild(box.querySelector('.aiw_h')); ft.appendChild(wt)

@@ -32,7 +32,7 @@
 	<script src="/assets/js/theme.js?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/js/theme.js')?>"></script>
 	<script src="/assets/js/lg.js?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/js/lg.js')?>"></script>
 	<? include __DIR__."/acc_pop.php"; // Аккаунт поп-апы ?>
-	<script>/* шапкадағы «+ Қосу» тізімі (block/menu.php) */ $(document).on('click', '.qa_tg', function (e) { e.stopPropagation(); $(this).parent().toggleClass('qa_on') }); $(document).on('click', function (e) { if (!$(e.target).closest('.head_qa').length) $('.head_qa').removeClass('qa_on') });</script>
+	<script>/* шапкадағы «+ Қосу» тізімі (block/menu.php) */ $(document).on('click', '.qa_tg', function (e) { e.stopPropagation(); var q = $(this).parent(), i = q.find('.qa_i'); if (i.length == 1) i.trigger('click'); else q.toggleClass('qa_on') }); /* жалғыз болса тізімсіз бірден ашылады (Шеф-повар: Накладной) */ $(document).on('click', function (e) { if (!$(e.target).closest('.head_qa').length) $('.head_qa').removeClass('qa_on') });</script>
 	<? if (!empty($qa_on) || in_array('waybill_import', $js)): // накладнойды ЖИ оқу анимациясы (aiWait, fun.js) ?>
 		<link rel="stylesheet" href="/assets/css/wb_scan.css?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/css/wb_scan.css')?>">
 		<script src="/assets/js/wb_scan.js?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/js/wb_scan.js')?>"></script>

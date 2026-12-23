@@ -159,6 +159,7 @@ $(function () {
 		$('body').append(qa);
 		plus.on('click', function (e) {
 			e.preventDefault(); e.stopPropagation();
+			var one = qa.find('.qa_i'); if (one.length === 1) { $('.bm_pop').removeClass('bm_pop_on'); sync(); one.trigger('click'); return; } // жалғыз болса бірден ашылады
 			var on = !qa.hasClass('bm_qa_on');
 			$('.bm_pop').removeClass('bm_pop_on');
 			qa.toggleClass('bm_qa_on', on); sync();

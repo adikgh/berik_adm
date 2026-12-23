@@ -3,7 +3,8 @@
 	// Терезенің өзі сол күйі assets/js/qa_pop.js, мұнда тек толық бет болып бірден ашылады
 	if (!$user_id) { header('location: /'); exit; }
 	$q = (string)@$_GET['q'];
-	if (!in_array((int)@$user_right['positions_id'], [1, 2], true) || !in_array($q, ['exp', 'sh', 'zp', 'wb'], true)) { header('location: /stats/'); exit; }
+	require_once 'config/qa.php';
+	if (!qa_can($user_right, $q)) { header('location: '.(@$user_right['positions_id'] == 3 ? '/kassa/' : '/stats/')); exit; }
 
 	// site setting
 	$menu_name = 'app_add';

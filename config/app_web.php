@@ -2,10 +2,13 @@
 // Berik POS программасы ↔ веб админ (user 2026-12-23: «программа, веб, бәрі бірдей дизайн болу керек»).
 // Директор программада вебтегі мәзірді көреді: Аналитика мен Отчет тізімі, «+», Тағамдар плиткалары, баптаулар. Программада өз беті жоқ бөлім
 // осы админнің дәл сол беті болып, программаның ішінде ашылады.
+// Админ мен Шеф-поварға тек «+» терезелері ашық (app_web_can)
 //   app_web_menu()  api a=me: мәзір (атауы, иконкасы, қызыл саны). block/menu.php өзгерсе, мұнда да өзгертіңіз
 //   app_web_url()   api a=web: 60 секундтық сілтеме. Мекенжайды программа емес, тек осы жердегі тізім шешеді
 //   app_web_in()    get.php?app_in: сілтемені тексеріп, кіргізеді. WhatsApp коды қосулы болса, бұл телефонда бір рет сұралады
 // Программа ішінде екені bp_app cookie-імен белгілі: беттің өз мәзірі шықпайды, темасы программадағыдай (block/head.php).
+
+require_once __DIR__.'/qa.php';
 
 // кілт → [мекенжайы, сөз кілті, қазақшасы, иконка]
 const APP_WEB = [
@@ -46,21 +49,26 @@ const APP_WEB = [
 	'wb' => ['/app_add.php?q=wb', 'Waybill', 'Накладной', 'file-invoice'],
 ];
 
+function app_web_list($keys, $n = []) {
+	$sub = ['exp' => ['Expense hint', 'Аренда, коммуналка, таргет'], 'sh' => ['Shift hint', 'Бүгін кім жұмыста'], 'pay' => ['Salary hint', 'Берілді · Бонус · Штраф'], 'wb' => ['Waybill hint', 'Жеткізушіден келген тауар']];
+	return array_map(function ($k) use ($sub, $n) {
+		if ($k === '') return null; // бос жол = бөлгіш сызық
+		$w = APP_WEB[$k];
+		return ['k' => $k, 't' => t::w($w[1], $w[2]), 'i' => $w[3], 's' => isset($sub[$k]) ? t::w($sub[$k][0], $sub[$k][1]) : '', 'n' => $n[$k] ?? 0];
+	}, $keys);
+}
+// «+» тізімі рөл бойынша (config/qa.php): Админ — Накладной, Смена; Шеф-повар — Накладной. Мұндағы 'pay' = вебтегі 'zp'
+function app_web_add($uid, $cmp) { return array_map(function ($k) { return $k === 'zp' ? 'pay' : $k; }, qa_of($uid, $cmp)); }
+// Осы бөлімді осы адам аша ала ма: директор бәрін, басқалар тек «+» терезелерін
+function app_web_can($uid, $cmp, $key) { return auth_staff_ok($uid, [1, 2]) || in_array($key, app_web_add($uid, $cmp), true); }
+
 function app_web_menu($company, $branch) {
 	require_once __DIR__.'/../waybill/lib.php';
 	if (class_exists('bt')) bt::load($company, $branch); // API-де core.php компанияны әлі білмейді
 	$c = class_exists('wb') ? wb::menu_counts($company, $branch) : ['dish' => 0, 'neg' => 0];
 	$has = function ($k) { return !function_exists('bt_has') || bt_has($k); };
-	$sub = ['exp' => ['Expense hint', 'Аренда, коммуналка, таргет'], 'sh' => ['Shift hint', 'Бүгін кім жұмыста'], 'pay' => ['Salary hint', 'Берілді · Бонус · Штраф'], 'wb' => ['Waybill hint', 'Жеткізушіден келген тауар']];
 	$n = ['waybill' => (int)$c['neg'], 'cost' => (int)$c['dish']];
-	// бос жол = бөлгіш сызық
-	$list = function ($keys) use ($sub, $n) {
-		return array_map(function ($k) use ($sub, $n) {
-			if ($k === '') return null;
-			$w = APP_WEB[$k];
-			return ['k' => $k, 't' => t::w($w[1], $w[2]), 'i' => $w[3], 's' => isset($sub[$k]) ? t::w($sub[$k][0], $sub[$k][1]) : '', 'n' => $n[$k] ?? 0];
-		}, $keys);
-	};
+	$list = function ($keys) use ($n) { return app_web_list($keys, $n); };
 	return [
 		'an' => $list(['dishes', 'an_comp', 'abc', '', 'clients', 'operator']), // басында программаның өз Статистикасы тұрады
 		'rep' => $list(['kassa', 'daily', '', 'opiu', 'rnp', 'zp']),
@@ -77,13 +85,13 @@ function app_web_sig($uid, $cmp, $key, $look, $lang, $ts) {
 	return hash_hmac('sha256', implode('|', ['app-web', (int)$uid, (int)$cmp, $key, $look, $lang, (int)$ts]), $s);
 }
 // Программаның API-і Раздача хостында, ал беттер негізгі админде: dstb.x → admb.x, dist.x / dst.x → adm.x
-function app_web_url($uid, $cmp, $key, $look, $lang) {
+function app_web_url($uid, $cmp, $key, $look, $lang, $mic = false) {
 	$look = $look === 'dark' ? 'dark' : 'light';
 	$p = explode('.', (string)@$_SERVER['HTTP_HOST'], 2);
 	$h = (substr($p[0], -1) === 'b' ? 'admb' : 'adm').'.'.(isset($p[1]) ? $p[1] : '');
 	$sch = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
 	$ts = time();
-	return $sch.'://'.$h.'/get.php?'.http_build_query(['app_in' => 1, 'u' => (int)$uid, 'c' => (int)$cmp, 'k' => $key, 'th' => $look, 'l' => $lang, 'ts' => $ts, 's' => app_web_sig($uid, $cmp, $key, $look, $lang, $ts)]);
+	return $sch.'://'.$h.'/get.php?'.http_build_query(['app_in' => 1, 'u' => (int)$uid, 'c' => (int)$cmp, 'k' => $key, 'th' => $look, 'l' => $lang, 'ts' => $ts, 's' => app_web_sig($uid, $cmp, $key, $look, $lang, $ts)] + ($mic ? ['m' => 1] : []));
 }
 function app_web_in() {
 	global $alias, $user_id, $core;
@@ -92,9 +100,10 @@ function app_web_in() {
 	header('Referrer-Policy: no-referrer');
 	if ($alias || !isset(APP_WEB[$key]) || abs(time() - $ts) > 60 || !hash_equals(app_web_sig($uid, $cmp, $key, $g('th'), $g('l'), $ts), $g('s'))) { http_response_code(403); exit('none'); }
 	$u = auth_user_by_id($uid);
-	if (!$u || !auth_staff_ok($uid, [1, 2])) { http_response_code(403); exit('none'); }
+	if (!$u || !app_web_can($uid, $cmp, $key)) { http_response_code(403); exit('none'); }
 	$sec = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
 	setcookie('bp_app', $g('th'), ['expires' => 0, 'path' => '/', 'secure' => $sec, 'samesite' => 'Lax']);
+	setcookie('bp_mic', $g('m') === '1' ? '1' : '', ['expires' => 0, 'path' => '/', 'secure' => $sec, 'samesite' => 'Lax']); // программа микрофонға рұқсат бере алады (1.6.0-ден бастап)
 	setcookie('ui_lang', $g('l'), time() + 3600 * 24 * 365, '/');
 	$_SESSION['company'] = $cmp;
 	$to = APP_WEB[$key][0];

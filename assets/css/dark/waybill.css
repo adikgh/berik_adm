@@ -97,4 +97,13 @@ html.bp-dark .st_pk_act .st_pk_d{ color: #fff; }
 html.bp-dark .wbi_tech_btn:hover, html.bp-dark .wbi_tech_btn.wbi_tech_on{ background: #1f2c24; color: #50e288; }
 html.bp-dark .wb_file{ background: #212824; border: 1px solid var(--line, #2a322d); }
 html.bp-dark .wb_file i{ color: #dc2626; }
+html.bp-dark .wb_ph_big{ background: #212824; }
+html.bp-dark .wb_ph_big a{ color: #e7ebe8; }
+html.bp-dark .wb_ph_big a i{ color: #dc2626; }
+html.bp-dark .wb_dif{ color: #d64545; }
+html.bp-dark .wb_dif a, html.bp-dark .wb_dif_doc{ color: #b4bcb7; }
+html.bp-dark .wb_row_dif .wb_r_qty{ border-color: #772828; color: #d64545; }
+html.bp-dark .wb_chk{ background: #14301f; color: #3fd08f; }
+html.bp-dark .wb_chk.wb_chk_bad{ background: #3a1c1c; color: #d06262; }
+html.bp-dark .wb_ph{ color: #4ce6a7; }
 }

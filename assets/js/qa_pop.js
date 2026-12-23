@@ -1,5 +1,5 @@
 // Шапкадағы «+ Қосу» поп-аптары (block/qa_pop.php), user 2026-12-21: бет ауыспайды, бәрі осы терезеде.
-// Расход → opiu/exp.php, Зарплата → team/zp_quick.php, Накладной → waybill/quick.php + waybill/get.php?save
+// Расход → opiu/exp_ai.php + opiu/exp.php, Зарплата → team/zp_quick.php, Накладной → waybill/photo.php (фотодан жоба), waybill/check.php (Шеф-повар түгелдейді), waybill/get.php?save (қолмен)
 (function () {
 	if (window.qapReady) return; window.qapReady = 1;
 	var $p, CSRF = '';
@@ -32,7 +32,7 @@
 		$p.on('click', '.qap_bg, .qap_x', close);
 		return $p.find('.qap_b');
 	}
-	function close() { if (!$p) return; $p.remove(); $p = null; $('#html').removeClass('ovr_h'); }
+	function close() { if (!$p) return; var k = $p.data('kill'); if (k) k(); $p.remove(); $p = null; $('#html').removeClass('ovr_h'); }
 	$(document).on('keydown', function (e) { if (e.key === 'Escape' && $p) close(); });
 	// чиптер: бір таңдау
 	$(document).on('click', '.qap .qap_chips .qap_chip:not(.qap_dpk), .qap .qap_seg .qap_chip', function () { $(this).addClass('qap_on').siblings().removeClass('qap_on'); });
@@ -97,52 +97,196 @@
 	// Терезеде жазылған дерек артындағы бетте де бірден көрінсін: [data-qa-live] блогы жаңарады (Күндік есеп)
 	function live() { if (window.ajx && $('[data-qa-live]').length) ajx('[data-qa-live]'); }
 
+	// ---------- Файл жіберу ----------
+	// Түпнұсқасы өзгеріссіз кетеді. Сервер «тым үлкен» десе ғана 2400px-ке кішірейтіп, қайта жіберіледі.
+	function shrink(f) {
+		return new Promise(function (ok) {
+			if (!/^image\//.test(f.type) && !/\.hei[cf]$/i.test(f.name || '')) return ok(f);
+			var u = URL.createObjectURL(f), im = new Image();
+			im.onerror = function () { URL.revokeObjectURL(u); ok(f); };
+			im.onload = function () {
+				var k = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+				c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+				c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+				c.toBlob(function (b) { ok(b ? new File([b], (f.name || 'photo').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : f); }, 'image/jpeg', .86);
+			};
+			im.src = u;
+		});
+	}
+	function send(url, files, data) {
+		var go = function (fl) {
+			var fd = new FormData(); Object.keys(data || {}).forEach(function (k) { fd.append(k, data[k]); });
+			fl.forEach(function (f) { fd.append('f[]', f, f.name || 'photo.jpg'); });
+			return fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { if (r.status === 413) return { ok: 0, err: 'big' }; return r.json(); }).catch(function () { return { ok: 0, msg: 'Байланыс қатесі, қайта көріңіз' }; });
+		};
+		// HEIC-ті браузер аша алса (iPhone), серверге JPG болып барады: әйтпесе компьютерде де, ЖИ-ге де ашылмайды
+		return Promise.all(files.map(function (f) { return /hei[cf]/i.test(f.type + (f.name || '')) ? shrink(f) : f; })).then(function (l) {
+			return go(l).then(function (r) { return r.err === 'big' || r.big ? Promise.all(l.map(shrink)).then(go) : r; });
+		});
+	}
+	function errOf(r) { return (r && (r.msg || (r.err && r.err !== 'big' && r.err !== 'file' ? r.err : ''))) || 'Сақталмады, қайта көріңіз'; }
+	function picks(el, n) { var a = Array.prototype.slice.call(el.files || [], 0, n || 5); el.value = ''; return a; }
+	function thumb(f) { return /^image\//.test(f.type) ? '<img src="' + URL.createObjectURL(f) + '" alt="">' : '<i class="fal fa-file-pdf"></i>'; }
+
+	// ---------- Дауыс ----------
+	// Сервер дауысты түсінсе (Gemini кілті салынған) — жазып алып жібереміз, қазақша да таниды. Әйтпесе Chrome-ның өз танығышы;
+	// iPhone-ның танығышы қазақша білмейді, сондықтан онда батырма шықпайды. Программаның ескі нұсқасы микрофонға рұқсат сұрай алмайды.
+	var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+	var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
+	function micKind(server) {
+		if ($('html').hasClass('bp-app') && !/(^|; )bp_mic=1/.test(document.cookie)) return '';
+		if (server && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) return 'rec';
+		return SR && !IOS && !$('html').hasClass('bp-app') ? 'sr' : '';
+	}
+	// cb: on() — жазу басталды, lv(0..1) — дыбыс күші, text(мәтін, соңы ма), audio(blob), end(қате). Қайтарады: {stop, kill}
+	function listen(kind, cb) {
+		var dead = false;
+		if (kind === 'sr') {
+			var r = new SR(), last = ''; r.lang = 'kk-KZ'; r.interimResults = true;
+			r.onstart = function () { cb.on(); };
+			r.onresult = function (e) { var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; last = t; if (!dead) cb.text(t, false); };
+			r.onerror = function (e) { if (!dead && e.error !== 'aborted' && e.error !== 'no-speech') { dead = true; cb.end(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Микрофонға рұқсат беріңіз' : 'Дауыс танылмады, жазып көріңіз'); } };
+			r.onend = function () { if (dead) return; dead = true; if (last.trim()) cb.text(last.trim(), true); else cb.end('Сөз естілмеді'); };
+			r.start();
+			return { stop: function () { r.stop(); }, kill: function () { dead = true; r.abort(); } };
+		}
+		var rec = null, st = null, ac = null, tm = 0, max = 0, chunks = [], want = false;
+		var off = function () { clearInterval(tm); clearTimeout(max); if (st) st.getTracks().forEach(function (t) { t.stop(); }); if (ac) ac.close().catch(function () {}); st = ac = null; };
+		navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (s) {
+			st = s; if (dead || want) { off(); if (!dead) { dead = true; cb.end(''); } return; }
+			var mt = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'].filter(function (m) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m); })[0];
+			rec = new MediaRecorder(s, mt ? { mimeType: mt, audioBitsPerSecond: 32000 } : {});
+			rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+			rec.onstop = function () { off(); if (dead) return; dead = true; var b = new Blob(chunks, { type: rec.mimeType || mt || 'audio/webm' }); if (b.size < 800) cb.end('Сөз естілмеді'); else cb.audio(b); };
+			rec.start(); cb.on();
+			max = setTimeout(function () { if (rec.state !== 'inactive') rec.stop(); }, 30000);
+			// айтып болып 1.8 секунд тынышталса, өзі тоқтайды: қайта басудың керегі жоқ
+			try {
+				ac = new (window.AudioContext || window.webkitAudioContext)(); var an = ac.createAnalyser(), buf; an.fftSize = 512; buf = new Uint8Array(an.fftSize); ac.createMediaStreamSource(s).connect(an);
+				var said = 0, quiet = Date.now(), base = .02;
+				tm = setInterval(function () {
+					an.getByteTimeDomainData(buf); var x = 0; for (var i = 0; i < buf.length; i++) { var d = (buf[i] - 128) / 128; x += d * d; } x = Math.sqrt(x / buf.length);
+					cb.lv(Math.min(1, x * 6)); if (x < base) base = Math.max(.006, base * .9 + x * .1);
+					if (x > base * 2.2 + .012) { said += 1; quiet = Date.now(); } else if (said > 3 && Date.now() - quiet > 1800 && rec.state !== 'inactive') rec.stop();
+				}, 80);
+			} catch (e) {}
+		}).catch(function (e) { if (dead) return; dead = true; off(); cb.end(e && e.name === 'NotAllowedError' ? 'Микрофонға рұқсат беріңіз' : 'Микрофон ашылмады'); });
+		return { stop: function () { want = true; if (rec && rec.state !== 'inactive') rec.stop(); }, kill: function () { dead = true; if (rec && rec.state !== 'inactive') rec.stop(); off(); } };
+	}
+	var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
+
 	// ---------- Расход ----------
+	// user 2026-12-23: бір өріс — жазады, айтады не чегін түсіреді, қалғаны өзі толады. Тізімдегі жазбаны басса, түзетіледі.
 	// day — қай күнге жазылады (Күндік есепте ашық тұрған күн), бос болса бүгін
 	function openExp(day) {
-		var b = shell('fa-receipt', 'Расход қосу');
+		var b = shell('fa-receipt', 'Расход қосу'), $w = $p;
 		get('/opiu/exp.php' + (day ? '?d=' + day : '')).then(function (r) {
 			if (!r.ok) { b.html('<div class="qap_empty">' + esc(r.err || 'Қате') + '</div>'); return; }
-			var h = '<div class="qap_f"><div class="qap_l">Санат</div>', g = null;
-			r.cats.forEach(function (c) {
-				if (c.g !== g) { h += (g === null ? '' : '</div>') + '<div class="qap_g">' + esc(c.g) + '</div><div class="qap_chips qap_cat">'; g = c.g; }
-				h += '<div class="qap_chip" data-v="' + c.k + '">' + esc(c.n) + '</div>';
-			});
-			h += '</div></div>'
-				+ '<div class="qap_f"><div class="qap_l">Сома</div><input class="qap_in qap_big qap_sum" inputmode="numeric" placeholder="0"></div>'
-				+ '<div class="qap_f"><div class="qap_l">Не үшін</div><input class="qap_in qap_note" maxlength="255" placeholder="Мысалы: газ баллон, пакет, такси"></div>'
-				+ '<div class="qap_f"><div class="qap_l">Төлем</div><div class="qap_chips qap_pay"><div class="qap_chip qap_on" data-v="cash">Қолма-қол</div><div class="qap_chip" data-v="kaspi">Kaspi</div><div class="qap_chip" data-v="card">Карта</div><div class="qap_chip" data-v="other">Басқа</div></div></div>'
-				+ dayToday(r.d, r.d !== r.today)
-				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_go"><i class="far fa-plus"></i> Қосу</button></div>'
-				+ '<div class="qap_list"></div>';
-			b.html(h); act(b, '.qap_go', 'Қосылуда', 'Қосылды');
-			// бір топта бірнеше chips блогы: таңдау барлық санатта біреу
-			b.on('click', '.qap_cat .qap_chip', function () { b.find('.qap_cat .qap_chip').not(this).removeClass('qap_on'); });
+			var mk = micKind(r.voice), queue = [], ed = null, mic = null;
+			b.html(dayToday(r.d, r.d !== r.today)
+				+ '<div class="qap_cmp"><textarea class="qap_say" rows="1" maxlength="1000" placeholder="Мысалы: такси 2000, пакет 1500"></textarea><div class="qap_cmpb">'
+				+ '<label class="qap_cb" title="Чек фотосы"><input type="file" class="qap_expf" accept="image/*,application/pdf" multiple hidden><i class="fal fa-camera"></i></label>'
+				+ (mk ? '<button type="button" class="qap_cb qap_mic" title="Айту">' + MIC + '</button>' : '')
+				+ '<button type="button" class="qap_cb qap_send" title="Жазу" disabled><i class="far fa-arrow-up"></i></button></div><div class="qap_cmps"></div></div>'
+				+ '<div class="qap_hint qap_exph">' + (mk ? 'Жазыңыз, айтыңыз не чектің фотосын түсіріңіз.' : 'Жазыңыз не чектің фотосын түсіріңіз.') + ' <a class="qap_lnk qap_man">Қолмен толтыру</a></div>'
+				+ '<div class="qap_form" hidden></div><div class="qap_list"></div>');
+			var $say = b.find('.qap_say'), $form = b.find('.qap_form'), $c = b.find('.qap_cmp'), $st = b.find('.qap_cmps');
+
 			var list = function (x) {
 				var s = '<div class="qap_lh"><span>' + (r.d === r.today ? 'Бүгінгі расходтар' : 'Осы күннің расходтары') + '</span><span>' + money(x.sum) + '</span></div>';
 				if (!x.items.length) s += '<div class="qap_empty">Әзірге жоқ</div>';
-				x.items.forEach(function (i) { s += '<div class="qap_li"><div class="qap_li_m"><b>' + esc(i.cat) + '</b><span>' + esc([i.note, i.pay, i.time, i.who].filter(Boolean).join(' · ')) + '</span></div><div class="qap_li_s">' + money(i.amount) + '</div><div class="qap_li_d" data-id="' + i.id + '" title="Өшіру"><i class="fal fa-trash-alt"></i></div></div>'; });
-				b.find('.qap_list').html(s);
+				x.items.forEach(function (i) {
+					s += '<div class="qap_li qap_li_e' + (i['new'] ? ' qap_li_n' : '') + '" data-id="' + i.id + '"><div class="qap_li_m"><b>' + esc(i.note || i.cat) + '</b><span>' + esc([i.note ? i.cat : '', i.pay, i.time, i.who].filter(Boolean).join(' · ')) + '</span></div>'
+						+ (i.files.length ? '<a class="qap_li_f" href="' + i.files[0].url + '" target="_blank">' + (i.files[0].img ? '<img src="' + i.files[0].url + '" loading="lazy" alt="">' : '<i class="fal fa-file-pdf"></i>') + '</a>' : '')
+						+ '<div class="qap_li_s">' + money(i.amount) + '</div><div class="qap_li_d" data-id="' + i.id + '" title="Өшіру"><i class="fal fa-trash-alt"></i></div></div>';
+				});
+				b.find('.qap_list').html(s).data('items', x.items);
 			};
 			list(r);
-			b.on('qap_day', function () { get('/opiu/exp.php?d=' + dayVal()).then(function (x) { if (x.ok) list(x); }); });
+
+			// Толық форма: қолмен қосу, жазбаны түзету, не ЖИ сенімсіз болғанда санатын таңдату
+			var form = function (v, title) {
+				ed = v; var g = null, h = '<div class="qap_fh"><b>' + esc(title) + '</b><a class="qap_lnk qap_fx">Жабу</a></div><div class="qap_f"><div class="qap_l">Сома</div><input class="qap_in qap_big qap_sum" inputmode="numeric" placeholder="0" value="' + (v.v || '') + '"></div>'
+					+ '<div class="qap_f"><div class="qap_l">Санат</div>';
+				r.cats.forEach(function (c) {
+					if (c.g !== g) { h += (g === null ? '' : '</div>') + '<div class="qap_g">' + esc(c.g) + '</div><div class="qap_chips qap_cat">'; g = c.g; }
+					h += '<div class="qap_chip' + (c.k === v.k ? ' qap_on' : '') + '" data-v="' + c.k + '">' + esc(c.n) + '</div>';
+				});
+				h += (g === null ? '' : '</div>') + '</div><div class="qap_f"><div class="qap_l">Не үшін</div><input class="qap_in qap_note" maxlength="255" placeholder="Мысалы: газ баллон, пакет, такси" value="' + esc(v.note || '') + '"></div>'
+					+ '<div class="qap_f"><div class="qap_l">Төлем</div><div class="qap_chips qap_pay">' + [['cash', 'Қолма-қол'], ['kaspi', 'Kaspi'], ['card', 'Карта'], ['other', 'Басқа']].map(function (p) { return '<div class="qap_chip' + (p[0] === (v.pay || 'cash') ? ' qap_on' : '') + '" data-v="' + p[0] + '">' + p[1] + '</div>'; }).join('') + '</div></div>'
+					+ '<div class="qap_btns"><button type="button" class="qap_btn qap_go"><i class="far fa-check"></i> ' + (v.id ? 'Сақтау' : 'Қосу') + '</button></div>';
+				$form.html(h).prop('hidden', false); act($form, '.qap_go', 'Сақталуда', v.id ? 'Сақталды' : 'Қосылды');
+				$form[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+			};
+			var hideForm = function () { ed = null; $form.prop('hidden', true).empty(); };
+			var next = function () { var q = queue.shift(); if (!q) return hideForm(); form(q, q.v ? (q.k ? 'Тексеріп, растаңыз' : 'Қай санатқа жазайық?') : 'Сомасын жазыңыз'); };
+
+			// жіберу: мәтін, дыбыс не фото → opiu/exp_ai.php
+			var wait = function (on, t) { $c.toggleClass('qap_wait', !!on); $say.prop('disabled', !!on); $st.text(on ? t : ''); };
+			var got = function (x) {
+				wait(false);
+				if (!x || !x.ok) { toast(errOf(x)); return false; }
+				$say.val(''); grow(); list(x); if (x.n) live();
+				queue = (x.ask || []).map(function (a) { a.files = (x.files || []).join(','); return a; });
+				if (x.n) toast(x.n > 1 ? x.n + ' расход жазылды' : 'Расход жазылды' + (x.other ? ' (' + dname(x.other) + ')' : ''), 1);
+				if (queue.length) next(); else hideForm();
+				return true;
+			};
+			var text = function () {
+				var t = $say.val().trim(); if (!t || $c.hasClass('qap_wait')) return;
+				wait(true, 'Жазылып жатыр...'); post('/opiu/exp_ai.php', { t: t, d: r.d }).then(got);
+			};
+			var grow = function () { var e = $say[0]; e.style.height = 'auto'; e.style.height = Math.min(140, e.scrollHeight) + 'px'; b.find('.qap_send').prop('disabled', !$say.val().trim()); };
+			b.on('input', '.qap_say', grow);
+			b.on('keydown', '.qap_say', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); text(); } });
+			b.on('click', '.qap_send', text);
+			b.on('change', '.qap_expf', function () {
+				var f = picks(this); if (!f.length) return;
+				wait(true, 'Чек оқылып жатыр...'); send('/opiu/exp_ai.php', f, { t: $say.val().trim(), d: r.d }).then(got);
+			});
+			b.on('click', '.qap_mic', function () {
+				if (mic) return mic.stop();
+				var fin = function () { mic = null; $c.removeClass('qap_rec').css('--lv', 0); };
+				$c.addClass('qap_rec'); $st.text('Рұқсат күтіп тұр...');
+				mic = listen(mk, {
+					on: function () { $st.text('Айтыңыз, тыңдап тұрмын'); },
+					lv: function (v) { $c.css('--lv', v.toFixed(2)); },
+					text: function (t, end) { if ($p !== $w) return; $say.val(t); grow(); if (end) { fin(); text(); } },
+					audio: function (blob) { fin(); if ($p !== $w) return; wait(true, 'Тыңдап жатыр...'); var fd = new FormData(); fd.append('a', blob, 'voice'); fd.append('d', r.d); fetch('/opiu/exp_ai.php', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (x) { return x.json(); }).catch(function () { return { ok: 0, err: 'Байланыс қатесі, қайта көріңіз' }; }).then(got); },
+					end: function (m) { fin(); $st.text(''); if (m) toast(m); }
+				});
+				$w.data('kill', function () { if (mic) mic.kill(); });
+			});
+
+			b.on('click', '.qap_man', function () { if (ed && !ed.id) hideForm(); else form({}, 'Қолмен толтыру'); });
+			b.on('click', '.qap_fx', next);
+			// бір топта бірнеше chips блогы: таңдау барлық санатта біреу
+			b.on('click', '.qap_cat .qap_chip', function () {
+				b.find('.qap_cat .qap_chip').not(this).removeClass('qap_on');
+				var c = this; if (ed && !ed.id && ed.d && ed.v && !ed.k) setTimeout(function () { $(c).addClass('qap_on'); $form.find('.qap_go').trigger('click'); }, 0); // ЖИ сомасын білген, тек санаты керек еді: таңдаса болды
+			});
 			b.on('click', '.qap_go', function () {
-				var btn = this, d = { k: b.find('.qap_cat .qap_on').attr('data-v') || '', v: num(b.find('.qap_sum').val()), note: b.find('.qap_note').val(), pay: chipVal('.qap_pay'), d: dayVal() };
+				var btn = this, d = { k: b.find('.qap_cat .qap_on').attr('data-v') || '', v: num(b.find('.qap_sum').val()), note: b.find('.qap_note').val(), pay: chipVal('.qap_pay'), d: ed.d || r.d, id: ed.id || 0, files: ed.files || '' };
 				if (!d.k) return toast('Санатты таңдаңыз');
 				if (d.v <= 0) { b.find('.qap_sum').focus(); return toast('Соманы жазыңыз'); }
-				busy(btn);
-				post('/opiu/exp.php?add', d).then(function (x) {
-					if (!x.ok) { fail(btn); return toast(x.err || 'Қате'); }
-					done(btn);
-					toast('Расход қосылды, ОПиУ-ға түсті', 1); list(x); live();
-					b.find('.qap_sum, .qap_note').val(''); b.find('.qap_sum').focus();
+				if (btn.classList.contains('qap_wait') || btn._b) return; btn._b = 1; busy(btn);
+				post('/opiu/exp.php?' + (d.id ? 'edit' : 'add'), d).then(function (x) {
+					btn._b = 0; if (!x.ok) { fail(btn); return toast(x.err || 'Қате'); }
+					toast(d.id ? 'Сақталды' : 'Расход қосылды, ОПиУ-ға түсті', 1); live();
+					if (d.d === r.d) list(x);
+					done(btn, function () { if ($p === $w) next(); });
 				});
 			});
-			b.on('click', '.qap_li_d', function () {
-				var id = this.getAttribute('data-id');
-				if (!confirm('Расходты өшіресіз бе?')) return;
-				post('/opiu/exp.php?del', { id: id }).then(function (x) { if (!x.ok) return toast(x.err || 'Қате'); toast('Өшірілді', 1); list(x); live(); });
+			b.on('click', '.qap_li_f', function (e) { e.stopPropagation(); });
+			b.on('click', '.qap_li_e', function () {
+				var id = +this.getAttribute('data-id'), i = (b.find('.qap_list').data('items') || []).filter(function (x) { return x.id === id; })[0]; if (!i) return;
+				form({ id: id, k: i.k, v: i.amount, note: i.note, pay: i.p }, 'Расходты түзету');
 			});
+			b.on('click', '.qap_li_d', function (e) {
+				e.stopPropagation(); var id = this.getAttribute('data-id');
+				ask('Расходты өшіреміз бе?', function () { post('/opiu/exp.php?del', { id: id }).then(function (x) { if (!x.ok) return toast(x.err || 'Қате'); toast('Өшірілді', 1); if (ed && +ed.id === +id) hideForm(); list(x); live(); }); }, { ok: 'Өшіру', danger: true });
+			});
+			if (!('ontouchstart' in window)) $say.focus();
 		});
 	}
 
@@ -215,7 +359,7 @@
 					g.p.forEach(function (x) { any = 1; s += '<div class="qap_sh' + (x.on ? ' qap_on' : '') + '" data-n="' + esc(x.n) + '" data-p="' + x.p + '"><i class="far ' + (x.on ? 'fa-check-circle' : 'fa-circle') + '"></i><span><b>' + esc(x.n) + '</b><em>' + (x.on && x.a ? num0(x.a) : (!x.on && x.r ? 'ставка ' + num0(x.r) : esc(x.pn))) + '</em></span></div>'; });
 					s += '</div></div>';
 				});
-				if (!any) s += '<div class="qap_empty">Жұмысшылар тізімі бос. Алдымен «Жұмысшылар» бетінде қосыңыз.</div>';
+				if (!any && !r.groups.length) s += '<div class="qap_empty">Жұмысшылар тізімі бос. Алдымен «Жұмысшылар» бетінде қосыңыз.</div>';
 				b.find('.qap_shg').html(s); b.data('csrf', r.csrf);
 				return r;
 			});
@@ -239,15 +383,157 @@
 	}
 
 	// ---------- Накладной ----------
+	// user 2026-12-23: «фотосын жүктесін, сақтай салсын, жоба болып өзі сақталсын», қалғанын компьютерде отырғанда түзетеді.
+	// Шеф-повар фотодан кейін бірден түгелдеуге өтеді (openChk). Толық форма «Қолмен толтыру» артында (openWbForm).
 	function openWb() {
+		var b = shell('fa-file-invoice', 'Накладной');
+		post('/waybill/quick.php').then(function (r) {
+			if (!r.ok) { b.html('<div class="qap_empty">' + esc(r.msg || r.err || 'Қате') + '</div>'); return; }
+			var h = '<label class="qap_shot"><input type="file" class="qap_wbf" accept="image/*" capture="environment" hidden><i class="fal fa-camera"></i><b>Фотоға түсіру</b><em>Жоба болып өзі сақталады</em></label>'
+				+ '<div class="qap_btns"><label class="qap_btn qap_btn2"><input type="file" class="qap_wbf" accept="image/*,application/pdf" multiple hidden><i class="fal fa-image"></i> Галерея, PDF</label>'
+				+ (r.chef ? '' : '<button type="button" class="qap_btn qap_btn2 qap_man"><i class="fal fa-pen"></i> Қолмен толтыру</button>') + '</div><div class="qap_list"></div>';
+			b.html(h);
+			var s = '<div class="qap_lh"><span>Жобалар</span></div>';
+			if (!r.drafts.length) s += '<div class="qap_empty">Жоба жоқ</div>';
+			r.drafts.forEach(function (d) {
+				var st = d.chk ? (d.dif ? '<u class="qap_red">' + d.dif + ' айырма</u>' : '<u class="qap_grn">Түгелденді</u>') : (r.chef ? '<u class="qap_grn">Түгелдеу</u>' : '');
+				s += '<a class="qap_li qap_wbd" data-id="' + d.id + '" href="/waybill/item.php?id=' + d.id + '"><div class="qap_li_m"><b>№' + d.no + (d.sup ? ' · ' + esc(d.sup) : '') + '</b><span>' + esc(d.dt) + ' · ' + (d.n ? d.n + ' тауар' : 'тауары жазылмаған') + '</span></div>' + st + (d.sum ? '<div class="qap_li_s">' + money(d.sum) + '</div>' : '') + '</a>';
+			});
+			b.find('.qap_list').html(s);
+			b.on('click', '.qap_man', openWbForm.bind(null, r));
+			b.on('click', '.qap_wbd', function (e) { if (!r.chef) return; e.preventDefault(); openChk(+this.getAttribute('data-id')); });
+			b.on('change', '.qap_wbf', function () { var f = picks(this); if (f.length) shots(f, r); });
+		});
+	}
+	// Фотолар таңдалған бойда жүктеледі де, жоба ашылады
+	function shots(files, r) {
+		var b = shell('fa-file-invoice', 'Накладной'), id = 0, ai = 0, busyN = 0, read = 0, $w = $p;
+		b.html('<div class="qap_svd"><div class="qap_svi"><span class="qap_spin"></span><i class="far fa-check"></i></div><b>Сақталып жатыр...</b><em></em></div><div class="qap_ths"></div>'
+			+ '<div class="qap_btns qap_svb"><label class="qap_btn qap_btn2"><input type="file" class="qap_more" accept="image/*,application/pdf" multiple hidden><i class="fal fa-camera"></i> Тағы бет</label><button type="button" class="qap_btn qap_ok" disabled>' + (r.chef ? 'Түгелдеу' : 'Дайын') + '</button></div>');
+		var set = function (ok, t, s) { b.find('.qap_svd').toggleClass('qap_svok', ok); b.find('.qap_svd > b').text(t); b.find('.qap_svd > em').text(s || ''); b.find('.qap_ok').prop('disabled', !ok); };
+		// ЖИ бәрі жүктелген соң бір рет оқиды; терезе жабылса да сервер аяғына дейін толтырады
+		var toRead = function () { if (read || !id || !ai || r.chef) return; read = 1; var fd = new FormData(); fd.append('id', id); if (!(navigator.sendBeacon && navigator.sendBeacon('/waybill/photo.php?read', fd))) fetch('/waybill/photo.php?read', { method: 'POST', body: fd, credentials: 'same-origin' }); };
+		var up = function (fl) {
+			var $n = $(fl.map(function (f) { return '<div class="qap_th qap_wait">' + thumb(f) + '</div>'; }).join('')); b.find('.qap_ths').append($n);
+			busyN++; set(false, 'Сақталып жатыр...');
+			return send('/waybill/photo.php?new', fl, id ? { id: id } : {}).then(function (x) {
+				busyN--; if ($p !== $w) return;
+				if (!x || !x.ok) {
+					$n.remove(); toast(errOf(x));
+					if (id) set(!busyN, 'Жоба сақталды'); else { set(false, 'Сақталмады', 'Фотоны қайта түсіріңіз'); b.find('.qap_svd').addClass('qap_sver'); }
+					return;
+				}
+				$n.removeClass('qap_wait'); b.find('.qap_svd').removeClass('qap_sver'); id = x.id; ai = x.ai;
+				$p.find('.qap_t').text('Накладной №' + x.number);
+				set(!busyN, 'Жоба сақталды', r.chef ? 'Енді тауарды түгелдеңіз' : (ai ? 'Тауарларын ЖИ өзі жазып қояды, күтпей жаба беріңіз' : 'Тауарларын кейін компьютерде толтырасыз'));
+			});
+		};
+		b.on('change', '.qap_more', function () { var f = picks(this); if (f.length) up(f); });
+		b.on('click', '.qap_ok', function () { if (r.chef) return openChk(id, ai); toRead(); mess('Накладной жобаға сақталды', 'ok', $('html').hasClass('bp-app') ? undefined : { act: 'Ашу', href: '/waybill/item.php?id=' + id }); close(); });
+		$w.data('kill', toRead); window.addEventListener('pagehide', toRead, { once: true });
+		up(files);
+	}
+
+	// ---------- Шеф-повар: тауарды түгелдеу ----------
+	// user 2026-12-23 «Осы дұрыс»: әр тауарға «Келді»; кем не артық келсе нақты санын жазады, бүлінгенін фотосымен белгілейді. Бағасы көрінбейді.
+	function openChk(id, ai) {
+		var b = shell('fa-clipboard-list-check', 'Тауарды түгелдеу'), $w = $p, d = null, key = 'wbchk' + id, st = {}, add = [], tries = 0;
+		var q = function (v) { return String(Math.round(v * 1000) / 1000); };
+		// терезе кездейсоқ жабылса, белгілегені жоғалмасын
+		var keep = function () { try { localStorage.setItem(key, JSON.stringify({ st: st, add: add })); } catch (e) {} };
+		var load = function () {
+			return post('/waybill/check.php?get', { id: id }).then(function (x) {
+				if ($p !== $w) return;
+				if (!x.ok) { b.html('<div class="qap_empty">' + esc(errOf(x)) + '</div>'); return; }
+				d = x; $p.find('.qap_t').html('Накладной №' + x.number + '<em class="qap_td">' + esc(x.sup || 'Тауарды түгелдеу') + '</em>');
+				if (!x.items.length && (ai || x.busy) && tries < 60) {
+					b.html('<div class="qap_svd"><div class="qap_svi"><span class="qap_spin"></span></div><b>Тауарлар тізімі шығып жатыр...</b><em>Фотодан оқылуда, әдетте 10–60 секунд</em></div>');
+					if (ai) { ai = 0; tries = 1; post('/waybill/photo.php?read', { id: id }).then(function (y) { if ($p !== $w) return; tries = 99; if (!y.ok && y.err === 'busy') tries = 1; else if (!y.ok) toast(errOf(y)); load(); }); }
+					else { tries++; setTimeout(function () { if ($p === $w) load(); }, 3000); }
+					return;
+				}
+				try { var o = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { o = {}; }
+				x.items.forEach(function (i) { var s = (o.st || {})[i.id]; st[i.id] = s || (i.fact === null ? null : { f: i.fact, b: i.bad, file: i.file }); });
+				add = o.add || []; draw();
+			});
+		};
+		var row = function (i) {
+			var s = st[i.id], dif = s && (Math.abs(s.f - i.doc) > .0005 || s.b > 0), sub = i.doc > 0 ? 'Құжатта ' + q(i.doc) + ' ' + esc(i.u) : 'Құжатта жоқ';
+			if (dif) sub += ' · <u class="qap_red">' + (s.f > 0 ? 'келгені ' + q(s.f) : 'келмеді') + (s.b > 0 ? ', бүлінгені ' + q(s.b) : '') + '</u>';
+			return '<div class="qap_ck' + (s ? (dif ? ' qap_ckd' : ' qap_on') : '') + '" data-id="' + i.id + '"><div class="qap_ckm"><div class="qap_li_m"><b>' + esc(i.n) + '</b><span>' + sub + '</span></div>'
+				+ '<button type="button" class="qap_ckx" title="Саны басқа не бүлінген"><i class="fal fa-pen"></i></button><button type="button" class="qap_cky"><i class="far fa-check"></i> Келді</button></div></div>';
+		};
+		var left = function () { return d.items.filter(function (i) { return !st[i.id]; }).length; };
+		var foot = function () { var n = left(); b.find('.qap_ckall').prop('hidden', n < 2);
+			var $n = $('<button type="button" class="qap_btn qap_fin"></button>').text(n ? n + ' тауар қалды' : 'Дайын').prop('disabled', !!n || !(d.items.length + add.length));
+			if ($n.prop('disabled') === b.find('.qap_fin').prop('disabled') && !n) return; // дайын күйі өзгермесе, қайта салынбайды
+			b.find('.qap_fin').replaceWith($n); if (!n) act(b, '.qap_fin', 'Жіберілуде', 'Жіберілді'); };
+		var draw = function () {
+			var h = '<div class="qap_ths">' + d.files.map(function (f) { return '<a class="qap_th" href="' + f.url + '" target="_blank">' + (f.img ? '<img src="' + f.url + '" alt="">' : '<i class="fal fa-file-pdf"></i>') + '</a>'; }).join('') + '</div>';
+			if (d.st === 1) { b.html(h + '<div class="qap_empty">Бұл накладной қабылданып қойған</div>'); return; }
+			h += d.items.length ? '<div class="qap_cks">' + d.items.map(row).join('') + '</div>' : '<div class="qap_empty">Тауарлар тізімі шықпады. Келгенін төменде жазыңыз.</div>';
+			h += '<div class="qap_adds"></div><button type="button" class="qap_add"><i class="far fa-plus"></i> ' + (d.items.length ? 'Құжатта жоқ тауар келді' : 'Тауар қосу') + '</button>'
+				+ '<div class="qap_btns qap_ckb"><button type="button" class="qap_btn qap_btn2 qap_ckall">Қалғаны толық келді</button><button type="button" class="qap_btn qap_fin" disabled></button></div>';
+			b.html(h); adds(); foot();
+		};
+		var adds = function () {
+			b.find('.qap_adds').html(add.map(function (a, k) {
+				return '<div class="qap_adr" data-k="' + k + '"><input class="qap_in qap_an" placeholder="Тауар атауы" value="' + esc(a.n) + '"><input class="qap_in qap_aq" inputmode="decimal" placeholder="Саны" value="' + esc(a.qty) + '"><select class="qap_in qap_au">' + d.units.map(function (u) { return '<option' + (u === a.u ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select><div class="qap_li_d qap_ax"><i class="fal fa-times"></i></div></div>';
+			}).join(''));
+		};
+		var item = function (el) { var id = +$(el).closest('.qap_ck').attr('data-id'); return d.items.filter(function (i) { return i.id === id; })[0]; };
+		var put = function (i) { b.find('.qap_ck[data-id="' + i.id + '"]').replaceWith(row(i)); keep(); foot(); };
+		b.on('click', '.qap_cky', function () { var i = item(this), s = st[i.id]; st[i.id] = s && Math.abs(s.f - i.doc) < .0005 && !s.b ? null : { f: i.doc, b: 0, file: 0 }; put(i); });
+		b.on('click', '.qap_ckall', function () { d.items.forEach(function (i) { if (!st[i.id]) { st[i.id] = { f: i.doc, b: 0, file: 0 }; b.find('.qap_ck[data-id="' + i.id + '"]').replaceWith(row(i)); } }); keep(); foot(); });
+		b.on('click', '.qap_ckx', function () {
+			var i = item(this), $r = $(this).closest('.qap_ck'), s = st[i.id] || { f: i.doc, b: 0, file: 0 };
+			if ($r.find('.qap_cke').length) return put(i);
+			$r.append('<div class="qap_cke"><div class="qap_row2"><div class="qap_f"><div class="qap_l">Нақты келгені, ' + esc(i.u) + '</div><input class="qap_in qap_cf" inputmode="decimal" value="' + q(s.f) + '"></div><div class="qap_f"><div class="qap_l">Соның бүлінгені</div><input class="qap_in qap_cb2" inputmode="decimal" placeholder="0" value="' + (s.b ? q(s.b) : '') + '"></div></div>'
+				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_btn2 qap_c0">Келмеді</button><label class="qap_btn qap_btn2 qap_cph' + (s.file ? ' qap_has' : '') + '"><input type="file" accept="image/*" capture="environment" hidden><i class="fal fa-' + (s.file ? 'check' : 'camera') + '"></i> <span>' + (s.file ? 'Фото бар' : 'Бүлінгені') + '</span></label><button type="button" class="qap_btn qap_cok">Болды</button></div></div>');
+			$r.data('file', s.file); var f = $r.find('.qap_cf')[0]; f.focus(); f.select(); $r[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+		});
+		b.on('click', '.qap_c0', function () { var i = item(this); st[i.id] = { f: 0, b: 0, file: 0 }; put(i); });
+		b.on('click', '.qap_cok', function () {
+			var i = item(this), $r = $(this).closest('.qap_ck'), f = Math.max(0, num($r.find('.qap_cf').val())), x = Math.max(0, num($r.find('.qap_cb2').val()));
+			if (x > f) return toast('Бүлінгені келгенінен көп болмайды');
+			st[i.id] = { f: f, b: x, file: x ? $r.data('file') || 0 : 0 }; put(i);
+		});
+		b.on('change', '.qap_cph input', function () {
+			var f = picks(this, 1), $l = $(this).closest('.qap_cph'), $r = $l.closest('.qap_ck'), i = item(this); if (!f.length) return;
+			$l.addClass('qap_wait');
+			send('/waybill/check.php?bad', f, { id: id }).then(function (x) {
+				$l.removeClass('qap_wait'); if (!x || !x.ok) return toast(errOf(x));
+				$r.data('file', x.file); $l.addClass('qap_has').find('span').text('Фото бар'); $l.find('i').attr('class', 'fal fa-check');
+				var $x = $r.find('.qap_cb2'); if (!num($x.val())) $x.focus();
+			});
+		});
+		b.on('click', '.qap_add', function () { add.push({ n: '', qty: '', u: 'кг' }); adds(); b.find('.qap_an').last().focus(); foot(); });
+		b.on('click', '.qap_ax', function () { add.splice(+$(this).closest('.qap_adr').attr('data-k'), 1); adds(); keep(); foot(); });
+		b.on('input change', '.qap_adr .qap_in', function () { var a = add[+$(this).closest('.qap_adr').attr('data-k')], $r = $(this).closest('.qap_adr'); a.n = $r.find('.qap_an').val(); a.qty = $r.find('.qap_aq').val(); a.u = $r.find('.qap_au').val(); keep(); });
+		b.on('click', '.qap_fin', function () {
+			var btn = this, x = add.filter(function (a) { return a.n.trim() || a.qty; });
+			if (b.find('.qap_cke').length) return toast('Ашық тұрған тауарда «Болды» басыңыз');
+			if (x.some(function (a) { return !a.n.trim() || num(a.qty) <= 0; })) return toast('Қосқан тауардың аты мен санын жазыңыз');
+			if (!d.items.length && !x.length) return toast('Келген тауарды жазыңыз');
+			if (btn._b) return; btn._b = 1; busy(btn);
+			post('/waybill/check.php?save', { id: id, items: JSON.stringify(d.items.map(function (i) { var s = st[i.id]; return { id: i.id, fact: s.f, bad: s.b, file: s.file || 0 }; })), add: JSON.stringify(x) }).then(function (r) {
+				btn._b = 0; if (!r.ok) { fail(btn); return toast(errOf(r)); }
+				try { localStorage.removeItem(key); } catch (e) {}
+				done(btn, function () { toast(r.msg, 1); if ($p === $w) close(); });
+			});
+		});
+		load();
+	}
+
+	// Толық форма: фотосыз, қолмен толтыру (r — quick.php жауабы)
+	function openWbForm(r) {
 		var b = shell('fa-file-invoice', 'Жаңа накладной', true);
-		get('/waybill/quick.php').then(function (r) {
-			if (!r.ok) { b.html('<div class="qap_empty">' + esc(r.msg || 'Қате') + '</div>'); return; }
+		(function () {
 			var raw = r.raw, byName = {};
 			raw.forEach(function (x) { byName[x.n.toLowerCase()] = x; });
 			var dl = '<datalist id="qap_raw">' + raw.map(function (x) { return '<option value="' + esc(x.n) + '">'; }).join('') + '</datalist>';
 			var units = ['кг', 'г', 'л', 'мл', 'шт', 'уп'];
-			var h = '<label class="qap_ai"><input type="file" class="qap_aif" accept="image/*,application/pdf" multiple hidden><i class="fal fa-camera"></i><span><b>Фото не PDF жүктеңіз</b><em>ЖИ накладнойды өзі оқиды: жеткізуші, күні, тауарлар</em></span></label>'
+			var h = ''
 				+ '<div class="qap_f"><div class="qap_l">Жеткізуші</div><div class="qap_chips qap_sup">'
 				+ r.sup.map(function (s) { return '<div class="qap_chip" data-v="' + s.id + '">' + esc(s.n) + '</div>'; }).join('')
 				+ '<div class="qap_chip" data-v="new"><span><i class="far fa-plus"></i> Жаңа</span></div></div>'
@@ -260,7 +546,7 @@
 				+ '<div class="qap_chips qap_payq"><div class="qap_chip" data-v="all">Толық төленді</div><div class="qap_chip" data-v="none">Қарызға</div></div>'
 				+ '<div class="qap_row2"><div class="qap_f"><div class="qap_l">Құжат №</div><input class="qap_in qap_docno" placeholder="міндетті емес"></div>'
 				+ '<div class="qap_f"><div class="qap_l">Түсініктеме</div><input class="qap_in qap_cmt" placeholder="міндетті емес"></div></div>'
-				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_btn2 qap_save" data-post="0">Жоба сақтау</button><button type="button" class="qap_btn qap_save" data-post="1"><i class="far fa-check"></i> Қабылдау (склад)</button></div>';
+				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_btn2 qap_save" data-post="0">Жоба сақтау</button>' + (r.post ? '<button type="button" class="qap_btn qap_save" data-post="1"><i class="far fa-check"></i> Қабылдау (склад)</button>' : '') + '</div>';
 			b.html(h); act(b, '.qap_save[data-post="1"]', 'Сақталуда', 'Қабылданды');
 			function row() {
 				var u = units.map(function (x) { return '<option>' + x + '</option>'; }).join('');
@@ -273,43 +559,6 @@
 				b.find('.qap_total').text(money(t)); return t;
 			}
 			row(); row(); row();
-			// ЖИ: фото/PDF → waybill/ai.php (накладной бетіндегідей), нәтиже терезеге толтырылады, адам тексеріп сақтайды
-			var byId = {}; raw.forEach(function (x) { byId[x.id] = x; });
-			b.on('change', '.qap_aif', function () {
-				var files = Array.prototype.slice.call(this.files || [], 0, 5); if (!files.length) return;
-				var fd = new FormData(); files.forEach(function (f) { fd.append('f[]', f); });
-				var lab = b.find('.qap_ai').addClass('qap_wait').find('b').text('ЖИ оқып жатыр...');
-				this.value = '';
-				if (window.aiWait && aiWait.files) aiWait.files(files);
-				fetch('/waybill/ai.php', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); })
-					.catch(function () { return { ok: 0, msg: 'Байланыс қатесі' }; })
-					.then(function (d) {
-						b.find('.qap_ai').removeClass('qap_wait'); lab.text('Фото не PDF жүктеңіз');
-						if (!d || !d.ok) return toast((d && d.msg) || 'ЖИ оқи алмады');
-						// жеткізуші: тізімде болса сол, болмаса «Жаңа»
-						if (d.supplier) {
-							var c = b.find('.qap_sup .qap_chip').filter(function () { return $(this).text().trim().toLowerCase() === d.supplier.toLowerCase(); });
-							b.find('.qap_sup .qap_chip').removeClass('qap_on');
-							if (c.length) { c.addClass('qap_on'); b.find('.qap_supnew').prop('hidden', true); }
-							else { b.find('.qap_sup [data-v="new"]').addClass('qap_on'); b.find('.qap_supnew').prop('hidden', false).val(d.supplier); }
-						}
-						if (d.date) setDay(b.find('.qap_dayf'), d.date);
-						if (d.doc_no) b.find('.qap_docno').val(d.doc_no);
-						if (d.note) b.find('.qap_cmt').val(d.note);
-						b.find('.qap_wbi').remove();
-						(d.items || []).forEach(function (i) {
-							var x = byId[i.raw_id], $r = row(), u = x ? x.u : (i.unit || 'кг');
-							$r.find('.qap_wbn').val(x ? x.n : i.name);
-							if (units.indexOf(u) < 0) $r.find('.qap_wbu').append('<option>' + esc(u) + '</option>');
-							$r.find('.qap_wbu').val(u); $r.find('.qap_wbq').val(i.qty || ''); $r.find('.qap_wbp').val(i.price || '');
-							if (i.sure === false) $r.addClass('qap_unsure');
-						});
-						if (!b.find('.qap_wbi').length) row();
-						total();
-						var done = function () { toast('ЖИ оқыды: ' + (d.items || []).length + ' тауар. Тексеріп, сақтаңыз', 1); };
-						if (window.aiWait && aiWait.after) aiWait.after(done); else done();
-					});
-			});
 			if (!$('html').hasClass('bp-app')) b.find('.qap_wbn').first().focus(); // программада толық бет: пернетақта бірден шықпасын
 			b.on('click', '.qap_add', function () { row().find('.qap_wbn').focus(); });
 			b.on('click', '.qap_wbx', function () { $(this).closest('.qap_wbi').remove(); if (!b.find('.qap_wbi').length) row(); total(); });
@@ -346,7 +595,7 @@
 					done(btn, function () { mess(x.msg || 'Сақталды', 'ok', x.id && { act: 'Ашу', href: '/waybill/item.php?id=' + x.id }); if (!btn.lg) return close(); LG.wave(btn); setTimeout(function () { if ($p === $w) close(); }, 750); });
 				});
 			});
-		});
+		})();
 	}
 
 	$(document).on('click', '[data-qa-exp]', function (e) { e.preventDefault(); openExp(this.getAttribute('data-qa-exp')); });

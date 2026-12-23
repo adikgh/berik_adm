@@ -2,7 +2,6 @@
 	include "lib.php";
 
 	if (!$user_id) { header('location: /'); exit; }
-	if (@$user_right['positions_id'] == 3 && empty($ktc)) { header('location: /kassa/'); exit; }
 
 	wb::install();
 	$cmp = (int)$company;
@@ -43,6 +42,19 @@
 	$wb_files = [];
 	if ($w['id'] && fun::has_col('company_file', 'ref_id')) { include_once "../config/cfile.php"; $wb_files = cfile::list('waybill', $w['id'], $cmp); }
 
+	// түгелдеу (waybill/check.php): кім, қашан, қанша тауарда айырма, құжаттан қанша теңгеге өзгеше
+	$chk = !empty($w['chk_dt']) ? ['who' => fun::user($w['chk_uid']), 'n' => 0, 'sum' => 0] : null;
+	if ($chk) foreach ($items as $i) if (wb::dif($i)) { $chk['n']++; $chk['sum'] += ((float)$i['qty_fact'] - (float)$i['qty_bad'] - (float)$i['qty_doc']) * (float)$i['price']; }
+	$is_adm = @$user_right['positions_id'] == 3; // Админ: қабылдайды, бірақ себес пен кері қайтару директорда
+	$dif_html = function ($i, $edit) {
+		if (!wb::dif($i)) return '';
+		$u = wb::h(fun::unit_norm($i['unit'])); $doc = (float)$i['qty_doc'];
+		$t = [$doc > 0 ? 'Құжатта '.wb::qty($doc).' '.$u : 'Құжатта жоқ', (float)$i['qty_fact'] > 0 ? 'келгені '.wb::qty($i['qty_fact']).' '.$u : 'келмеді'];
+		if ((float)$i['qty_bad'] > 0) $t[] = 'бүлінгені '.wb::qty($i['qty_bad']).' '.$u;
+		return '<div class="wb_dif">'.implode(' · ', $t).((int)$i['bad_file'] ? ' <a class="wb_dif_ph" href="/files/?id='.(int)$i['bad_file'].'" target="_blank"><i class="fal fa-image"></i> фото</a>' : '')
+			.($edit && $doc > 0 ? ' <span class="wb_dif_doc" data-q="'.wb::qty($doc).'">Құжаттағысын қою</span>' : '').'</div>';
+	};
+
 	$author = $w['user_id'] ? fun::user($w['user_id']) : null;
 	$st = wb::status($w);
 
@@ -59,6 +71,28 @@
 
 	<a class="wb_back" href="/waybill/"><i class="fal fa-arrow-left"></i> Накладнойлар</a>
 
+	<div class="<?=($wb_files ? 'wb_two' : '')?>">
+	<? if ($wb_files): // Накладнойдың түпнұсқа фотосы: компьютерде формамен қатар тұрады, басса үлкейеді ?>
+	<div class="wb_side">
+		<div class="wb_box">
+			<div class="wb_box_h"><div>Түпнұсқасы<?=(count($wb_files) > 1 ? ' ('.count($wb_files).')' : '')?></div></div>
+			<div class="wb_ph_big">
+				<? $f = $wb_files[0]; if (strpos((string)$f['mime'], 'image/') === 0): ?><img src="<?=cfile::url($f)?>" alt=""><? else: ?><a href="<?=cfile::url($f)?>" target="_blank"><i class="fal fa-file-pdf"></i><span><?=wb::h($f['name'])?></span></a><? endif ?>
+			</div>
+			<? if (count($wb_files) > 1): ?>
+			<div class="wb_files">
+				<? foreach ($wb_files as $f): $img = strpos((string)$f['mime'], 'image/') === 0; ?>
+					<a class="wb_file" href="<?=cfile::url($f)?>" target="_blank" data-img="<?=($img ? 1 : 0)?>" title="<?=wb::h($f['name'])?>">
+						<? if ($img): ?><img src="<?=cfile::url($f)?>" loading="lazy" alt=""><? else: ?><i class="fal fa-file-pdf"></i><? endif ?>
+					</a>
+				<? endforeach ?>
+			</div>
+			<? endif ?>
+			<? if (!$posted && $ai_on && $w['id'] && !wb::items($w['id']) && qa_can($user_right, 'wb')): ?><div class="wb_btn wb_btn_green wb_ai_fill"><i class="fal fa-magic"></i> ЖИ-мен толтыру</div><? endif ?>
+		</div>
+	</div>
+	<? endif ?>
+
 	<div class="wb_doc" data-id="<?=$w['id']?>" data-posted="<?=($posted ? 1 : 0)?>" data-cmp="<?=$cmp?>">
 
 		<!-- Негізгі деректер -->
@@ -72,6 +106,10 @@
 					</div>
 				<? endif ?>
 			</div>
+			<? if ($chk): ?>
+				<div class="wb_chk <?=($chk['n'] ? 'wb_chk_bad' : '')?>"><i class="fal <?=($chk['n'] ? 'fa-exclamation-circle' : 'fa-check-circle')?>"></i><div><b><?=($chk['n'] ? $chk['n'].' тауарда айырма бар' : 'Бәрі құжаттағыдай келген')?></b>
+					<span>Түгелдеді: <?=wb::h($chk['who'] ? trim($chk['who']['name'].' '.$chk['who']['surname']) : '')?>, <?=wb::dt($w['chk_dt'], true)?><?=(round($chk['sum']) ? '. Құжаттан '.wb::sum(abs($chk['sum'])).($chk['sum'] < 0 ? ' кем' : ' артық') : '')?></span></div></div>
+			<? endif ?>
 
 			<div class="wb_grid">
 				<label class="wb_fld">
@@ -125,18 +163,19 @@
 					<? if ($posted): ?>
 						<div class="wb_tr">
 							<div class="wb_td wb_td_n"><?=$k + 1?></div>
-							<div class="wb_td wb_td_name"><div class="wb_name"><?=wb::h($i['name'])?></div><? if ((int)$i['raw_id'] && isset($raw_n[(int)$i['raw_id']])): ?><a class="wb_small wbr_lnk" href="/waybill/raw.php?id=<?=(int)$i['raw_id']?>"><i class="fal fa-chart-line"></i> <?=wb::h($raw_n[(int)$i['raw_id']])?></a><? endif ?></div>
+							<div class="wb_td wb_td_name"><div class="wb_name"><?=wb::h($i['name'])?></div><?=$dif_html($i, false)?><? if (!$is_adm && (int)$i['raw_id'] && isset($raw_n[(int)$i['raw_id']])): ?><a class="wb_small wbr_lnk" href="/waybill/raw.php?id=<?=(int)$i['raw_id']?>"><i class="fal fa-chart-line"></i> <?=wb::h($raw_n[(int)$i['raw_id']])?></a><? endif ?></div>
 							<div class="wb_td wb_td_unit" data-h="Өлшемі"><?=wb::h(fun::unit_norm($i['unit']))?></div>
 							<div class="wb_td" data-h="Саны"><?=wb::qty($i['quantity'])?></div>
 							<div class="wb_td" data-h="Бағасы"><?=wb::sum($i['price'])?></div>
 							<div class="wb_td" data-h="Сомасы"><b><?=wb::sum($i['sum'])?></b></div>
 						</div>
 					<? else: ?>
-						<div class="wb_tr wb_row">
+						<div class="wb_tr wb_row <?=(wb::dif($i) ? 'wb_row_dif' : '')?>" data-iid="<?=(int)@$i['id']?>">
 							<div class="wb_td wb_td_n wb_row_n"><?=$k + 1?></div>
 							<div class="wb_td wb_td_name">
 								<input type="text" class="wb_inp wb_r_name" list="wb_raw_list" value="<?=wb::h($i['name'])?>" data-raw="<?=(int)$i['raw_id']?>" placeholder="Мысалы: Күріш">
-								<? if ((int)$i['raw_id'] && isset($raw_n[(int)$i['raw_id']])): ?><a class="wb_small wbr_lnk" href="/waybill/raw.php?id=<?=(int)$i['raw_id']?>"><i class="fal fa-chart-line"></i> <?=wb::h($raw_n[(int)$i['raw_id']])?><?=(wb::f($i) != 1 ? ' · 1 '.wb::h(fun::unit_norm($i['unit'])).' = '.wb::qty(wb::f($i)) : '')?></a><? endif ?>
+								<?=$dif_html($i, true)?>
+								<? if (!$is_adm && (int)$i['raw_id'] && isset($raw_n[(int)$i['raw_id']])): ?><a class="wb_small wbr_lnk" href="/waybill/raw.php?id=<?=(int)$i['raw_id']?>"><i class="fal fa-chart-line"></i> <?=wb::h($raw_n[(int)$i['raw_id']])?><?=(wb::f($i) != 1 ? ' · 1 '.wb::h(fun::unit_norm($i['unit'])).' = '.wb::qty(wb::f($i)) : '')?></a><? endif ?>
 							</div>
 							<div class="wb_td wb_td_unit" data-h="Өлшемі">
 								<select class="wb_inp wb_r_unit">
@@ -174,20 +213,6 @@
 			</div>
 		</div>
 
-		<? if ($wb_files): ?>
-		<!-- Жүктелген файлдар -->
-		<div class="wb_box">
-			<div class="wb_box_h"><div>Жүктелген файлдар (<?=count($wb_files)?>)</div></div>
-			<div class="wb_files">
-				<? foreach ($wb_files as $f): $img = strpos((string)$f['mime'], 'image/') === 0; ?>
-					<a class="wb_file" href="<?=cfile::url($f)?>" target="_blank" title="<?=wb::h($f['name'])?>">
-						<? if ($img): ?><img src="<?=cfile::url($f)?>" loading="lazy" alt=""><? else: ?><i class="fal fa-file-pdf"></i><? endif ?>
-					</a>
-				<? endforeach ?>
-			</div>
-		</div>
-		<? endif ?>
-
 		<!-- Батырмалар -->
 		<div class="wb_actions">
 			<? if (!$posted): ?>
@@ -200,12 +225,13 @@
 			<? else: ?>
 				<a class="wb_btn" target="_blank" href="/waybill/print.php?id=<?=$w['id']?>"><i class="fal fa-print"></i> Басып шығару</a>
 				<? if (empty($ktc)): ?>
-				<? if (wb::cost_ready()): ?><? if (empty($w['cost_on'])): ?><div class="wb_btn wb_btn_green wb_cost" data-on="1"><i class="fal fa-calculator"></i> Себеске қосу</div><div class="wb_small">Шикізат бағасы (Себес) тек себеске қосылған накладнойдан алынады.</div><? else: ?><div class="wb_btn wb_btn_light wb_cost" data-on="0"><i class="fal fa-calculator"></i> Себестен алу</div><? endif ?><? endif ?>
-				<div class="wb_btn wb_btn_light wb_unpost"><i class="fal fa-undo"></i> Қабылдауды болдырмау</div>
-				<div class="wb_small">Өзгерту үшін алдымен қабылдауды болдырмаңыз, қалдық қайта азаяды.</div>
+				<? if (!$is_adm && wb::cost_ready()): ?><? if (empty($w['cost_on'])): ?><div class="wb_btn wb_btn_green wb_cost" data-on="1"><i class="fal fa-calculator"></i> Себеске қосу</div><div class="wb_small">Шикізат бағасы (Себес) тек себеске қосылған накладнойдан алынады.</div><? else: ?><div class="wb_btn wb_btn_light wb_cost" data-on="0"><i class="fal fa-calculator"></i> Себестен алу</div><? endif ?><? endif ?>
+				<? if (!$is_adm): ?><div class="wb_btn wb_btn_light wb_unpost"><i class="fal fa-undo"></i> Қабылдауды болдырмау</div>
+				<div class="wb_small">Өзгерту үшін алдымен қабылдауды болдырмаңыз, қалдық қайта азаяды.</div><? endif ?>
 				<? endif ?>
 			<? endif ?>
 		</div>
+	</div>
 	</div>
 
 	<datalist id="wb_raw_list">
