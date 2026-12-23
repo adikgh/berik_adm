@@ -25,6 +25,7 @@
 				if ($a === (int)$x['av']) continue;
 				$n = mysqli_real_escape_string(db::$connect, $x['n']);
 				db::query("delete from company_staff_payout where company_id = '".(int)$cmp."' and day = '$d' and adv = 1 and name = '$n'");
+				if ($a && $a > (int)$x['av']) { require_once __DIR__.'/../config/push.php'; push::pay($cmp, 'a', $x['n'], $a - (int)$x['av']); }
 				if ($a) db::query("insert into company_staff_payout (company_id, name, day, amount, adv, upd_by, ins_dt) values ('".(int)$cmp."', '$n', '$d', '$a', 1, '".(int)$uid."', '".date('Y-m-d H:i:s')."')");
 			}
 		}

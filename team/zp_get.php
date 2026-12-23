@@ -40,15 +40,17 @@
 		$sh = zpay::shift_h($cmp);
 		$hv = str_replace(',', '.', trim((string)@$_POST['h']));
 		$h = ($hv === '' || !is_numeric($hv)) ? null : round(max(0, min(24, (float)$hv)), 1);
-		if ($h !== null && $h >= $sh) $h = null; // толық смена
-		$n = mysqli_real_escape_string(db::$connect, $nm); $hs = $h === null ? 'NULL' : "'$h'";
+		$n = mysqli_real_escape_string(db::$connect, $nm);
+		$t = mysqli_fetch_assoc(db::query("select * from company_staff_pay_tpl where company_id = '$cmp' and name = '$n' and arh = 0 limit 1"));
+		$hr = $t && @$t['fmt'] == 'h'; // сағаттық: ставка × сағат, сменадан ұзақ болса да
+		if ($h !== null && $h >= $sh && !$hr) $h = null; // толық смена
+		$hs = $h === null ? 'NULL' : "'$h'";
 		db::query("insert into company_staff_shift (company_id, day, name, pos, hours, upd_by, ins_dt) values ('$cmp', '$d', '$n', '$ps', $hs, '".(int)$user_id."', '".date('Y-m-d H:i:s')."')
 			on duplicate key update hours = $hs, upd_by = '".(int)$user_id."'");
 		$a = null;
-		$t = mysqli_fetch_assoc(db::query("select * from company_staff_pay_tpl where company_id = '$cmp' and name = '$n' and arh = 0 limit 1"));
-		if (zpay::pos_rk($ps) !== '' && (!$t || ((@$t['fmt'] ?: 'd') == 'd' && (int)$t['zp']))) {
+		if (zpay::pos_rk($ps) !== '' && (!$t || (in_array(@$t['fmt'] ?: 'd', ['d', 'h'], true) && (int)$t['zp']))) {
 			$r = $t ? (int)$t['amount'] : 0;
-			if ($r > 0) { $a = zpay::by_hours($r, $h, $sh); zpay::put($cmp, $has_b, 0, $nm, $ps, 'd', $d, $d, $a, (int)$user_id, true); }
+			if ($r > 0) { $a = $hr ? (int)round($r * ($h === null ? $sh : $h)) : zpay::by_hours($r, $h, $sh); zpay::put($cmp, $has_b, 0, $nm, $ps, 'd', $d, $d, $a, (int)$user_id, true); }
 		}
 		zp_out(['ok' => 1, 'h' => $h, 'a' => $a]);
 	}

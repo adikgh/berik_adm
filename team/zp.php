@@ -175,7 +175,7 @@
 				$nm = zpay::clean_name(@$_POST['name']); $a = $num(@$_POST['amount']);
 				if ($nm === '' || $a <= 0) $msg = 'Кімге және қанша берілгенін жазыңыз';
 				else {
-					db::query("insert into company_staff_payout (company_id, name, day, amount, upd_by, ins_dt) values ('$cmp', '".mysqli_real_escape_string(db::$connect, $nm)."', '$pd', '$a', '$uid', '$now')");
+					zpay::payout_add($cmp, $nm, $pd, $a, false, $uid);
 					header('location: '.$back.'paid'); exit;
 				}
 			} elseif (isset($_POST['adj'])) {
@@ -184,24 +184,14 @@
 				$why = mb_substr(trim(strip_tags((string)@$_POST['reason'])), 0, 200);
 				if ($nm === '' || $a <= 0) $msg = 'Кімге және қанша '.$kw.' екенін жазыңыз';
 				else {
-					$n = mysqli_real_escape_string(db::$connect, $nm);
-					$t = mysqli_fetch_assoc(db::query("select pos from company_staff_pay_tpl where company_id = '$cmp' and name = '$n' order by arh asc, id desc limit 1"));
-					$rk = $t ? zpay::pos_rk($t['pos']) : '';
-					if ($rk === '') { $l = mysqli_fetch_assoc(db::query("select row_key from company_staff_pay where company_id = '$cmp' and name = '$n' order by d_from desc limit 1")); $rk = $l ? (string)$l['row_key'] : ''; }
-					$rk = preg_replace('/[^a-z_]/', '', $rk);
-					db::query("insert into company_staff_adj (company_id, kind, name, day, amount, reason, row_key, upd_by, ins_dt) values ('$cmp', '$kd', '$n', '$pd', '$a', '".mysqli_real_escape_string(db::$connect, $why)."', '$rk', '$uid', '$now')");
-					zpay::pnl_add($cmp, $has_b, $rk, $pd, $kd == 'b' ? $a : -$a, $uid); // ОПиУ: бонус қосылады, штраф азайтады
+					zpay::adj_add($cmp, $has_b, $kd, $nm, $pd, $a, $why, $uid);
 					header('location: '.$back.'adj'.$kd); exit;
 				}
 			} elseif (isset($_POST['adj_del'])) {
-				$f = mysqli_fetch_assoc(db::query("select * from company_staff_adj where id = '".(int)$_POST['adj_del']."' and company_id = '$cmp'"));
-				if ($f) {
-					zpay::pnl_add($cmp, $has_b, $f['row_key'], $f['day'], $f['kind'] == 'b' ? -(int)$f['amount'] : (int)$f['amount'], $uid);
-					db::query("delete from company_staff_adj where id = '".(int)$f['id']."'");
-				}
+				zpay::adj_del($cmp, $has_b, $_POST['adj_del'], $uid);
 				header('location: '.$back.'del'); exit;
 			} elseif (isset($_POST['payout_del'])) {
-				db::query("delete from company_staff_payout where id = '".(int)$_POST['payout_del']."' and company_id = '$cmp'");
+				zpay::payout_del($cmp, $_POST['payout_del']);
 				header('location: '.$back.'del'); exit;
 			} elseif (isset($_POST['del'])) {
 				$own = mysqli_fetch_assoc(db::query("select * from company_staff_pay where id = '".(int)$_POST['del']."' and company_id = '$cmp'"));
@@ -260,7 +250,7 @@
 			$pay = zpay::pos_rk($w['pos']) !== '';
 			if ($pay && isset($w['zp']) && !(int)$w['zp']) continue;
 			$k = mb_strtolower($w['name']); $seen[$k] = 1;
-			$shift[$g_of[$w['pos']]][] = ['n' => $w['name'], 'p' => $w['pos'], 'on' => isset($on[$k]) || ($amt[$k] ?? 0) > 0, 'a' => $amt[$k] ?? null, 'r' => (int)$w['amount'], 'h' => $hrs[$k] ?? null];
+			$shift[$g_of[$w['pos']]][] = ['n' => $w['name'], 'p' => $w['pos'], 'on' => isset($on[$k]) || ($amt[$k] ?? 0) > 0, 'a' => $amt[$k] ?? null, 'r' => (int)round((int)$w['amount'] * (@$w['fmt'] == 'h' ? $sh_len : 1)), 'h' => $hrs[$k] ?? null, 'hr' => @$w['fmt'] == 'h'];
 		}
 		// жүйедегі курьерлер (жалақы тізімінде жоқ болса да) — тек Курьер тобы Сменада болса
 		$q = !isset($sgr['courier']) ? false : db::query("select u.id, u.name, u.surname from company_staff s inner join user u on u.id = s.user_id where s.company_id = '$cmp' and s.positions_id = 6 and IFNULL(s.archive, 0) = 0 order by u.name");
@@ -468,11 +458,11 @@
 						<th class="zp_gt zp_sx zp_lday">Бонус</th><th class="zp_gt zp_sx zp_lday">Штраф</th><th class="zp_gt zp_s2 zp_lday">Берілді</th><th class="zp_gt zp_s3 zp_lday" title="<?=$dview($od)?> күнге дейінгі: есептелгені + бонус − штраф − берілгені">Қалдық</th>
 					</tr><? endif ?></thead>
 					<tbody>
-					<? foreach ($grid as $k => $g): $ed = $g['fmt'] == 'd' && $g['p'] !== ''; $gb = ($od && $od != $today_bd) ? ($bal_od[$k] ?? 0) : $g['bal']; $od_tot['bal'] += $gb; ?>
+					<? foreach ($grid as $k => $g): $ed = in_array($g['fmt'], ['d', 'h'], true) && $g['p'] !== ''; $gb = ($od && $od != $today_bd) ? ($bal_od[$k] ?? 0) : $g['bal']; $od_tot['bal'] += $gb; ?>
 						<tr data-n="<?=htmlspecialchars($g['n'])?>" data-p="<?=$g['p']?>"<?=(!empty($g['old']) ? ' class="zp_gold"' : '')?>>
 							<td class="zp_gn"><? if (isset($ids[$k])): ?><a href="/team/?w=<?=$ids[$k]?>"><?=htmlspecialchars($g['n'])?></a><? else: ?><b><?=htmlspecialchars($g['n'])?></b><? endif ?>
 								<span><?=($g['p'] ? zpay::pos_name($g['p']) : 'тізімде жоқ')?><?=($g['fmt'] != 'd' && $g['fmt'] != 'x' ? ' · '.mb_strtolower(zpay::$fmts[$g['fmt']]) : '')?></span></td>
-							<td class="zp_gt zp_s0 zp_mut"><?=($g['rate'] ? $sp($g['rate']).($g['fmt'] == 'w' ? '<span class="zp_sub">аптасына</span>' : ($g['fmt'] == 'm' ? '<span class="zp_sub">айына</span>' : '')) : '—')?></td>
+							<td class="zp_gt zp_s0 zp_mut"><?=($g['rate'] ? $sp($g['rate']).($g['fmt'] == 'h' ? '<span class="zp_sub">сағатына</span>' : ($g['fmt'] == 'w' ? '<span class="zp_sub">аптасына</span>' : ($g['fmt'] == 'm' ? '<span class="zp_sub">айына</span>' : ''))) : '—')?></td>
 							<td class="zp_gt zp_s1"><b class="zp_acc" data-x="<?=$g['acc']?>"><?=$sp($g['acc'])?></b></td>
 							<? if ($gm == 'y'): foreach ($ycols as $ym => $yn): ?><td class="zp_gc zp_gy<?=($ym == substr($today_bd, 0, 7) ? ' zp_today' : '')?>"><?=(!empty($g['ym'][$ym]) ? $sp($g['ym'][$ym]) : '')?></td><? endforeach; else: ?>
 							<? foreach ($days as $d): if ($d == $od): $ab = $adj_l[$k]['b'] ?? 0; $af = $adj_l[$k]['f'] ?? 0; ?>

@@ -9,6 +9,7 @@ $(function () {
 	function open(c) { $(c).addClass('pop_bl_act'); $('#html').addClass('ovr_h') }
 	function close() { pkClose(); $('.att_pop').removeClass('pop_bl_act'); $('#html').removeClass('ovr_h') }
 	$('html').on('click', '.att_close', close)
+	window.attUI = { post: post, open: open } // tabel.js
 
 	// журналын ашу
 	$('html').on('click', '.att_row', function () { $(this).toggleClass('att_row_on').next('.att_det').toggleClass('att_det_on') })
@@ -156,9 +157,17 @@ $(function () {
 	$('html').on('click', '.att_cf_open', function () { open('.att_cf_pop') })
 	$('html').on('change', '.att_cf_a', function () { var v = $(this).val(); $('.att_cf_t').each(function () { tmSet($(this).closest('.att_tm'), v) }) })
 	$('html').on('click', '.att_cf_save', function () {
-		var d = { a: 'cfg', shift: $('.att_cf_shift').prop('checked') ? 1 : '' }
+		var d = { a: 'cfg', shift: $('.att_cf_shift').prop('checked') ? 1 : '', h_ot: $('.att_cf_ot').val() }
+		$('.att_cf_h').each(function () { d[$(this).attr('data-k')] = this.checked ? 1 : '' })
 		$('.att_cf_t').each(function () { d['t[' + $(this).attr('data-id') + ']'] = $(this).val() })
 		post(d, function () { mess('Сақталды'); close(); ajx('.att_page') })
+	})
+
+	// ---------- өтініш ----------
+	$('html').on('click', '.att_rq_go', function () {
+		var y = $(this).attr('data-yes'), id = $(this).closest('.att_rq_i').attr('data-id')
+		function go() { post({ a: 'req_set', id: id, yes: y }, function () { mess(y ? 'Рұқсат берілді' : 'Жауабы жіберілді', 'ok'); ajx('.att_page') }) }
+		y ? go() : ask('Өтінішке рұқсат бермейміз бе?', go, { ok: 'Рұқсат жоқ', no: 'Болдырмау', danger: true })
 	})
 
 	// ---------- тапсырма ----------

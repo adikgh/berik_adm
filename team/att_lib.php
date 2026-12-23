@@ -327,6 +327,7 @@
 			$d = (string)@$in['day']; if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $d) || !strtotime($d) || $d < self::bday()) return 'Күнін тексеріңіз';
 			$ok = db::query("insert into company_staff_task (company_id, title, note, user_id, pos, rep, day, till, ins_by, ins_dt)
 				values ('$cmp', '".self::esc($ti)."', '".self::esc($nt)."', $u, $p, '$rp', '$d', '".self::hm(@$in['till'])."', '$uid', '".date('Y-m-d H:i:s')."')");
+			if ($ok) { $id = (int)mysqli_insert_id(db::$connect); require_once __DIR__.'/../config/push.php'; push::task_new($cmp, $uid, $id); }
 			return $ok ? '' : 'Сақталмады';
 		}
 		public static function task_del($cmp, $uid, $can, $id) {

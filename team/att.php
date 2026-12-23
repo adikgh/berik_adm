@@ -1,6 +1,7 @@
 <? include "../config/core.php";
 	include_once "lib.php";
 	include_once "att_lib.php";
+	include_once "tabel_lib.php";
 
 	// Келу-кету (user 2026-12-22): жұмысшылар Berik POS программасында бетімен және локациясымен белгілейді, мұнда толық есебі шығады.
 	// Күн — кім қашан келді/кетті, неше рет сыртқа шықты (жолды басса — уақыт бойынша журналы). Апта, Ай — әр адамның қосындысы.
@@ -9,7 +10,7 @@
 	$cmp = (int)$company;
 	if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 	mysqli_report(MYSQLI_REPORT_OFF);
-	if ($cmp) { zpay::table(); zpay::tpl_table(); zpay::shift_table(); zpay::roles($cmp); att::tables(); }
+	if ($cmp) { zpay::table(); zpay::tpl_table(); zpay::shift_table(); zpay::roles($cmp); att::tables(); tabel::tables(); }
 	$can = $cmp ? zpay::shift_can($cmp, $user_id, @$user_right['positions_id']) : true;
 	$boss = $can === true;
 	if (!$boss && !$can) { header('location: /'); exit; }
@@ -53,7 +54,11 @@
 	$faces = []; $wait = [];
 	$q = ($cmp && $boss) ? db::query("select user_id, st, photo, upd_dt from company_staff_face where company_id = '$cmp'") : false;
 	while ($q && $r = mysqli_fetch_assoc($q)) { $faces[(int)$r['user_id']] = (int)$r['st']; if (!(int)$r['st'] && isset($people[(int)$r['user_id']])) $wait[] = $r; }
-	$cfg = $cmp ? mysqli_fetch_assoc(db::query("select att_shift from company_staff_cfg where company_id = '$cmp'")) : null;
+	$cfg = $cmp ? mysqli_fetch_assoc(db::query("select * from company_staff_cfg where company_id = '$cmp'")) : null;
+	// Компания денсаулығы (Апта, Ай) мен жауап күткен өтініштер: программадағыдай (api/tabel.php)
+	$hl = $cmp && $gm != 'd' ? tabel::health($cmp, array_filter($people, function ($p) use ($see) { return $see($p['pos']); }), $gm, $gd) : null;
+	$reqs = $cmp && $boss ? tabel::req_list($cmp, 'st = 0') : [];
+	$rq_n = ['off' => ['Демалыс күні', 'fa-calendar-day'], 'vac' => ['Отпуск', 'fa-sun'], 'sick' => ['Ауырып қалды', 'fa-heartbeat'], 'leave' => ['Сұранып жатыр', 'fa-walking'], 'fix' => ['Белгілеуді ұмытқан', 'fa-user-clock'], 'other' => ['Өтініш', 'fa-inbox']];
 
 	$h = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
 	$whys = function ($w) use ($h) { $t = att::why_txt($w); return $t === '' ? '' : '<span class="tm_sub">'.$h($t).'</span>'; };
@@ -72,7 +77,7 @@
 	$menu_name = 'zp';
 	$page_name = 'Жалақы';
 	$css = ['stats', 'opiu', 'clients', 'zp', 'team', 'att'];
-	$js = ['st_pick', 'att'];
+	$js = ['st_pick', 'att', 'tabel'];
 ?>
 <? include "../block/header.php"; ?>
 <link rel="stylesheet" href="/assets/pl/leaflet/leaflet.css">
@@ -102,6 +107,19 @@
 					</div>
 				<? endforeach ?>
 			</div>
+		</div>
+	<? endif ?>
+
+	<? if ($reqs): ?>
+		<div class="cl_box att_rq">
+			<div class="cl_box_h"><div><i class="fal fa-inbox"></i> Өтініштер · <?=count($reqs)?><span class="zp_hsub">Рұқсат берсеңіз, күндері кестеге өзі түседі, ұмытқан уақыты жазылады.</span></div></div>
+			<? foreach ($reqs as $r): $p = $people[$r['u']] ?? null; if (!$p) continue; $dd = date('d.m', strtotime($r['day'])).($r['till'] > $r['day'] ? ' – '.date('d.m', strtotime($r['till'])) : ''); ?>
+				<div class="att_rq_i" data-id="<?=$r['id']?>">
+					<i class="fal <?=$rq_n[$r['kind']][1]?>"></i>
+					<div class="att_rq_t"><b><?=$h($p['name'])?></b><span><?=$rq_n[$r['kind']][0]?> · <?=$dd?><?=($r['in'] !== '' ? ', '.$r['in'].'–'.$r['out'] : ($r['out'] !== '' ? ', '.$r['out'].'-ден' : ''))?></span><?=($r['note'] !== '' ? '<em>'.$h($r['note']).'</em>' : '')?></div>
+					<div class="att_rq_b"><button type="button" class="cl_btn cl_btn_light att_rq_go" data-yes="">Жоқ</button><button type="button" class="cl_btn cl_btn_green att_rq_go" data-yes="1">Рұқсат</button></div>
+				</div>
+			<? endforeach ?>
 		</div>
 	<? endif ?>
 
@@ -152,6 +170,7 @@
 							<div class="att_log_i att_l_<?=$n[2]?>"><span><?=$hm($e['dt'])?></span><i class="fal <?=$n[1]?>"></i><b><?=$n[0]?></b><em><?=$h($places[(int)$e['place_id']]['name'] ?? '')?><?=($e['kind'] == 'out' && !$e['place_id'] ? 'орыннан '.(int)$e['dist'].' м қашықта' : '')?></em></div>
 						<? endforeach ?>
 					</div>
+					<button type="button" class="cl_btn cl_btn_light tb_open" data-u="<?=(int)$r['user_id']?>" data-m="<?=substr($gd, 0, 7)?>"><i class="fal fa-calendar-alt"></i> Айлық табелі</button>
 					<? if ($boss): ?><div class="att_fix" data-id="<?=(int)$r['id']?>">
 						<div>Келді <?=$tm('att_fx_in', date('H:i', strtotime($r['in_dt'])), 'Қою')?></div>
 						<div>Кетті <?=$tm('att_fx_out', $r['out_dt'] ? date('H:i', strtotime($r['out_dt'])) : '', 'Қою')?></div>
@@ -175,20 +194,29 @@
 	<? if ($none): ?>
 	<div class="cl_box att_none">
 		<div class="cl_box_h"><div><i class="fal fa-user-clock"></i> Белгілемегендер · <?=count($none)?></div></div>
-		<div class="att_none_l"><? foreach ($none as $uid => $p): ?><span><?=$h($p['name'])?><em><?=$h($roles[$p['pos']]['name'] ?? '')?><?=($boss ? (!isset($faces[$uid]) ? ' · беті тіркелмеген' : (!$faces[$uid] ? ' · беті расталмаған' : '')) : '')?></em></span><? endforeach ?></div>
+		<div class="att_none_l"><? foreach ($none as $uid => $p): ?><span class="tb_open" data-u="<?=(int)$uid?>" data-m="<?=substr($gd, 0, 7)?>"><?=$h($p['name'])?><em><?=$h($roles[$p['pos']]['name'] ?? '')?><?=($boss ? (!isset($faces[$uid]) ? ' · беті тіркелмеген' : (!$faces[$uid] ? ' · беті расталмаған' : '')) : '')?></em></span><? endforeach ?></div>
 	</div>
 	<? endif ?>
 
 	<? else: ?>
+	<? if ($hl && $hl['score'] !== null): $hs = $hl['sum']; $hp = $hl['prev']['score']; $hd = $hp === null ? null : $hl['score'] - $hp; $hk = function ($p) { return $p >= 90 ? 'ok' : ($p >= 75 ? 'warn' : 'bad'); }; ?>
+	<div class="cl_box att_hl">
+		<div class="att_hl_a att_hl_<?=$hk($hl['score'])?>"><b><?=$hl['score']?>%</b><span>Компания денсаулығы</span><? if ($hd !== null): ?><em class="<?=($hd > 0 ? 'att_up' : ($hd < 0 ? 'att_dn' : ''))?>"><?=($hd > 0 ? '+' : ($hd < 0 ? '−' : '')).abs($hd)?>% алдыңғы <?=($gm == 'w' ? 'аптадан' : 'айдан')?></em><? endif ?></div>
+		<div class="att_hl_s"><div><b><?=$hs['ok']?></b><span>уақытында</span></div><div class="att_st_w"><b><?=$hs['late']?></b><span>кешікті</span></div><div class="att_st_r"><b><?=$hs['miss']?></b><span>келмеді</span></div></div>
+		<? if (count($hl['groups']) > 1): ?><div class="att_hl_g"><? foreach ($hl['groups'] as $g): ?><div><span><?=$h(zpay::pos_name($g['pos']))?><em><?=$g['people']?> адам</em></span><i><u class="att_hl_<?=$hk($g['p'])?>" style="width:<?=$g['p']?>%"></u></i><b><?=$g['p']?>%</b></div><? endforeach ?></div><? endif ?>
+		<? if ($hl['no_start']): ?><div class="att_map_h">Смена басталу уақыты қойылмаған мамандарда кешігу саналмайды: <?=$h(implode(', ', $hl['no_start']))?>.</div><? endif ?>
+	</div>
+	<? $sc = array_column($hl['people'], null, 'id'); else: $sc = []; endif ?>
 	<div class="tm_box">
 		<table class="tm_tb att_tb">
-			<thead><tr><th>Аты</th><th>Маман</th><th class="tm_r">Күн</th><th class="tm_r">Жұмыс уақыты</th><th class="tm_r">Орташа күніне</th><th class="tm_r">Кешікті</th><th class="tm_r">Сыртта болды</th><th class="tm_r">Кетуін белгілемеген</th></tr></thead>
+			<thead><tr><th>Аты</th><th>Маман</th><th class="tm_r">Пайызы</th><th class="tm_r">Күн</th><th class="tm_r">Жұмыс уақыты</th><th class="tm_r">Орташа күніне</th><th class="tm_r">Кешікті</th><th class="tm_r">Сыртта болды</th><th class="tm_r">Кетуін белгілемеген</th></tr></thead>
 			<tbody>
-			<? if (!$sum): ?><tr><td colspan="8" class="att_no">Бұл кезеңде ешкім белгілемеген</td></tr><? endif ?>
-			<? foreach ($sum as $s): $nd = count($s['days']); ?>
-				<tr>
+			<? if (!$sum): ?><tr><td colspan="9" class="att_no">Бұл кезеңде ешкім белгілемеген</td></tr><? endif ?>
+			<? foreach ($sum as $su => $s): $nd = count($s['days']); $sp_ = $sc[$su] ?? null; ?>
+				<tr class="tm_row tb_open" data-u="<?=(int)$su?>" data-m="<?=substr($from, 0, 7)?>">
 					<td><div class="tm_nm"><span class="tm_av"><?=$h(mb_strtoupper(mb_substr($s['name'], 0, 1)))?></span><b><?=$h($s['name'])?></b></div></td>
 					<td><span class="tm_pos"><i class="fal <?=$h($roles[$s['pos']]['icon'] ?? 'fa-user')?>"></i> <?=$h($roles[$s['pos']]['name'] ?? '')?></span></td>
+					<td class="tm_r" data-l="Пайызы"><?=($sp_ ? '<b class="att_p_'.$hk($sp_['p']).'">'.$sp_['p'].'%</b>'.($sp_['miss'] ? '<span class="tm_sub">'.$sp_['miss'].' күн келмеді</span>' : '') : '<span class="tm_mut">—</span>')?></td>
 					<td class="tm_r" data-l="Күн"><b><?=$nd?></b></td>
 					<td class="tm_r" data-l="Жұмыс уақыты"><b><?=att::dur($s['m'])?></b></td>
 					<td class="tm_r" data-l="Орташа күніне"><?=att::dur(intdiv($s['m'], max(1, $nd)))?></td>
@@ -205,6 +233,16 @@
 	<? endif ?>
 </div>
 
+<? if ($cmp): ?>
+	<!-- Адамның айлық табелі: assets/js/tabel.js -->
+	<div class="pop_bl pop_bl2 att_pop tb_pop">
+		<div class="pop_bl_a att_close"></div>
+		<div class="pop_bl_c">
+			<div class="head_c"><h4 class="tb_name"></h4><div class="btn btn_dd att_close"><i class="fal fa-times"></i></div></div>
+			<div class="pop_bl_cl tb_c"></div>
+		</div>
+	</div>
+<? endif ?>
 <? if ($cmp && $boss): ?>
 	<!-- Жұмыс орындары -->
 	<div class="pop_bl pop_bl2 att_pop att_pl_pop">
@@ -239,6 +277,12 @@
 				<div class="att_map_h">Осы уақыттан <?=att::LATE_MIN?> минуттан артық кейін келсе, «кешікті» деп шығады. Уақыты қойылмаса, кешігу саналмайды.</div>
 				<div class="att_cf_r att_cf_all"><i class="fal fa-users"></i><span>Бәріне бірдей</span><?=$tm('att_cf_a', '', 'Қою')?></div>
 				<? foreach ($roles as $k => $r): if ((int)$r['arh']) continue; ?><div class="att_cf_r"><i class="fal <?=$h($r['icon'])?>"></i><span><?=$h($r['name'])?></span><?=$tm('att_cf_t', att::hm(@$r['start_t']), 'Қою', 'data-id="'.(int)$r['id'].'"')?></div><? endforeach ?>
+				<div class="att_h">Сағаттық жалақы</div>
+				<div class="att_map_h">Жалақысы «Сағаттық» адамға «Келдім» мен «Кеттім» аралығы сағатқа шағылып, күн сайын өзі жазылады.</div>
+				<div class="att_cf_r"><i class="fal fa-stopwatch"></i><span>Артық сағат ×1.5<em>Күніне осынша сағаттан асса. 0 болса, өшік</em></span><input type="text" class="form_txt att_cf_ot" inputmode="decimal" maxlength="4" value="<?=rtrim(rtrim((string)($cfg['h_ot'] ?? '0'), '0'), '.') ?: '0'?>"></div>
+				<? foreach (['h_night' => ['fa-moon', 'Түнгі сағат ×1.5', '22:00 – 06:00 аралығы'], 'h_away' => ['fa-walking', 'Сыртта жүрген уақытты шегеру', 'Жұмыс орнынан шығып кеткені төленбейді'], 'h_early' => ['fa-history', 'Сменадан ерте келгенін санамау', 'Уақыт смена басталғаннан есептеледі']] as $k => $x): ?>
+				<label class="att_cf_r"><i class="fal <?=$x[0]?>"></i><span><?=$x[1]?><em><?=$x[2]?></em></span><span class="zp_sw"><input type="checkbox" class="att_cf_h" data-k="<?=$k?>"<?=($cfg && (int)@$cfg[$k] ? ' checked' : '')?>><i></i></span></label>
+				<? endforeach ?>
 				<div class="att_h">Тіркелген беттер</div>
 				<? $nf = 0; foreach ($people as $uid => $p) if (isset($faces[$uid])): $nf++; ?><div class="att_cf_r"><i class="fal fa-user"></i><span><?=$h($p['name'])?><em><?=($faces[$uid] ? 'расталған' : 'растауды күтіп тұр')?></em></span><button type="button" class="att_tm_b att_face" data-a="face_del" data-u="<?=$uid?>">Өшіру</button></div><? endif ?>
 				<? if (!$nf): ?><div class="att_map_h">Әзірге жоқ. Жұмысшы программаға бірінші рет кіргенде бетін өзі тіркейді.</div><? endif ?>
