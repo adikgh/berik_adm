@@ -42,9 +42,11 @@
 		}
 		if (count($ids) < count($fs)) $out(['ok' => 0, 'msg' => 'Фото сақталмады: '.cfile::$err]);
 		if (!$id) {
+			db::query("SELECT GET_LOCK('wb_num_$cmp', 5)"); // екі адам қатар түсірсе, нөмірі қайталанбасын
 			$now = date('Y-m-d H:i:s'); $num = wb::next_number($cmp);
 			$ok = db::query("insert into waybill (company_id, branch_id, number, doc_date, user_id, ins_dt) values ('$cmp', '".(int)$branch."', '$num', '".date('Y-m-d')."', '$uid', '$now')");
 			$id = $ok ? (int)mysqli_insert_id(db::$connect) : 0;
+			db::query("SELECT RELEASE_LOCK('wb_num_$cmp')");
 			if (!$id) $out(['ok' => 0, 'msg' => 'Жоба ашылмады, қайта көріңіз']);
 			cfile::link($ids, 'waybill', $id, $cmp);
 			$w = ['number' => $num];
