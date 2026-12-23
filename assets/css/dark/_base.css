@@ -153,14 +153,6 @@ html.bp-dark .bcal_sel, html.bp-dark .bcal_sel:hover{ background: var(--bp-green
 html.bp-dark .bcal_foot{ border-top: 1px solid var(--bp-line); }
 html.bp-dark .bcal_today{ background: #14301f; color: var(--bp-green); }
 html.bp-dark .bcal_today:hover{ background: #18402c; }
-html.bp-dark .tst{ background: #171c19; box-shadow: var(--bp-pop); border-left: 4px solid var(--c); }
-html.bp-dark .tst_ok{ --c: #4ce6a7; }
-html.bp-dark .tst_i{ color: var(--c); background: color-mix(in srgb, var(--c) 14%, #171c19); }
-html.bp-dark .tst_t{ color: #e7ebe8; }
-html.bp-dark .tst_x{ color: #8c958f; }
-html.bp-dark .tst_x:hover{ background: #212824; color: #e7ebe8; }
-html.bp-dark .tst_bar{ background: var(--c); }
-html.bp-dark .tst_wait{ --c: #9a9ea5; }
 html.bp-dark .ask_bg{ background: rgba(16,24,40,.45); }
 html.bp-dark .ask{ background: #171c19; box-shadow: 0 20px 50px rgba(16,24,40,.25); }
 html.bp-dark .ask_i{ background: #14301f; color: #4ce6a7; }
@@ -201,11 +193,6 @@ html.bp-dark body .mp_topc .mp_dd_i:hover i{ color: var(--bp-green); }
 html.bp-dark body .mp_topc .mp_dd_i_act, html.bp-dark body .mp_topc .mp_dd_i_act:hover{ color: var(--bp-green-ink); }
 html.bp-dark body .mp_topc .mp_dd_i_act i{ color: var(--bp-green); }
 html.bp-dark .footer .gprog_heart{ color: #e5484d; }
-@media (max-width: 768px){
-html.bp-dark .tst{ border-left: 0; }
-html.bp-dark .tst_x{ background: #171c19; border: 1px solid #2a322d; box-shadow: 0 4px 10px rgba(16,24,40,.12); color: #b4bcb7; }
-html.bp-dark .tst_x:hover, html.bp-dark .tst_x:active{ background: #212824; color: #e7ebe8; }
-}
 html.bp-dark .aheader::before{ background: rgba(23,28,25,0.55); border-bottom: 1px solid rgba(255,255,255,0.1); box-shadow: 0 8px 28px rgba(0,0,0,0.132); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){
 html.bp-dark .aheader::before{ background: rgba(23,28,25,0.94); }
@@ -230,10 +217,8 @@ html.bp-dark .acc_menu .acc_lang_act, html.bp-dark .acc_menu .acc_lang_act:hover
 html.bp-dark .acc_menu .menu_ci:hover, html.bp-dark .bsel_i:hover{ background: rgba(255,255,255,0.045); }
 html.bp-dark .acc_menu .acc_hd_i:hover{ background: var(--bp-green-bg); }
 html.bp-dark .acc_menu .acc_hd_x:hover{ background: #3a1c1c; }
-html.bp-dark .tst{ background: var(--bp-glass-pop); }
 @media (max-width: 768px){
 html.bp-dark .ub1_lx .menu_c.acc_menu, html.bp-dark .menu_act .ub1_lx .menu_c.acc_menu{ background: #171c19; box-shadow: 0 -10px 40px rgba(0,0,0,0.396); }
-html.bp-dark .tst{ background: #171c19; }
 }
 /* berik_mobile.css */
 @media (max-width: 768px){

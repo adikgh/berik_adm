@@ -18,6 +18,11 @@
 			.catch(function () { return { ok: false, err: 'Байланыс қатесі, қайта көріңіз' }; });
 	}
 	function get(url) { return post(url, {}); }
+	// тамшы батырма (lg.js): басқанда → батырмаға қосылады, сақталса ✓ шығады. lg.js жоқ болса бұрынғыдай
+	function act(b, sel, busy, ok) { b.find(sel).each(function () { if (window.LG) LG.act(this, busy, ok); }); }
+	function busy(btn) { if (btn.lg) btn.lg.busy(); else btn.classList.add('qap_wait'); }
+	function fail(btn) { if (btn.lg) btn.lg.fail(); else btn.classList.remove('qap_wait'); }
+	function done(btn, fn) { if (btn.lg) return btn.lg.done(fn); btn.classList.remove('qap_wait'); if (fn) fn(); }
 
 	function shell(icon, title, wide) {
 		$('.qap').remove();
@@ -110,7 +115,7 @@
 				+ dayToday(r.d, r.d !== r.today)
 				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_go"><i class="far fa-plus"></i> Қосу</button></div>'
 				+ '<div class="qap_list"></div>';
-			b.html(h);
+			b.html(h); act(b, '.qap_go', 'Қосылуда', 'Қосылды');
 			// бір топта бірнеше chips блогы: таңдау барлық санатта біреу
 			b.on('click', '.qap_cat .qap_chip', function () { b.find('.qap_cat .qap_chip').not(this).removeClass('qap_on'); });
 			var list = function (x) {
@@ -125,10 +130,10 @@
 				var btn = this, d = { k: b.find('.qap_cat .qap_on').attr('data-v') || '', v: num(b.find('.qap_sum').val()), note: b.find('.qap_note').val(), pay: chipVal('.qap_pay'), d: dayVal() };
 				if (!d.k) return toast('Санатты таңдаңыз');
 				if (d.v <= 0) { b.find('.qap_sum').focus(); return toast('Соманы жазыңыз'); }
-				btn.classList.add('qap_wait');
+				busy(btn);
 				post('/opiu/exp.php?add', d).then(function (x) {
-					btn.classList.remove('qap_wait');
-					if (!x.ok) return toast(x.err || 'Қате');
+					if (!x.ok) { fail(btn); return toast(x.err || 'Қате'); }
+					done(btn);
 					toast('Расход қосылды, ОПиУ-ға түсті', 1); list(x); live();
 					b.find('.qap_sum, .qap_note').val(''); b.find('.qap_sum').focus();
 				});
@@ -154,7 +159,7 @@
 				+ dayToday(r.today)
 				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_go"><i class="far fa-check"></i> Сақтау</button></div>'
 				+ '<div class="qap_list"></div>';
-			b.html(h);
+			b.html(h); act(b, '.qap_go', 'Сақталуда', 'Сақталды');
 			var who = function () {
 				var cur = chipVal('.qap_who'), s = '';
 				if (!people.length) s = '<div class="qap_empty">Жұмысшылар тізімі бос. Алдымен «Жұмысшылар» бетінде қосыңыз.</div>';
@@ -180,10 +185,10 @@
 				var btn = this, d = { kind: chipVal('.qap_kind'), name: chipVal('.qap_who'), amount: num(b.find('.qap_sum').val()), note: b.find('.qap_note').val(), d: dayVal() };
 				if (!d.name) return toast('Жұмысшыны таңдаңыз');
 				if (d.amount <= 0) { b.find('.qap_sum').focus(); return toast('Соманы жазыңыз'); }
-				btn.classList.add('qap_wait');
+				busy(btn);
 				post('/team/zp_quick.php?add&d=' + d.d, d).then(function (x) {
-					btn.classList.remove('qap_wait');
-					if (!x.ok) return toast(x.err || 'Қате');
+					if (!x.ok) { fail(btn); return toast(x.err || 'Қате'); }
+					done(btn);
 					toast({ p: 'Берілді деп жазылды', b: 'Бонус жазылды', f: 'Штраф жазылды' }[d.kind], 1); live();
 					people = x.people; who(); list(x.items); b.find('.qap_sum, .qap_note').val('');
 				});
@@ -256,7 +261,7 @@
 				+ '<div class="qap_row2"><div class="qap_f"><div class="qap_l">Құжат №</div><input class="qap_in qap_docno" placeholder="міндетті емес"></div>'
 				+ '<div class="qap_f"><div class="qap_l">Түсініктеме</div><input class="qap_in qap_cmt" placeholder="міндетті емес"></div></div>'
 				+ '<div class="qap_btns"><button type="button" class="qap_btn qap_btn2 qap_save" data-post="0">Жоба сақтау</button><button type="button" class="qap_btn qap_save" data-post="1"><i class="far fa-check"></i> Қабылдау (склад)</button></div>';
-			b.html(h);
+			b.html(h); act(b, '.qap_save[data-post="1"]', 'Сақталуда', 'Қабылданды');
 			function row() {
 				var u = units.map(function (x) { return '<option>' + x + '</option>'; }).join('');
 				var $r = $('<div class="qap_wbr qap_wbi"><input class="qap_in qap_wbn" list="qap_raw" placeholder="Тауар атауы"><input class="qap_in qap_wbq" inputmode="decimal" placeholder="0"><select class="qap_in qap_wbu">' + u + '</select><input class="qap_in qap_wbp" inputmode="decimal" placeholder="0"><div class="qap_wbs">0 ₸</div><div class="qap_li_d qap_wbx" title="Жою"><i class="fal fa-times"></i></div></div>');
@@ -332,12 +337,13 @@
 				if (!items.length) return toast('Кемінде бір тауар қосыңыз');
 				var sup = chipVal('.qap_sup');
 				if (sup === 'new' && !b.find('.qap_supnew').val().trim()) { b.find('.qap_supnew').focus(); return toast('Жаңа жеткізушінің атын жазыңыз'); }
-				btn.classList.add('qap_wait');
+				busy(btn);
 				post('/waybill/get.php?save', { supplier_id: sup || 0, supplier_new: b.find('.qap_supnew').val(), doc_date: dayVal(), doc_no: b.find('.qap_docno').val(),
 					comment: b.find('.qap_cmt').val(), paid: num(b.find('.qap_paid').val()), items: JSON.stringify(items), post: btn.getAttribute('data-post') }).then(function (x) {
-					btn.classList.remove('qap_wait');
-					if (!x.ok) return toast(x.msg || x.err || 'Қате');
-					toast(x.msg || 'Сақталды', 1); close();
+					if (!x.ok) { fail(btn); return toast(x.msg || x.err || 'Қате'); }
+					// «Қабылдау»: ✓ көрініп, экранға жасыл толқын жайылады, терезе содан кейін жабылады
+					var $w = $p;
+					done(btn, function () { mess(x.msg || 'Сақталды', 'ok', x.id && { act: 'Ашу', href: '/waybill/item.php?id=' + x.id }); if (!btn.lg) return close(); LG.wave(btn); setTimeout(function () { if ($p === $w) close(); }, 750); });
 				});
 			});
 		});
