@@ -339,8 +339,16 @@ html.bp-dark .avx::before{ border: 3px solid #2a322d; background: radial-gradien
 html.bp-dark .avx_ini{ color: #fff; }
 html.bp-dark .avx_ini::before{ background: #0EA768; }
 html.bp-dark .acc_menu .acc_hd_av.av_hd{ background: none; }
+html.bp-dark .acc_hd_t .acc_hd_r, html.bp-dark .acp_hd_t .acc_hd_r{ color: #4ce6a6; }
 html.bp-dark .acc_menu .acc_hd.av_on{ border: 0; }
 html.bp-dark .acc_menu .av_on .acc_hd_i{ background: rgba(0,0,0,.35); color: #fff; }
+@media (max-width: 768px){
+html.bp-dark .acc_menu .acc_me{ background: #212824; color: #e7ebe8; }
+html.bp-dark .acc_menu .acc_me:hover{ background: #14301f; }
+html.bp-dark .acc_menu .acc_me i{ color: #4ce6a6; }
+html.bp-dark .acc_menu .acc_me i:last-child{ color: #8c958f; }
+html.bp-dark .acc_menu .acc_me small{ color: #a8aeab; }
+}
 html.bp-dark .acp_f label.av_own, html.bp-dark .av_own{ border: 0; background: #212824; color: #e7ebe8; }
 html.bp-dark .av_own i{ color: #4ce6a6; }
 html.bp-dark .av_own input[type=file]{ border: 0; }

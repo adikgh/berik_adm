@@ -2,7 +2,7 @@
 	if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 	require_once $_SERVER['DOCUMENT_ROOT'].'/acc/ava_lib.php';
 	$acp_ph = (string)@$user['phone'];
-	$acp_ph = strlen($acp_ph) == 10 ? '+7 ('.substr($acp_ph, 0, 3).') '.substr($acp_ph, 3, 3).'-'.substr($acp_ph, 6, 2).'-'.substr($acp_ph, 8, 2) : $acp_ph;
+	$acp_ph = strlen($acp_ph) == 10 ? '8 ('.substr($acp_ph, 0, 3).') '.substr($acp_ph, 3, 3).'-'.substr($acp_ph, 6, 2).'-'.substr($acp_ph, 8, 2) : $acp_ph;
 	$acp_v = 0; foreach (['js/account.js', 'js/ava/ava.js', 'js/ava/live.js', 'js/ava/bg.js', 'css/account.css'] as $acp_f) $acp_v = max($acp_v, (int)@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/'.$acp_f));
 	$acp_l = array_search(t::lang(), ['kz', 'ru', 'en', 'uz', 'ky']) ?: 0;
 	$aw = function () use ($acp_l) { $a = func_get_args(); return htmlspecialchars($a[$acp_l], ENT_QUOTES); }; // kz, ru, en, uz, ky
@@ -17,6 +17,7 @@
 			<button type="button" class="acp_face" data-t="ava" aria-label="<?=$aw('Аватарды өзгерту', 'Изменить аватар', 'Change avatar', 'Avatarni o‘zgartirish', 'Аватарды өзгөртүү')?>"><span class="avx" data-ini="<?=$acp_ini?>"></span><i class="far fa-camera"></i></button>
 			<div class="acp_hd_t">
 				<div class="acp_nm"><?=htmlspecialchars(trim(@$user['name'].' '.@$user['surname']))?></div>
+				<? if (($acp_r = fun::pos_name(@$user_right['positions_id'])) !== ''): ?><span class="acc_hd_r"><?=$acp_r?></span><? endif ?>
 				<span><?=htmlspecialchars($acp_ph)?></span>
 			</div>
 		</div>

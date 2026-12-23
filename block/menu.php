@@ -204,15 +204,22 @@
 								<div class="acc_hd_av ava_box"><?=$ava_html?></div>
 								<div class="acc_hd_t">
 									<div><?=htmlspecialchars(trim(@$user['name'].' '.@$user['surname']))?></div>
-									<? if (@$user['phone']): ?><span><?=@$user['phone']?></span><? endif ?>
+									<? if (($me_r = fun::pos_name(@$user_right['positions_id'])) !== ''): ?><span class="acc_hd_r"><?=$me_r?></span><? endif ?>
+									<? if (@$user['phone']): $me_p = preg_replace('/\D/', '', $user['phone']); ?><span><?=(strlen($me_p) == 10 ? '8 ('.substr($me_p, 0, 3).') '.substr($me_p, 3, 3).'-'.substr($me_p, 6, 2).'-'.substr($me_p, 8, 2) : htmlspecialchars($user['phone']))?></span><? endif ?>
 								</div>
-								<? // Аккаунт пен Шығу аттың жанында иконка-батырма (user 2026-12-21) ?>
 								<div class="acc_hd_b">
-									<? if (empty($dist)): // Раздачада «Аккаунт» мәзірдің өзінде (orders/dist/acc.php) ?>
-									<a class="acc_hd_i ac_open" href="/acc/" title="<?=t::w('Account', 'Аккаунт')?>" aria-label="<?=t::w('Account', 'Аккаунт')?>"><i class="fal fa-user"></i></a>
+									<? if (empty($dist)): // компьютерде иконка, телефонда төмендегі жазуы бар батырма ?>
+									<a class="acc_hd_i acc_hd_me ac_open" href="/acc/" title="<?=t::w('Account', 'Аккаунт')?>" aria-label="<?=t::w('Account', 'Аккаунт')?>"><i class="fal fa-user"></i></a>
 									<? endif ?>
 									<a class="acc_hd_i acc_hd_x" href="/exit.php" title="<?=t::w('Log out', 'Шығу')?>" aria-label="<?=t::w('Log out', 'Шығу')?>"><i class="fal fa-sign-out"></i></a>
 								</div>
+								<? // телефонда адамның өз деректері жазуы бар бөлек батырмамен ашылады (user 2026-12-23) ?>
+								<? if (empty($dist)): // Раздачада бұл мәзірдің өзінде (orders/dist/acc.php)
+									$me_w = ['kz' => ['Жеке деректер', 'Аты, аватар, фон, пароль'], 'ru' => ['Личные данные', 'Имя, аватар, фон, пароль'], 'en' => ['Personal details', 'Name, avatar, cover, password'], 'uz' => ['Shaxsiy maʼlumotlar', 'Ism, avatar, fon, parol'], 'ky' => ['Жеке маалымат', 'Аты, аватар, фон, сырсөз']];
+									$me_w = $me_w[t::lang()] ?? $me_w['kz'];
+								?>
+								<a class="acc_me ac_open" href="/acc/"><i class="fal fa-user-edit"></i><span><b><?=$me_w[0]?></b><small><?=$me_w[1]?></small></span><i class="fal fa-chevron-right"></i></a>
+								<? endif ?>
 							</div>
 							<div class="acc_lang">
 								<div class="acc_lang_h"><i class="fal fa-globe"></i> <?=t::w('Language', 'Тіл')?></div>

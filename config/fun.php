@@ -221,6 +221,24 @@
 			if (mysqli_num_rows($sql)) return mysqli_fetch_array($sql); else return 0;
 		}
 
+		// лауазымның аты ағымдағы тілде (Аккаунт шапкасы)
+		public static function pos_name($id) {
+			$n = [
+				1 => ['Жасаушы', 'Создатель', 'Creator', 'Yaratuvchi', 'Түзүүчү'],
+				2 => ['Директор', 'Директор', 'Director', 'Direktor', 'Директор'],
+				3 => ['Басқарушы', 'Управляющий', 'Manager', 'Boshqaruvchi', 'Башкаруучу'],
+				4 => ['Менеджер', 'Менеджер', 'Sales manager', 'Menejer', 'Менеджер'],
+				5 => ['Кассир', 'Кассир', 'Cashier', 'Kassir', 'Кассир'],
+				6 => ['Курьер', 'Курьер', 'Courier', 'Kuryer', 'Курьер'],
+				7 => ['Маркетолог', 'Маркетолог', 'Marketer', 'Marketolog', 'Маркетолог'],
+				8 => ['Раздача', 'Раздача', 'Dispatch', 'Tarqatish', 'Таратуу'],
+				9 => ['Аспазшы', 'Повар', 'Cook', 'Oshpaz', 'Ашпозчу'],
+				10 => ['Поставщик', 'Поставщик', 'Supplier', 'Yetkazib beruvchi', 'Жеткирүүчү'],
+			];
+			$l = array_search(t::lang(), ['kz', 'ru', 'en', 'uz', 'ky']);
+			return $n[(int)$id][(int)$l] ?? '';
+		}
+
 		// user management
 		public static function user_staffw($id) {
 			$sql = db::query("select * from company_staff where user_id = '".(int)$id."' order by positions_id is null, positions_id limit 1");
