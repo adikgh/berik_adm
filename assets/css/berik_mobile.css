@@ -444,6 +444,7 @@
 
 	/* ---- Тапсырыс карточкасы: барлық карточканың іші бірдей енде ---- */
 	.uc_u .uc_ui.or_card{ align-items: stretch; padding: 12px; }
+	.uc_u .uc_ui.or_card:hover{ background: var(--bp-card, #fff); } /* басқанда карточка мөлдір болып кетпейді */
 	.or_card > .uc_uil2{ width: 100%; min-width: 0; }
 	body .or_card .uc_uil2 > .uc_uil2_raz.or_items{ margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
 	.or_card .or_courier{ gap: 8px; }

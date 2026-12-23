@@ -25,8 +25,17 @@
 .uc_uil2_raz > .uc_uil2_trt .uc_uil2_trt1, .uc_uil2_raz > .uc_uil2_trt .uc_uil2_trt2, .uc_uil2_raz > .uc_uil2_trt .uc_uil2_trt3{font-size: 12px;  color: var(--cl); opacity: .75; font-weight: 600; }
 .uc_uil2_trb .uc_uil2_trt2, .uc_uil2_trb .uc_uil2_trt3{border-top-color: var(--bp-line);}
 .uc_uil2_trb .uc_uil2_trt3{color: var(--red);}
-.uc_ui.or_card{box-shadow: 0 6px 22px -6px color-mix(in srgb, var(--st, #000) 25%, transparent);}
-.uc_ui.or_card:hover{box-shadow: 0 10px 28px -6px color-mix(in srgb, var(--st, #000) 75%, transparent);}
+/* Карточка артындағы статус түсті сәуле (user 2026-12-23: «плавный шығатын ету керек, резкий»).
+   Бөлек қабатта (::before): тінтуір келгенде баяу жарқырап, кеткенде баяу сөнеді; үш қабат көлеңке, сондықтан шеті көрінбей жайылады.
+   z-index:-1 — көрші карточканың үстіне түспейді, шегі тізімнің өзі (isolation). */
+.uc_u.adm_or{isolation: isolate;}
+.uc_ui.or_card, .uc_ui.or_card:hover{box-shadow: 0 1px 3px rgba(28,31,29,.04), 0 8px 28px -4px color-mix(in srgb, var(--st, #000) 13%, transparent);}
+.uc_ui.or_card{transition: box-shadow .6s ease;}
+.uc_ui.or_card::before{content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+	box-shadow: 0 4px 16px color-mix(in srgb, var(--st, #000) 10%, transparent), 0 10px 36px color-mix(in srgb, var(--st, #000) 14%, transparent), 0 18px 70px color-mix(in srgb, var(--st, #000) 18%, transparent);
+	transition: opacity .8s cubic-bezier(.4,0,.2,1), box-shadow .6s ease;}
+.uc_ui.or_card:hover::before{opacity: 1; transition-duration: .55s, .6s;}
+@media (prefers-reduced-motion: reduce){ .uc_ui.or_card, .uc_ui.or_card::before{transition: none;} }
 .or_card .uc_uil2_nmb{background: var(--st, var(--bp-green)); text-shadow: 0 1px 2px rgba(0,0,0,.25);}
 .or_card .or_courier, .or_courier{display:flex; align-items:center; gap:12px; background:#f2f7fb; border:1px solid #dbe6ee; border-radius:12px; padding:8px 10px; margin-top:12px; border-top:1px solid #dbe6ee;}
 .or_courier_l{display:flex; align-items:center; gap:8px; font-weight: 600; color:#0c8f59; white-space:nowrap;}

@@ -13,8 +13,8 @@ html.bp-dark .uc_uil2_mi2{ color: var(--bp-text); }
 html.bp-dark .uc_uil2_raz > .uc_uil2_trt .uc_uil2_trt1, html.bp-dark .uc_uil2_raz > .uc_uil2_trt .uc_uil2_trt2, html.bp-dark .uc_uil2_raz > .uc_uil2_trt .uc_uil2_trt3{ color: #4ce6a7; }
 html.bp-dark .uc_uil2_trb .uc_uil2_trt2, html.bp-dark .uc_uil2_trb .uc_uil2_trt3{ border-top-color: var(--bp-line); }
 html.bp-dark .uc_uil2_trb .uc_uil2_trt3{ color: #e64c4c; }
-html.bp-dark .uc_ui.or_card{ box-shadow: 0 6px 22px -6px color-mix(in srgb, var(--st, rgba(0,0,0,0.6)) 25%, transparent); }
-html.bp-dark .uc_ui.or_card:hover{ box-shadow: 0 10px 28px -6px color-mix(in srgb, var(--st, rgba(0,0,0,0.6)) 75%, transparent); }
+html.bp-dark .uc_ui.or_card, html.bp-dark .uc_ui.or_card:hover{ box-shadow: 0 1px 3px rgba(0,0,0,0.088), 0 8px 28px -4px color-mix(in srgb, var(--st, rgba(0,0,0,0.6)) 13%, transparent); }
+html.bp-dark .uc_ui.or_card::before{ box-shadow: 0 4px 16px color-mix(in srgb, var(--st, rgba(0,0,0,0.6)) 10%, transparent), 0 10px 36px color-mix(in srgb, var(--st, rgba(0,0,0,0.6)) 14%, transparent), 0 18px 70px color-mix(in srgb, var(--st, rgba(0,0,0,0.6)) 18%, transparent); }
 html.bp-dark .or_card .uc_uil2_nmb{ background: var(--st, var(--bp-green)); }
 html.bp-dark .or_card .or_courier, html.bp-dark .or_courier{ background: #132432; border: 1px solid #294457; border-top: 1px solid #294457; }
 html.bp-dark .or_courier_l{ color: #4ce6a6; }

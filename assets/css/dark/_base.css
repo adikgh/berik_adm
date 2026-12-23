@@ -284,6 +284,7 @@ html.bp-dark .oh_pop.oh_open{ box-shadow: 0 -6px 30px rgba(0,0,0,0.396); }
 }
 @media (max-width: 768px){
 html.bp-dark body .head_c .head_back.head_back_m{ background: none; box-shadow: none; color: var(--bp-muted, #8c958f); }
+html.bp-dark .uc_u .uc_ui.or_card:hover{ background: var(--bp-card, #171c19); }
 html.bp-dark .uc_u .uc_uil:has(> .fr_price) > .uc_uin_other:not(.fr_price):not(:nth-child(2)){ color: var(--bp-muted, #8c958f); }
 html.bp-dark .uc_u .uc_uil:has(> .fr_price ~ .fr_price) > .uc_uin_other.fr_price:nth-child(4){ color: var(--bp-muted, #8c958f); }
 html.bp-dark a.cl_tr > .cl_td_n{ color: var(--bp-muted, #8c958f); }
