@@ -415,3 +415,250 @@
 @media (min-width: 769px){
 	.bm_nav, .bm_back, .bm_grid, .bm_comp, .bm_pop, .bm_qa{ display: none !important; }
 }
+
+
+/* ---------- 2026-12-23: барлық бетті жинақтау (user: «сыймай тұрған жерлер бәрін реттеп, жинақтап, четкий») ----------
+   Кейбір беттің өз стилі ерекше күшті, сондықтан осы жерде «body …» немесе !important тұр. */
+@media (max-width: 768px){
+
+	/* ---- Бет басы: «← Артқа» әр бетте бірдей, атаудың үстінде; екінші рет қайталанбайды ---- */
+	body .bl_c > .head_c, body .bl_c > .head_c.head_c_back{ display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; padding-bottom: 10px; }
+	body .head_c .head_back.head_back_m{ height: 32px; margin: -6px 0 2px; padding: 0; gap: 8px; border-radius: 0; background: none; box-shadow: none; font-size: 14px; font-weight: 600; color: var(--bp-muted, #767c78); }
+	.head_c h1{ max-width: 100%; font-size: 24px; overflow-wrap: anywhere; }
+	body:has(.head_back_m) .wb_back, body:has(.head_back_m) .mi_back, body:has(.head_back_m) .mi_h{ display: none; }
+
+	/* ₸ әрқашан санының жанында: карточкалардың «span» ережесі оны жеке жолға түсірмейді */
+	body .tg_sym{ display: inline !important; margin-bottom: 0 !important; font-size: .75em !important; }
+	.cpp_st b{ white-space: nowrap; }
+	.rw_nm small{ white-space: normal !important; }
+
+	/* ---- Кезең мен күн: жазуы қиылмайды ---- */
+	.bdt_main{ gap: 8px; padding: 0 4px; }
+	.bdt_today{ padding: 0 12px; }
+	.st_nav_b{ flex: 0 0 34px; width: 34px; }
+	.st_nav_t{ padding: 4px 0; white-space: normal; text-wrap: balance; font-size: 13px; line-height: 1.2; overflow: visible; }
+	body .uc_ui69{ margin-top: 0; padding-top: 4px; gap: 8px !important; }
+	body .uc_ui69 > .k_br{ flex: 1 1 100% !important; width: 100% !important; }
+	.k_br:not(.or_ftp):not(.or_fsus) > *{ flex: 1 0 auto; justify-content: center; }
+	.app .bl_c > br{ display: none; }
+
+	/* ---- Тапсырыс карточкасы: барлық карточканың іші бірдей енде ---- */
+	.uc_u .uc_ui.or_card{ align-items: stretch; padding: 12px; }
+	.or_card > .uc_uil2{ width: 100%; min-width: 0; }
+	body .or_card .uc_uil2 > .uc_uil2_raz.or_items{ margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+	.or_card .or_courier{ gap: 8px; }
+	.or_card .or_courier .uc_uil2_date1, .or_card .or_courier .cr_dd{ min-width: 0; width: auto; }
+	.or_card .or_courier .cr_btn{ padding: 0 10px; gap: 6px; }
+	.or_card .or_courier .cr_v{ gap: 8px; }
+	.or_card .or_courier_l span{ display: none; } /* мотоцикл белгісі жетеді: аты мен телефоны толық сияды */
+	body .uc_u.adm_or{ margin-top: 0; padding-top: 0; }
+	.or_card .uc_uil2_top{ gap: 10px; }
+	.or_card .uc_uil2_nmb{ margin-right: 0; }
+	.or_card .or_status{ padding-left: 0; }
+	.or_card .cr_st.cr_dis .cr_btn{ justify-content: center; }
+	.or_card .cr_st.cr_dis .cr_btn .cr_v{ justify-content: center; }
+	.or_card .uc_uil2_trt1{ overflow-wrap: anywhere; }
+	.or_card .uc_uil2_trt2{ flex-basis: 44px; white-space: nowrap; }
+	.or_card .uc_uil2_trt3{ flex: 0 0 auto; width: auto; min-width: 76px; white-space: nowrap; }
+	.or_card .uc_uil2_trt3:not(.fr_price){ flex: 0 1 auto; white-space: normal; }
+	.or_paybox .uc_uil2_trc .uc_uil2_trt1{ flex: 1 0 auto; max-width: 60%; }
+	.or_paybox{ padding-left: 12px; padding-right: 12px; }
+	.or_paybox .uc_uil2_trc .uc_uil2_trt2{ display: none; }
+
+	/* ---- Санақ карточкалары (статистика, себес, АВС): екеуден қатар ---- */
+	.st_kpis{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+	.st_kpi{ padding: 12px 14px; }
+	.st_kpi_main{ grid-column: 1 / -1; order: -1; }
+	/* жұбы жоқ соңғы карточка бүкіл енін алады, жанында бос орын қалмайды */
+	.st_kpis:has(> .st_kpi_main) > .st_kpi:last-child:nth-child(even), .st_kpis:not(:has(> .st_kpi_main)) > .st_kpi:last-child:nth-child(odd){ grid-column: 1 / -1; }
+	.st_kpi_v{ margin: 8px 0 6px; gap: 4px 8px; }
+	.st_kpi_v > .tg_sym{ margin-left: -5px; }
+	.st_kpi_s{ font-size: 12px; line-height: 1.35; }
+	.st_chart_d .st_chart_in{ min-width: 0 !important; gap: 2px; }
+	.st_chart_d .st_col{ min-width: 0; }
+	.st_chart_d .st_col_l{ font-size: 9px; letter-spacing: -.3px; }
+
+	/* АВС: атауы толық, сандары екі бағанда, ₸ санның жанында */
+	.abc_r{ grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; row-gap: 4px; padding: 12px 0; }
+	.abc_r > :first-child{ grid-area: 1 / 1; }
+	.abc_r > .abc_nm{ grid-area: 1 / 2 / 2 / 4; padding-right: 84px; }
+	.abc_r > .abc_c{ grid-area: 1 / 3; justify-self: end; }
+	.abc_nm_t{ white-space: normal; overflow: visible; }
+	.abc_r .abc_n{ grid-column: auto; min-width: 0; display: block; white-space: normal; text-align: left; }
+	.abc_r .abc_n:nth-child(odd){ grid-column: 2; }
+	.abc_r .abc_n:nth-child(even){ grid-column: 3; }
+	.abc_r .abc_n::before{ margin-right: 6px; font-weight: 500; }
+
+	/* ---- Тағам, оператор, компания есебі: атауы мен сомасы бір жолда, қалғаны астында ---- */
+	.uc_u .uc_uil:has(> .fr_price) > :nth-child(2){ flex: 1 1 calc(100% - 140px); }
+	.uc_u .uc_uil:has(> .fr_price) > .uc_uin_other.fr_price{ order: 1; flex: 0 0 auto; min-width: 90px; margin: 0; text-align: right; font-size: 14px; white-space: nowrap; }
+	.uc_u .uc_uil:has(> .fr_price) > .uc_uin_other:not(.fr_price):not(:nth-child(2)){ order: 2; margin: 0 14px 0 0; color: var(--bp-muted, #767c78); }
+	.uc_u .uc_uil:has(> .fr_price) > .uc_uin_other:nth-child(3){ margin-left: 30px !important; }
+	.uc_u .uc_uil:has(> .fr_price) .uc_uinu, .uc_u .uc_uil:has(> .fr_price) .uc_ui_name{ display: block; white-space: normal; overflow: visible; text-overflow: clip; -webkit-line-clamp: none; }
+	/* санат, бағасы, саны, сомасы, үлесі: сомасы оңда, бағасы астында */
+	.uc_u .uc_uil:has(> .fr_price ~ .fr_price) > .uc_uin_other.fr_price:nth-child(4){ order: 2; min-width: 0; margin: 0 14px 0 0; font-size: 13px; font-weight: 500; color: var(--bp-muted, #767c78); }
+	.uc_u .uc_uil:has(> .fr_price ~ .fr_price) > .uc_uin_other:nth-child(3){ order: 3; flex: 1 0 100%; font-size: 12px; }
+	.uc_u .uc_uil:has(> .fr_price ~ .fr_price) > .uc_uin_other:nth-child(4){ margin-left: 30px !important; }
+	.uc_u .op_total .uc_uin_other:nth-child(3):empty + .uc_uin_other{ margin-left: 30px !important; }
+	body .uc_u{ margin-top: 12px; }
+	body .oc_wrap{ margin-top: 12px; gap: 12px; }
+	body .oc_stats{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+	.oc_stats > .oc_st:last-child:nth-child(odd), .wb_cards > .wb_card:last-child:nth-child(odd), body .c2_stats > .c2_stat:last-child:nth-child(odd){ grid-column: 1 / -1; }
+	body .oc_st{ padding: 12px 14px; border-radius: 14px; }
+	body .oc_st > span{ font-size: 12px; margin-bottom: 4px; }
+	body .oc_st b{ font-size: 20px; white-space: nowrap; }
+
+	/* ---- Клиенттер ---- */
+	body .cl_page .cl_two{ grid-template-columns: minmax(0, 1fr); }
+	.cl_page .cl_box{ min-width: 0; box-sizing: border-box; }
+	.cl_tabs > *{ flex: 1 0 auto; justify-content: center; padding-left: 10px; padding-right: 10px; }
+	/* іздеу өз жолында: түсіндірме жазуы қиылмайды */
+	.cl_range > .cl_search, .wb_range > .wb_search{ flex: 1 1 100%; order: -1; height: 48px; }
+	.cl_range > .bsel, .wb_range > .bsel{ flex: 1 1 100%; }
+	.cl_nav, .cl_go{ height: 50px; }
+	.cl_go{ padding: 0 14px; }
+	a.cl_tr{ display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; padding: 14px 16px; }
+	a.cl_tr > .cl_td_n{ grid-column: 1; grid-row: 1; color: var(--bp-muted, #767c78); font-size: 12px; line-height: 20px; }
+	a.cl_tr > .cl_td_name{ grid-column: 2 / -1; grid-row: 1; padding-right: 112px; }
+	a.cl_tr > .cl_td_seg{ grid-column: 2 / -1; grid-row: 1; justify-self: end; align-self: start; }
+	a.cl_tr > .cl_td[data-h]{ min-width: 0; }
+	a.cl_tr > .cl_td[data-h]:nth-of-type(odd){ grid-column: 2; }
+	a.cl_tr > .cl_td[data-h]:nth-of-type(even){ grid-column: 3; }
+	a.cl_tr .cl_name{ overflow: visible; white-space: normal; }
+	a.cl_tr > .cl_td[data-h] .cl_small{ display: inline; margin-left: 6px; }
+	.cl_cab{ margin-top: 14px; }
+	body .cl_cards, body .cl_cards_3{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+	body .cl_cards_3 > .cl_card:first-child:nth-last-child(odd){ grid-column: 1 / -1; }
+	.cl_card{ padding: 12px 14px; min-width: 0; }
+	.cl_box_h{ flex-wrap: wrap; row-gap: 8px; }
+	.cl_box_h:has(> .lc_mnav) > div:first-child{ flex: 1 1 100%; }
+	.cl_box_h > .lc_mnav{ width: 100%; justify-content: space-between; }
+	.lc_mnav a{ width: 40px; height: 36px; }
+
+	/* Сыйлық деңгейі: 2 баған, әр өрістің аты бар */
+	.cl_page.lc_page .lc_tier:not(.lc_tier_h){ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+	.cl_page.lc_page .lc_tier:not(.lc_tier_h) > *{ order: var(--o, 20); }
+	.cl_page.lc_page .lc_tier:not(.lc_tier_h) > select, .lc_l:nth-of-type(3), .lc_l:nth-of-type(6){ grid-column: 1 / -1; }
+	.lc_l{ align-self: end; margin-bottom: -4px; font-size: 12px; line-height: 1.25; color: var(--bp-muted, #767c78); }
+
+	/* ---- Жұмысшылар, смена, келу-кету ---- */
+	.zp_top .zp_tabs{ flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+	.zp_top .zp_tabs::-webkit-scrollbar{ display: none; }
+	.zp_top .zp_tabs .rnp_seg_i{ flex: 1 0 auto; padding: 0 12px; }
+	.zp_top > .zp_md_open{ width: 100%; }
+	.zp_page .cl_box.zp_shbox{ padding: 14px 12px; }
+	.zp_page .zp_shbox .zp_shg{ padding: 0; }
+	.zp_shlen{ margin-left: 0 !important; }
+	.zp_shlen input{ height: 36px; }
+	.tm_top_t{ width: 100%; }
+	.tm_top_t h2{ display: none; }
+	.tm_top_b{ width: 100%; flex-wrap: nowrap !important; gap: 8px; }
+	.tm_top_b .btn{ flex: 1 1 auto !important; justify-content: center; height: 46px; min-height: 46px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+	.tm_top_b .btn i{ margin-right: 8px; font-size: 15px; }
+	.tm_c > .zp_top{ margin: 0; }
+	.tm_c{ margin-top: 0; }
+	.zp_page .st_nav, .att_page .st_nav, .zp_bar .st_nav{ background: var(--bp-card, #fff); border-radius: 14px; }
+	.tm_bar{ gap: 10px; }
+	.tm_f{ width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+	.tm_f::-webkit-scrollbar{ display: none; }
+	.tm_f_i{ flex: 0 0 auto; white-space: nowrap; }
+	.tm_q{ width: 100%; box-sizing: border-box; height: 46px; }
+	.tm_q input{ height: 44px; min-width: 0; padding: 0; }
+	/* кесте емес, тізім: аты мен қызметі, телефоны, оң жақта қалам */
+	.tm_tb:not(.att_tb), .tm_tb:not(.att_tb) > tbody{ display: block; }
+	.tm_tb:not(.att_tb) > thead{ display: none; }
+	.tm_tb:not(.att_tb) .tm_row{ display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--bp-line, #f1f3f0); }
+	.tm_tb:not(.att_tb) .tm_row:last-child{ border-bottom: 0; }
+	.tm_tb:not(.att_tb) .tm_row > td{ display: block; padding: 0; border: 0; min-width: 0; width: auto; background: none; }
+	.tm_tb:not(.att_tb) .tm_row > .tm_n, .tm_tb:not(.att_tb) .tm_row > td:has(> .tm_mut:only-child):not(:nth-child(2)){ display: none; }
+	.tm_tb:not(.att_tb) .tm_row > td:nth-child(2){ grid-column: 1 / 3; grid-row: 1; white-space: normal; }
+	.tm_tb:not(.att_tb) .tm_row > td:nth-child(3){ grid-column: 1; grid-row: 2; padding-left: 44px; white-space: normal; }
+	.tm_tb:not(.att_tb) .tm_row > td:nth-child(4){ grid-column: 2; grid-row: 2; font-size: 13px; }
+	.tm_tb:not(.att_tb) .tm_row > td:nth-child(n+5):nth-child(-n+8){ grid-column: 1 / 3; padding-left: 44px; text-align: left; font-size: 13px; }
+	.tm_tb:not(.att_tb) .tm_row > td:nth-child(7), .tm_tb:not(.att_tb) .tm_row > td:nth-child(5){ display: none; }
+	.tm_tb:not(.att_tb) .tm_row > td:last-child{ grid-column: 3; grid-row: 1 / 3; }
+	.tm_tb:not(.att_tb) .tm_pos i{ display: none; }
+	.tm_nm .tm_av{ flex: 0 0 34px; }
+	.att_st{ display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+	.att_st div{ grid-column: span 2; padding: 10px 12px; }
+	.att_st div:nth-child(n+4):last-child, .att_st div:nth-child(4):nth-last-child(2){ grid-column: span 3; }
+	.att_st span{ display: block; line-height: 1.25; }
+	.att_none_l{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+	.att_none_l span{ min-width: 0; padding: 8px 10px; overflow-wrap: anywhere; }
+	.cl_box.att_none{ padding: 14px 12px; }
+
+	/* ---- Тағамдар, каталог, құрам, стоп-лист ---- */
+	.ctg_i.pr_row{
+		grid-template-columns: 20px 44px minmax(0, 1fr) auto; grid-template-areas: "n p name price" "btns btns btns btns";
+		padding: 10px;
+	}
+	.ctg_i.pr_row .ctg_cnt{ align-self: start; padding-top: 1px; white-space: nowrap; }
+	.ctg_i.pr_row .ctg_btns{ justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+	.ctg_i:not(.pr_row){ grid-template-columns: 20px 36px minmax(0, 1fr) auto; grid-template-areas: "n p name btns"; align-items: center; min-height: 0; padding: 10px; }
+	.ctg_i:not(.pr_row) .ctg_num{ font-size: 12px; }
+	.ctg_i:not(.pr_row):has(.ctg_pic) .ctg_clr{ align-self: end; justify-self: end; z-index: 1; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bp-card, #fff); }
+	.ctg_i:not(.pr_row) .ctg_pic{ grid-area: p; }
+	.ctg_i:not(.pr_row) .ctg_name{ overflow-wrap: anywhere; }
+	.ctg_i:not(.pr_row):has(.ctg_btns > :nth-child(4)){ grid-template-areas: "n p name name" "btns btns btns btns"; }
+	.ucours_t{ margin-bottom: 12px; }
+	.ucours_tl, .ucours_tm{ width: 100%; margin-right: 0; }
+	.ucours_tm > .btn{ width: 100%; justify-content: center; }
+	.ctg_c{ margin-top: 8px; }
+	.sl_top{ padding: 14px; gap: 12px; }
+	.sl_box{ padding: 14px 12px; }
+	.sl_i{ flex-wrap: nowrap; gap: 10px; padding: 10px; }
+	.sl_i_name{ font-size: 15px; }
+	.sl_i_b{ width: auto; }
+	.sl_i_b .btn{ height: 38px; min-height: 38px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
+	.sl_i_b .btn i{ margin-right: 0; font-size: 14px; }
+	.sl_search_in{ min-width: 0; padding: 0; }
+
+	/* ---- Закуп (накладной) ---- */
+	.wb_bar{ gap: 8px; }
+	.wb_bar_btns{ width: 100%; display: flex; flex-wrap: nowrap; gap: 8px; }
+	.wb_bar_btns > .wb_btn{ flex: 1 1 auto; justify-content: center; padding: 0 8px; font-size: 13px; white-space: nowrap; }
+	.wb_tabs:not(.wbg_nav):not(:has(> :nth-child(5))) > *{ flex: 1 0 auto; justify-content: center; }
+	.wbg_nav > .wbg_nav_t{ flex: 1 1 0; min-width: 0; text-align: center; }
+	body .wb_cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+	.wb_card{ min-width: 0; padding: 12px 14px; }
+	.wb_card_v{ font-size: 17px; letter-spacing: -.2px; }
+	/* жол: №, жеткізуші мен белгісі жоғарыда, қалғаны екі бағанда */
+	.wb_table > .wb_tr:not(.wb_th):has(> .wb_td_st){ display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; align-items: start; padding: 14px 16px; }
+	.wb_table > .wb_tr:not(.wb_th):has(> .wb_td_st) > .wb_td_n{ grid-area: 1 / 1; font-size: 12px; line-height: 20px; }
+	.wb_table > .wb_tr:not(.wb_th):has(> .wb_td_st) > .wb_td_name{ grid-area: 1 / 2 / 2 / 4; padding-right: 130px; }
+	.wb_table > .wb_tr:not(.wb_th):has(> .wb_td_st) > .wb_td_st{ grid-area: 1 / 3; justify-self: end; }
+	.wb_table > .wb_tr:not(.wb_th):has(> .wb_td_st) > .wb_td_name > .wb_small{ margin: 5px -130px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.wb_table > .wb_tr:not(.wb_th):has(> .wb_td_st) > .wb_td[data-h]:nth-child(even){ grid-column: 2; }
+	.wb_table > .wb_tr:not(.wb_th):has(> .wb_td_st) > .wb_td[data-h]:nth-child(odd){ grid-column: 3; }
+	.wb_table > .wb_tr:not(.wb_th):has(> .wb_td_st) > .wb_td[data-h]:nth-child(2){ grid-area: 2 / 2; }
+	.wb_table > .wb_tr:not(.wb_th):has(> .wb_td_st) > .wb_td[data-h]:nth-child(6){ grid-area: 2 / 3; }
+	.wb_table > .wb_th{ display: none; }
+	.wb_name{ white-space: normal; overflow: visible; }
+	body .c2_tbl td, body .c2_tbl th{ padding-left: 6px; padding-right: 6px; }
+	.cl_bar > div:empty{ display: none; }
+	.tb_page .cl_bar > .cl_btn{ width: 100%; justify-content: center; }
+	body .c2_grid{ grid-template-columns: minmax(0, 1fr); }
+
+	/* 360 px экранда беттің шеті тар, көлденең айналатын қатар сыртқа шықпасын */
+	.rw_stats{ margin-right: 0; padding-right: 0; }
+	.cmp_cats{ max-width: 100%; margin-left: 0 !important; margin-right: 0 !important; box-sizing: border-box; }
+	.or_card .or_dt, .or_card .or_dt .or_tm_r{ gap: 6px; }
+	.nm_ed, .nm_tb ~ *{ width: 100%; max-width: 100%; box-sizing: border-box; }
+	.ad_page li{ overflow-wrap: anywhere; }
+
+	/* ---- Бастау, үстел, қалған формалар ---- */
+	.ob_stt{ flex: 1 1 calc(100% - 42px); max-width: calc(100% - 42px); }
+	.ob_st{ gap: 8px 14px; }
+	.ob_go.ob_go_done{ display: none; }
+	body .tb_f{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+	body .tb_f label, body .tb_f .tb_inp{ width: 100%; min-width: 0; }
+	.tb_f > button{ grid-column: 1 / -1; }
+	.pm_row, .pm_row label{ align-content: end; justify-content: flex-end; }
+	body .qr_fields{ grid-template-columns: minmax(0, 1fr); }
+	.bsel_list{ max-width: calc(100vw - 30px); }
+	.uc_ui69 > :nth-child(even) > .bsel > .bsel_list{ left: auto; right: 0; }
+}
+
+@media (min-width: 769px){
+	.lc_l{ display: none; }
+}

@@ -321,7 +321,12 @@ function rnpInit() {
 	var t = tb.querySelector('th.rnp_today');
 	// көлденең скролл тек кесте блогында
 	var wrap = tb.parentNode;
-	if (t && wrap) wrap.scrollLeft = Math.max(0, t.offsetLeft - wrap.clientWidth / 2);
+	if (t && wrap) {
+		// баған жартылай қиылып тұрмасын: тұрақты бірінші бағаннан кейін бүтін баған басталады
+		var f = t.parentNode.firstElementChild, fw = f.offsetWidth, x = Math.max(0, t.offsetLeft - Math.max(fw, wrap.clientWidth / 2)), th = t;
+		while (th.previousElementSibling && th.previousElementSibling !== f && th.offsetLeft - fw > x) th = th.previousElementSibling;
+		wrap.scrollLeft = Math.max(0, th.offsetLeft - fw);
+	}
 	// жолақ жасырын: тышқанмен ұстап солға-оңға сүйреу
 	if (wrap) {
 		var dx = null, sl = 0, moved = false;

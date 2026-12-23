@@ -419,9 +419,27 @@ $(function () {
 $(function () {
 	if ($(window).width() > 768) return;
 	var act = '.wb_tab_act, .k_br_act, .cs_tab_act, .pr_seg_on, .cl_tab_act, .tg1_topi_act, .st_seg_act, .rnp_seg_act';
-	$('.wb_tabs, .k_br, .cs_tabs, .pr_seg, .cl_tabs, .tg1_topc').each(function () {
+	$('.wb_tabs, .k_br, .cs_tabs, .pr_seg, .cl_tabs, .tg1_topc, .zp_tabs').each(function () {
 		var box = this, a = $(box).children(act).first()[0];
 		if (!a || box.scrollWidth <= box.clientWidth) return;
-		box.scrollLeft = Math.max(0, a.offsetLeft - box.offsetLeft - 12);
+		// тізім өз орнынан есептеледі: қойынды сол жақтан жартылай қиылып қалмасын
+		var x = a.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft;
+		if (x + a.offsetWidth > box.clientWidth - 8) box.scrollLeft = x - 28;
+	});
+});
+
+// Сыйлық деңгейлері (clients/gift.php): телефонда кесте басы жоқ, сондықтан әр өрістің аты үстіне жазылады (2026-12-23)
+$(function () {
+	if ($(window).width() > 768) return;
+	var names = $('.lc_tier_h').first().children().map(function () { return $(this).text(); }).get();
+	var lo = [1, 2, 5, 7, 8, 11], fo = [3, 4, 6, 9, 10, 13];
+	$('.lc_tier').not('.lc_tier_h').each(function () {
+		var kids = $(this).children().not('input[type=hidden]').slice(0, 6).get();
+		if (names.length < 6 || kids.length < 6) return;
+		kids.forEach(function (el, i) {
+			el.style.setProperty('--o', fo[i]);
+			$('<small class="lc_l"></small>').text(names[i]).css('--o', lo[i]).insertBefore(el);
+		});
+		$(this).children('.lc_del').each(function () { this.style.setProperty('--o', 14); });
 	});
 });

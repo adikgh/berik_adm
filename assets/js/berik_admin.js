@@ -27,6 +27,7 @@ $(document).ready(function() {
 	function nice(v) {
 		var d = parse(v); if (!d) return v;
 		var m = (months[L] || months.kz)[d.getMonth()], dd = (days[L] || days.kz)[d.getDay()];
+		if (window.innerWidth <= 768) dd = (wd_short[L] || wd_short.kz)[(d.getDay() + 6) % 7]; // телефонда қысқа: «22 желтоқсан, Сс»
 		return d.getDate() + ' ' + m + ', ' + dd;
 	}
 
