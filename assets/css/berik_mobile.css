@@ -589,7 +589,7 @@
 
 	/* ---- Тағамдар, каталог, құрам, стоп-лист ---- */
 	.ctg_i.pr_row{
-		grid-template-columns: 20px 44px minmax(0, 1fr) auto; grid-template-areas: "n p name price" "btns btns btns btns";
+		grid-template-columns: 20px 44px minmax(0, 1fr) auto; grid-template-areas: "n p name price" "n p btns btns";
 		padding: 10px;
 	}
 	.ctg_i.pr_row .ctg_cnt{ align-self: start; padding-top: 1px; white-space: nowrap; }
