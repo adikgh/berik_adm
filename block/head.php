@@ -67,6 +67,7 @@
 <script>(function () {
 	var T = window.BP_THEME = <?=json_encode($bp_th)?>, d = document.documentElement, m = null, s = null;
 	try { m = localStorage.getItem('bp_theme'); s = localStorage.getItem('bp_snow'); } catch (e) {}
+	<? if (isset($_COOKIE['bp_app'])): // Berik POS программасының ішінде (config/app_web.php): мәзірсіз, темасы программадағыдай ?>d.classList.add('bp-app'); m = '<?=$_COOKIE['bp_app'] === 'dark' ? 'dark' : 'light'?>'; T.snow = false;<? endif ?>
 	if (!T.dark) m = 'light'; else if (m !== 'light' && m !== 'dark' && m !== 'auto') m = T.def;
 	T.mode = m;
 	var dk = m === 'dark' || (m === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);

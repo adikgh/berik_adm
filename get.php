@@ -19,6 +19,7 @@
 
 	// Кіру: пароль → WhatsApp коды, парольді ұмыттым (config/auth.php)
 	if (isset($_GET['sso'])) alias_sso_in(); // негізгі хосттан бір реттік кіру (config/alias.php)
+	if (isset($_GET['app_in'])) { require_once 'config/app_web.php'; app_web_in(); } // Berik POS программасынан (config/app_web.php)
 	auth_routes($alias_cfg ? $alias_cfg['pos'] : [1, 2, 3, 8, 9, 10], $alias_cfg ? $alias_cfg['site'] : 'admin'); // 8, 9 → өз хостына, 10 → /supply/ // Раздача / Кухня хосты: config/alias.php
 
 

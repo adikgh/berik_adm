@@ -663,3 +663,18 @@
 @media (min-width: 769px){
 	.lc_l{ display: none; }
 }
+
+/* ---------- Berik POS программасының ішінде ашылған бет (html.bp-app, config/app_web.php) ----------
+   Мәзір, артқа батырмасы мен бет атауы программаның өзінде, сондықтан мұнда қайталанбайды */
+.bp-app .ob_w, .bp-app .footer, .bp-app .bl_c > .head_c > h1:first-child:last-child{ display: none !important; }
+@media (max-width: 768px){
+	.bp-app .app{ padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+	.bp-app .head_c{ padding-top: 12px !important; }
+	/* «+»: терезенің ішіндегісі толық бет болып тұрады (app_add.php) */
+	.bp-app-add, .bp-app-add body{ background: var(--bp-card); }
+	.bp-app-add .aheader, .bp-app-add body > .bl_c, .bp-app-add body > .app, .bp-app-add .qap_bg, .bp-app-add .qap_hd{ display: none; }
+	.bp-app-add .qap{ position: static; display: block; padding: 0; transition: opacity .2s; }
+	.bp-app-add .qap_c, .bp-app-add body .qap .qap_c{ max-width: none; max-height: none; border-radius: 0; box-shadow: none; }
+	.bp-app-add .qap_b{ padding: 14px 16px calc(24px + env(safe-area-inset-bottom)); overflow: visible; }
+	html.bp-app-add.ovr_h, html.bp-app-add body{ overflow: auto; height: auto; }
+}
