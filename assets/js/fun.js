@@ -4,7 +4,7 @@
 // Қосымша: mess('...', 'ok', { sub: 'екінші жол', act: 'Ашу', href: '/waybill/' }) не { act: '...', fn: function(){} }
 // Көрінісі assets/css/lg.css, сырғытуы assets/js/lg.js
 var tstQ = [], tstTm = 0, tstIco = (function () {
-   function s(p, c) { return '<svg class="' + (c || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>' }
+   function s(p, c) { return '<svg class="' + (c || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>' }
    var x = '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'
    return { ok: s('<path class="lg_draw" d="M5 12.8l4.6 4.7L19 7"/>'), err: s(x), x: s(x), warn: s('<path d="M12 6v7.5M12 18v.01"/>'), wait: s('<path d="M21 12a9 9 0 1 1-6.2-8.6"/>', 'lg_spin') }
 })()
