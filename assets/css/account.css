@@ -53,6 +53,16 @@
 	.acc_menu .acc_hd:not(.av_on) .acc_hd_i{ width: 36px; height: 36px; }
 }
 
+/* компьютерде мәзірлер «Қар» қатарынан кейін үш бағанды плитка (user 2026-12-23), төмен экранда мәзір өз ішінде жылжиды */
+@media (min-width: 769px){
+	.menu_c.acc_menu{ max-height: calc(100vh - var(--ah-h, 86px) - 20px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+	.acc_menu .acc_list{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 2px 2px; }
+	.acc_menu .acc_list .menu_ci, .acc_menu .acc_list .menu_ci:first-child, .acc_menu .acc_list .menu_ci:last-child{ height: auto; min-height: 78px; padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; border-radius: 14px; background: rgba(28,31,29,.045); text-align: center; transition: background-color .2s; }
+	.acc_menu .acc_list .menu_ci:hover{ background: var(--bp-green-bg); }
+	.acc_menu .acc_list .menu_cin{ width: auto; height: 24px; margin: 0; font-size: 19px; line-height: 24px; color: #0c8f59; }
+	.acc_menu .acc_list .menu_cih{ width: 100%; margin: 0; padding: 0; font-size: 12px; font-weight: 600; line-height: 1.25; white-space: normal; overflow-wrap: break-word; }
+}
+
 /* телефонда: адамның өз деректері жазуы бар бөлек батырмамен ашылады, компьютерде бұрынғы иконка */
 @media (max-width: 768px){
 	.acc_menu .acc_hd_me{ display: none; }
