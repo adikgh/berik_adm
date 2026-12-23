@@ -174,7 +174,7 @@
 		var q = x.createRadialGradient(140, 100, 0, 140, 100, 380); q.addColorStop(0, '#fff'); q.addColorStop(1, cur.kind === 'live' ? Live.A[cur.id].bg : COL[cur.id]); x.fillStyle = q; x.fillRect(0, 0, 400, 400);
 		var done = function () { return new Promise(function (ok, no) { c.toBlob(function (b) { b ? ok(b) : no(); }, 'image/png'); }); };
 		var t = el('canvas'), o, n;
-		if (cur.kind === 'live') { t.width = t.height = 440; o = Live.born(cur.id, cur.hat); o.shadow = false; o.blink = o.look = 99; o.go = 0; if (cur.mood !== 'idle') Live.feel(o, cur.mood, 0); for (n = 0; n < 40; n++) Live.step(o, .03, [0, 0]); Live.paint(t, o); x.drawImage(t, -20, -25); return done(); }
+		if (cur.kind === 'live') { t.width = t.height = 440; o = Live.born(cur.id, cur.hat); o.shadow = false; o.blink = o.look = 99; o.go = 0; if (cur.mood !== 'idle') Live.feel(o, cur.mood, 0); for (n = 0; n < (Live.A[cur.id].car ? 1 : 40); n++) Live.step(o, .03, [0, 0]); Live.paint(t, o); x.drawImage(t, -20, -25); return done(); }
 		if (cur.kind === 'look') { t.width = t.height = 360; o = Look.born(cur.id); Look.paint(t, o); x.drawImage(t, 20, 28); return done(); }
 		return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { x.drawImage(i, FILM.indexOf(cur.id) * 192, 0, 192, 192, 25, 35, 350, 350); ok(); }; i.onerror = no; i.src = '/assets/img/ava/film.webp'; }).then(done);
 	}
