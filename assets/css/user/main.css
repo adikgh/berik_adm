@@ -323,7 +323,7 @@
 	align-items: center;
 	width: 54px;
 	height: 100%;
-	font-family: "Font Awesome 5 Pro";
+	font-family: "Berik Icons", "Font Awesome 5 Pro";
 	font-weight: 300;
 	font-size: 16px;
 	-moz-osx-font-smoothing: grayscale;
@@ -1782,7 +1782,7 @@
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	font-family: "Font Awesome 5 Pro";
+	font-family: "Berik Icons", "Font Awesome 5 Pro";
 	font-weight: 300;
 	font-size: 16px;
 	-moz-osx-font-smoothing: grayscale;

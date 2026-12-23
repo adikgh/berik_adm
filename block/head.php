@@ -49,6 +49,7 @@
 <? foreach ($css as $i): ?> <link rel="stylesheet" type="text/css" href="/assets/css/<?=$i?>.css?v=<?=$ver?>.<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/css/'.$i.'.css')?>" /> <? endforeach ?>
 <link rel="stylesheet" type="text/css" href="/assets/css/berik_admin.css?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/css/berik_admin.css')?>" />
 <link rel="stylesheet" type="text/css" href="/assets/css/berik_mobile.css?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/css/berik_mobile.css')?>" />
+<link rel="stylesheet" type="text/css" href="/assets/css/berik_icons.css?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/css/berik_icons.css')?>" />
 <? // Тема: қараңғы режим мен қар (config/theme.php, dev ▸ Тема). Класс бет салынбай тұрып қойылады, жыпылықтамайды
 	require_once $_SERVER['DOCUMENT_ROOT'].'/config/theme.php'; $bp_th = adm_theme();
 	// қараңғы жұптар (tools/dark_css.py): тек осы бет жүктейтін CSS-тердікі, басқа беттің ережесі араласпайды

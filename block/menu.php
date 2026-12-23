@@ -43,7 +43,7 @@
 							<button type="button" class="head_add qa_tg"><span class="qa_pl"><i class="far fa-plus"></i></span><span><?=t::w('Add', 'Қосу')?></span><i class="far fa-angle-down qa_dn"></i></button>
 							<div class="qa_dd">
 								<div class="qa_hd"><?=t::w('Quick add', 'Жылдам қосу')?></div>
-								<a class="qa_i qa_c1" href="#" data-qa="exp"><b class="qa_ic"><i class="fal fa-receipt"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Expense', 'Расход')?></span><em><?=t::w('Expense hint', 'Аренда, коммуналка, таргет')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
+								<a class="qa_i qa_c1" href="#" data-qa="exp"><b class="qa_ic"><i class="fal fa-hand-holding-usd"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Expense', 'Расход')?></span><em><?=t::w('Expense hint', 'Аренда, коммуналка, таргет')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
 								<a class="qa_i qa_c4" href="#" data-qa="sh"><b class="qa_ic"><i class="fal fa-calendar-check"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Shift', 'Смена')?></span><em><?=t::w('Shift hint', 'Бүгін кім жұмыста')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
 								<a class="qa_i qa_c2" href="#" data-qa="zp"><b class="qa_ic"><i class="fal fa-wallet"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Salary', 'Зарплата')?></span><em><?=t::w('Salary hint', 'Берілді · Бонус · Штраф')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
 								<a class="qa_i qa_c3" href="#" data-qa="wb"><b class="qa_ic"><i class="fal fa-file-invoice"></i></b><span class="qa_tx"><span class="qa_n"><?=t::w('Waybill', 'Накладной')?></span><em><?=t::w('Waybill hint', 'Жеткізушіден келген тауар')?></em></span><i class="far fa-angle-right qa_ar"></i></a>
@@ -103,7 +103,7 @@
 										<a class="mp_dd_i <?=($menu_name=='order_user'?'mp_dd_i_act':'')?>" href="/dashboard/order_user.php?<?=htmlspecialchars($an_q)?>"><i class="fal fa-user-headset"></i><span><?=t::w('Operator', 'Оператор')?></span></a>
 									</div>
 									<!-- телефондағы төменгі мәзір үшін (компьютерде көрінбейді) -->
-									<a class="mp_topi mp_dd_m <?=(in_array($menu_name, ['order_product', 'order_comp', 'order_user', 'abc'])?'mp_topi_act':'')?>" href="/stats/<?=htmlspecialchars($an_sq)?>"><i class="fal fa-chart-bar"></i><span><?=t::w('Analytics', 'Аналитика')?></span></a>
+									<a class="mp_topi mp_dd_m <?=(in_array($menu_name, ['order_product', 'order_comp', 'order_user', 'abc'])?'mp_topi_act':'')?>" href="/stats/<?=htmlspecialchars($an_sq)?>"><i class="fal fa-chart-pie"></i><span><?=t::w('Analytics', 'Аналитика')?></span></a>
 									<a class="mp_topi mp_dd_m <?=($menu_name=='stats'?'mp_topi_act':'')?>" href="/stats/<?=htmlspecialchars($an_sq)?>"><i class="fal fa-chart-line"></i><span><?=t::w('Statistics', 'Статистика')?></span></a>
 								</div>
 								<style>
@@ -131,7 +131,7 @@
 								<a class="mp_topi <?=($menu_name=='orders'?'mp_topi_act':'')?>" href="/orders/?time=<?=$time_sort?>"><i class="fal fa-receipt"></i><span><?=t::w('Orders', 'Тапсырыстар')?></span></a>
 								<!-- Отчет (бұрын «Касса», user 2026-12-20): компьютерде бір батырма, ішінен Касса, ОПиУ, РНП, ЗП ашылады -->
 								<div class="mp_dd <?=(in_array($menu_name, ['kassa', 'daily', 'opiu', 'rnp', 'zp'])?'mp_dd_act':'')?>">
-									<a class="mp_dd_t" href="/kassa/?time=<?=$time_sort?>" tabindex="0"><i class="fal fa-chart-pie"></i><span><?=t::w('Reports', 'Отчет')?></span><i class="far fa-angle-down mp_dd_ar"></i></a>
+									<a class="mp_dd_t" href="/kassa/?time=<?=$time_sort?>" tabindex="0"><i class="fal fa-poll"></i><span><?=t::w('Reports', 'Отчет')?></span><i class="far fa-angle-down mp_dd_ar"></i></a>
 									<div class="mp_dd_c">
 										<a class="mp_dd_i <?=($menu_name=='kassa'?'mp_dd_i_act':'')?>" href="/kassa/?time=<?=$time_sort?>"><i class="fal fa-cash-register"></i><span><?=t::w('Cashbox', 'Касса')?></span></a>
 										<? if (in_array((int)@$user_right['positions_id'], [1, 2], true)): // жалақы көрінеді: тек Бастық ?><a class="mp_dd_i <?=($menu_name=='daily'?'mp_dd_i_act':'')?>" href="/kassa/daily.php"><i class="fal fa-book"></i><span><?=t::w('Daily report', 'Күндік есеп')?></span></a><? endif ?>
@@ -248,7 +248,7 @@
 							<div class="acc_list">
 								<? if (!empty($alias)): // Раздача / Кухня хосты: тек Оплата, Аккаунт, Шығу (басқа беттер config/alias.php-да жабық) ?>
 									<a class="menu_ci" href="/pay/">
-										<div class="menu_cin"><i class="fal fa-wallet"></i></div>
+										<div class="menu_cin"><i class="fal fa-credit-card"></i></div>
 										<div class="menu_cih"><?=t::w('Plan payment', 'Оплата')?></div>
 									</a>
 								<? else: ?>
@@ -263,7 +263,7 @@
 									</a>
 								<? endif ?>
 								<a class="menu_ci" href="/team/">
-									<div class="menu_cin"><i class="fal fa-user-headset"></i></div>
+									<div class="menu_cin"><i class="fal fa-id-badge"></i></div>
 									<div class="menu_cih"><?=t::w('Staff', 'Жұмысшылар')?></div>
 								</a>
 								<? if (@$user_right['positions_id'] != 3): // бизнес түрінде өшірулі бөлімдер жасырылады (config/biz_types.php) ?>
@@ -283,7 +283,7 @@
 										<div class="menu_cih"><?=t::w('Cash desk app', 'Касса программасы')?></div>
 									</a>
 									<a class="menu_ci" href="/pay/">
-										<div class="menu_cin"><i class="fal fa-wallet"></i></div>
+										<div class="menu_cin"><i class="fal fa-credit-card"></i></div>
 										<div class="menu_cih"><?=t::w('Plan payment', 'Оплата')?></div>
 									</a>
 								<? endif ?>
