@@ -35,7 +35,7 @@
 		var $r = $last.clone();
 		$r.find('input').val('');
 		$r.find('.wb_r_name').attr('data-raw', 0).data('raw', 0);
-		$r.find('.wbr_lnk').remove();
+		$r.removeClass('wb_row_dif').attr('data-iid', 0).find('.wbr_lnk, .wb_dif').remove();
 		$r.find('.wb_r_unit').val($last.find('.wb_r_unit').val());
 		$doc.find('.wb_rows').append($r);
 		total();
@@ -102,6 +102,7 @@
 		$doc.find('.wb_row').each(function () {
 			var $r = $(this);
 			items.push({
+				iid: $r.attr('data-iid') || 0,
 				raw_id: $r.find('.wb_r_name').data('raw') || 0,
 				name: $r.find('.wb_r_name').val(),
 				unit: $r.find('.wb_r_unit').val(),
@@ -162,6 +163,27 @@
 		$.post('/waybill/get.php?pay', { id: $doc.data('id'), paid: $doc.find('.wb_f_paid').val() }, function (r) {
 			say(r.msg); // қарызы жолда өзі есептеліп тұр, бет жаңартпаймыз
 		}, 'json');
+	});
+
+	// Түгелдеуде айырма шыққан жол: адам қаласа, құжаттағы санына қайтарады
+	$doc.on('click', '.wb_dif_doc', function () { $(this).closest('.wb_row').find('.wb_r_qty').val($(this).data('q')).trigger('input'); });
+	// Түпнұсқа фото: басса үлкейеді, жылжытуға болады; қайта басса кішірейеді
+	$('.wb_page').on('click', '.wb_file[data-img="1"]', function (e) { var b = $('.wb_ph_big'); if (!b.length) return; e.preventDefault(); b.removeClass('wb_zoom').html($('<img alt="">').attr('src', this.getAttribute('href'))); });
+	$('.wb_page').on('click', '.wb_ph_big img', function (e) {
+		var b = $(this).parent(), r = this.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, on = !b.hasClass('wb_zoom');
+		b.toggleClass('wb_zoom', on);
+		if (on) { b[0].scrollLeft = b[0].scrollWidth * x - b[0].clientWidth / 2; b[0].scrollTop = b[0].scrollHeight * y - b[0].clientHeight / 2; }
+	});
+	// Фотомен сақталған, әлі бос жоба: ЖИ оқып толтырады
+	$('.wb_page').on('click', '.wb_ai_fill', function () {
+		if (window.aiWait && aiWait.files) aiWait.files([]);
+		var fd = new FormData(); fd.append('id', $doc.data('id'));
+		fetch('/waybill/photo.php?read&ui', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).catch(function () { return { ok: 0, msg: 'Байланыс қатесі, қайта көріңіз' }; }).then(function (r) {
+			if (!r.ok) return say(r.msg || 'ЖИ оқи алмады');
+			if (!r.n) return say('Тауар табылмады, қолмен жазыңыз');
+			var go = function () { location.reload(); };
+			if (window.aiWait && aiWait.after) aiWait.after(go); else go();
+		});
 	});
 
 	if ($doc.length) total();

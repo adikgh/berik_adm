@@ -1,5 +1,7 @@
 <?php
-// Файл сақтау тек Google Drive-та: браузер файлды Drive-қа өзі жүктейді, хостингке түспейді.
+// Файл сақтау: Google Drive қосулы болса — Drive-та (браузер өзі жүктейді, хостингке түспейді).
+// save(): накладной мен чектің түпнұсқа фотосы ешқашан жоғалмауы керек (user 2026-12-23: «бізде сақталады базаға»),
+// сондықтан Drive өшік не қате болса, файл хостингте жабық папкада қалады (storage = 'disk', assets/uploads/files/).
 // Папкалар: Berik POS / Меню фотолары | Аватаркалар | Накладнойлар | Басқа файлдар / <компания> [/ YYYY-MM].
 // Базада (company_file) тек сілтемесі (drive_id) жазылады. Ашу: /files/?id=N (рұқсат тексеріледі).
 // Drive: OAuth, scope drive.file — сайт тек өзі жасаған файлдарды көреді.
@@ -147,9 +149,9 @@ class cfile {
 
 	// ---------- Ортақ ----------
 	// Drive-та әр түр өз папкасында: Berik POS / Меню фотолары / <компания> ...
-	public static $kinds = ['product' => 'Меню фотолары', 'avatar' => 'Аватаркалар', 'waybill' => 'Накладнойлар', 'other' => 'Басқа файлдар'];
+	public static $kinds = ['product' => 'Меню фотолары', 'avatar' => 'Аватаркалар', 'waybill' => 'Накладнойлар', 'waybill_bad' => 'Бүлінген тауар', 'expense' => 'Чектер', 'other' => 'Басқа файлдар'];
 	// айлап бөлінетін түрлер (құжаттар көп жиналады)
-	public static $by_month = ['waybill', 'other'];
+	public static $by_month = ['waybill', 'waybill_bad', 'expense', 'other'];
 
 	// компания папкасының аты: «Yaki Sushi» (аты табылмаса c13)
 	public static function cmp_label($cmp) {
@@ -209,6 +211,49 @@ class cfile {
 		return self::get((int)mysqli_insert_id(db::$connect), $cmp);
 	}
 
+	// ---------- Хостингтегі жабық папка (Drive жоқта) ----------
+	// Атауы кездейсоқ, кеңейтілуі .bin, папка .htaccess-пен жабық: тек /files/?id=N арқылы, рұқсат тексеріліп ашылады
+	private static function disk_dir() { return dirname(__DIR__).'/assets/uploads/files'; }
+	private static function disk_path($f) {
+		$p = (string)@$f['path'];
+		return preg_match('~^\d+/\d{4}-\d{2}/[0-9a-f]{32}\.bin$~', $p) ? self::disk_dir().'/'.$p : '';
+	}
+	private static function put_disk($bytes, $name, $mime, $kind, $cmp, $ref_id, $uid) {
+		$root = self::disk_dir(); $rel = (int)$cmp.'/'.date('Y-m');
+		if (!is_dir($root.'/'.$rel) && !@mkdir($root.'/'.$rel, 0755, true) && !is_dir($root.'/'.$rel)) { self::$err = 'Файл папкасы ашылмады'; return null; }
+		if (!is_file($root.'/.htaccess')) @file_put_contents($root.'/.htaccess', "<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n\tDeny from all\n</IfModule>\n");
+		$rel .= '/'.bin2hex(random_bytes(16)).'.bin';
+		if (@file_put_contents($root.'/'.$rel, $bytes, LOCK_EX) !== strlen($bytes)) { @unlink($root.'/'.$rel); self::$err = 'Файл сақталмады'; return null; }
+		$e = function ($v) { return "'".mysqli_real_escape_string(db::$connect, (string)$v)."'"; };
+		$ok = db::query("insert into company_file (company_id, kind, ref_id, storage, path, name, mime, size, user_id) values ('".(int)$cmp."', ".$e($kind).", '".(int)$ref_id."', 'disk', ".$e($rel).", ".$e($name).", ".$e($mime).", '".strlen($bytes)."', ".((int)$uid ?: 'NULL').")");
+		if (!$ok) { @unlink($root.'/'.$rel); self::$err = 'Базаға жазылмады'; return null; }
+		return self::get((int)mysqli_insert_id(db::$connect), $cmp);
+	}
+	// Түпнұсқаны сақтау: Drive қосулы болса Drive, болмаса не қате шықса — жабық папка
+	public static function save($bytes, $name, $mime, $kind, $cmp, $ref_id = 0, $uid = 0) {
+		self::install(); self::$err = '';
+		$name = mb_substr(trim(preg_replace('~[\x00-\x1f\\\\/]+~u', ' ', (string)$name)) ?: 'photo', 0, 200);
+		$f = self::drive_on() ? self::put($bytes, $name, $mime, $kind, $cmp, $ref_id, $uid) : null;
+		return $f ?: self::put_disk($bytes, $name, $mime, $kind, $cmp, $ref_id, $uid);
+	}
+	// Формадан келген файлдар (f[]): [[мазмұны, түрі, аты], ...] не қате мәтіні. Фото мен PDF қана, түрі мазмұнынан анықталады
+	public static function uploaded($key = 'f', $max = 5) {
+		$F = @$_FILES[$key]; $out = [];
+		if (!$F || empty($F['tmp_name'])) return 'Файл таңдалмады';
+		foreach (array_slice((array)$F['tmp_name'], 0, $max, true) as $k => $tmp) {
+			$er = (int)((array)$F['error'])[$k];
+			if ($er === UPLOAD_ERR_INI_SIZE || $er === UPLOAD_ERR_FORM_SIZE) return 'big';
+			if ($er !== UPLOAD_ERR_OK || !is_uploaded_file($tmp)) return 'Файл жүктелмеді, қайта көріңіз';
+			if (filesize($tmp) > 25 * 1024 * 1024) return 'Файл 25 МБ-тан үлкен';
+			$b = (string)file_get_contents($tmp);
+			$m = function_exists('mime_content_type') ? (string)mime_content_type($tmp) : (string)((array)$F['type'])[$k];
+			if ($m === 'application/octet-stream' && preg_match('~^ftyp(heic|heix|mif1|msf1|hevc)~', substr($b, 4, 12))) $m = 'image/heic';
+			if (!preg_match('~^(image/(jpeg|png|webp|gif|heic|heif)|application/pdf)$~', $m)) return 'Фото не PDF жүктеңіз';
+			$out[] = [$b, $m, basename((string)((array)$F['name'])[$k])];
+		}
+		return $out ?: 'Файл таңдалмады';
+	}
+
 	// тағам фотосы сайт пен кассада ашылуы үшін: «сілтемесі бар кез келген адам көре алады»
 	public static function make_public($drive_id) {
 		[$c] = self::api('POST', 'https://www.googleapis.com/drive/v3/files/'.rawurlencode($drive_id).'/permissions', json_encode(['role' => 'reader', 'type' => 'anyone']));
@@ -241,12 +286,19 @@ class cfile {
 	}
 	public static function url($f) { return '/files/?id='.(int)$f['id']; }
 
-	// файлды браузерге беру (Drive-тан ағынмен)
+	// файлды браузерге беру (Drive-тан ағынмен, хостингтегісі папкадан)
 	public static function output($f, $download = false) {
 		$mime = $f['mime'] ?: 'application/octet-stream';
 		header('Content-Type: '.$mime);
 		header('Content-Disposition: '.($download ? 'attachment' : 'inline')."; filename*=UTF-8''".rawurlencode($f['name']));
 		header('Cache-Control: private, max-age=86400');
+		header('X-Content-Type-Options: nosniff');
+		if ($f['storage'] === 'disk') {
+			$p = self::disk_path($f);
+			if ($p === '' || !is_file($p)) { http_response_code(404); header('Content-Type: text/plain; charset=utf-8'); exit('Файл табылмады'); }
+			header('Content-Length: '.filesize($p));
+			readfile($p); exit;
+		}
 		[$c] = self::api('GET', 'https://www.googleapis.com/drive/v3/files/'.rawurlencode($f['drive_id']).'?alt=media', null, null, function ($ch, $data) { echo $data; return strlen($data); });
 		if ($c != 200) error_log('cfile output '.$f['id'].': '.$c.' '.self::$err);
 		exit;
@@ -254,6 +306,7 @@ class cfile {
 
 	// оқу үшін файлдың мазмұны
 	public static function bytes($f) {
+		if ($f['storage'] === 'disk') { $p = self::disk_path($f); return $p !== '' && is_file($p) ? file_get_contents($p) : false; }
 		[$c, $r] = self::api('GET', 'https://www.googleapis.com/drive/v3/files/'.rawurlencode($f['drive_id']).'?alt=media');
 		return $c == 200 ? $r : false;
 	}

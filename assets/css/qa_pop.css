@@ -9,7 +9,8 @@
 .qap_t{ flex: 1; font-size: 18px; font-weight: 600; color: #1c1f1d; }
 .qap_x{ width: 38px; height: 38px; border-radius: 10px; background: #f1f3f0; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; color: #2a2e2b; flex: none; }
 .qap_x:hover{ background: #e8eaed; }
-.qap_b{ padding: 4px 20px 20px; overflow: auto; display: grid; gap: 14px; }
+.qap_b{ padding: 4px 20px 20px; overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.qap [hidden]{ display: none !important; }
 .qap_f{ display: grid; gap: 6px; }
 .qap_l{ font-size: 13px; color: #767c78; font-weight: 600; }
 .qap_g{ font-size: 12px; color: #9aa09c; font-weight: 600; margin-top: 4px; }
@@ -30,7 +31,7 @@
 .qap_btn:hover{ filter: brightness(.95); }
 .qap_btn.qap_btn2{ background: #f1f3f0; color: #1c1f1d; }
 .qap_btn.qap_wait{ opacity: .6; pointer-events: none; }
-.qap_list{ border-top: 1px solid #eef0ed; padding-top: 12px; display: grid; gap: 6px; }
+.qap_list{ border-top: 1px solid #eef0ed; padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .qap_lh{ display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: #767c78; }
 .qap_li{ display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: #f7f8f6; }
 .qap_li_m{ flex: 1; min-width: 0; }
@@ -106,3 +107,84 @@
 .qap_shgr .qap_shl{ padding: 0 4px 6px; border-bottom: 1px solid #eef0ec; font-weight: 700; color: #1c1f1d; }
 .qap_shgr .qap_shl i{ color: #0EA768; }
 .qap_shgr .qap_empty{ padding: 4px; }
+/* ---------- Расход: бір өріс, дауыс, чек фотосы (2026-12-23) ---------- */
+.qap_cmp{ --lv: 0; position: relative; border: 1.5px solid #dfe3df; border-radius: 18px; background: #fff; padding: 12px 12px 10px 16px; transition: border-color .3s, box-shadow .3s; }
+.qap_cmp:focus-within{ border-color: #0EA768; box-shadow: 0 0 0 4px rgba(14,167,104,.1); }
+.qap_say{ display: block; width: 100%; box-sizing: border-box; border: 0; outline: 0; resize: none; background: none; font: inherit; font-size: 18px; font-weight: 600; line-height: 1.4; color: #1c1f1d; padding: 4px 0; min-height: 34px; }
+.qap_say::placeholder{ color: #a6aca8; font-weight: 500; }
+.qap_cmpb{ display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.qap_cb{ width: 46px; height: 46px; margin: 0; border: 0; border-radius: 50%; background: #f1f3f0; color: #2a2e2b; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color .25s, color .25s, opacity .25s, box-shadow .12s; }
+.qap_cb svg{ width: 22px; height: 22px; }
+.qap_cb:hover{ background: #e8eaed; }
+.qap_send{ background: #0EA768; color: #fff; }
+.qap_send:hover{ background: #0c9a60; }
+.qap_send:disabled{ background: #f1f3f0; color: #a6aca8; cursor: default; }
+.qap_cmps{ position: absolute; left: 16px; bottom: 22px; font-size: 13.5px; font-weight: 600; color: #08794b; max-width: calc(100% - 200px); }
+.qap_cmp.qap_wait .qap_cmpb{ opacity: .4; pointer-events: none; }
+.qap_cmp.qap_wait .qap_cmps{ animation: qap_pl 1.6s ease-in-out infinite; }
+.qap_cmp.qap_rec{ border-color: #0EA768; }
+.qap_cmp.qap_rec .qap_mic{ background: #0EA768; color: #fff; box-shadow: 0 0 0 calc(3px + 14px * var(--lv)) rgba(14,167,104,.18); }
+@keyframes qap_pl{ 50%{ opacity: .45; } }
+.qap_lnk{ color: #08794b; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.qap_exph{ font-size: 13px; }
+.qap_form:not([hidden]){ display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px; border-radius: 16px; background: #f7f8f6; animation: qap_in .3s ease; }
+@keyframes qap_in{ from{ opacity: 0; transform: translateY(-6px); } }
+.qap_form .qap_chip{ background: #fff; }
+.qap_form .qap_chip.qap_on{ background: #e3f5ec; }
+.qap_fh{ display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+.qap_fh .qap_lnk{ font-size: 13px; }
+.qap_li_e{ cursor: pointer; transition: background-color .25s; }
+.qap_li_e:hover{ background: #eff1ee; }
+.qap_li_n{ background: #e3f5ec; animation: qap_in .35s ease; }
+.qap_li_f{ width: 36px; height: 36px; border-radius: 8px; overflow: hidden; flex: none; display: flex; align-items: center; justify-content: center; background: #e8eaed; color: #dc2626; }
+.qap_li_f img{ width: 100%; height: 100%; object-fit: cover; }
+/* ---------- Накладной: фотоға түсірсе болды ---------- */
+.qap_shot{ display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 30px 16px 26px; margin: 0; border-radius: 20px; background: #0EA768; color: #fff; cursor: pointer; transition: background-color .25s, transform .25s; }
+.qap_shot:hover{ background: #0c9a60; }
+.qap_shot:active{ transform: scale(.985); }
+.qap_shot i{ font-size: 34px; margin-bottom: 8px; }
+.qap_shot b{ font-size: 19px; font-weight: 700; }
+.qap_shot em{ font-style: normal; font-size: 13.5px; font-weight: 600; opacity: .9; }
+label.qap_btn{ margin: 0; box-sizing: border-box; }
+.qap_btn:disabled{ opacity: .45; cursor: default; }
+.qap_li u, .qap_ck u{ text-decoration: none; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.qap_red{ color: #d64545; }
+.qap_grn{ color: #08794b; }
+.qap_wbd{ color: inherit; }
+.qap_svd{ display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 14px 0 6px; }
+.qap_svd b{ font-size: 18px; font-weight: 700; color: #1c1f1d; }
+.qap_svd em{ font-style: normal; font-size: 13.5px; font-weight: 600; color: #767c78; min-height: 19px; }
+.qap_svi{ position: relative; width: 58px; height: 58px; margin-bottom: 8px; border-radius: 50%; background: #e3f5ec; color: #0EA768; display: flex; align-items: center; justify-content: center; font-size: 24px; transition: background-color .4s, color .4s; }
+.qap_svi i{ opacity: 0; transform: scale(.5); transition: opacity .35s, transform .35s; }
+.qap_spin{ position: absolute; inset: 14px; border-radius: 50%; border: 3px solid rgba(14,167,104,.2); border-top-color: #0EA768; animation: qap_sp 1s linear infinite; transition: opacity .3s; }
+@keyframes qap_sp{ to{ transform: rotate(360deg); } }
+.qap_svok .qap_svi{ background: #0EA768; color: #fff; }
+.qap_svok .qap_svi i{ opacity: 1; transform: none; }
+.qap_svok .qap_spin, .qap_sver .qap_spin{ opacity: 0; }
+.qap_ths{ display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.qap_ths:empty{ display: none; }
+.qap_th{ width: 72px; height: 92px; border-radius: 12px; overflow: hidden; background: #f1f3f0; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #dc2626; transition: opacity .4s; }
+.qap_th img{ width: 100%; height: 100%; object-fit: cover; }
+.qap_th.qap_wait{ opacity: .45; }
+/* ---------- Шеф-повар: түгелдеу ---------- */
+.qap_cks, .qap_adds{ display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.qap_adds:empty{ display: none; }
+.qap_ck{ border-radius: 14px; background: #f7f8f6; padding: 10px 10px 10px 14px; transition: background-color .3s; }
+.qap_ckm{ display: flex; align-items: center; gap: 8px; }
+.qap_ck .qap_li_m b{ font-size: 15.5px; }
+.qap_ck .qap_li_m span{ font-size: 13px; white-space: normal; }
+.qap_ckx, .qap_cky{ height: 44px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; font-size: 14.5px; cursor: pointer; flex: none; background: #fff; color: #2a2e2b; transition: background-color .3s, color .3s; }
+.qap_ckx{ width: 44px; }
+.qap_cky{ padding: 0 14px; color: #08794b; }
+.qap_ck.qap_on{ background: #e3f5ec; }
+.qap_ck.qap_on .qap_cky{ background: #0EA768; color: #fff; }
+.qap_ck.qap_ckd{ background: #fdecec; }
+.qap_ck.qap_ckd .qap_ckx{ color: #d64545; }
+.qap_cke{ display: grid; gap: 10px; margin-top: 12px; padding-right: 4px; animation: qap_in .3s ease; }
+.qap_cke .qap_btn{ height: 44px; font-size: 14px; }
+.qap_cke .qap_btn2{ background: #fff; }
+.qap_cph.qap_has{ color: #08794b; }
+.qap_adr{ display: grid; grid-template-columns: minmax(0, 1fr) 84px 74px 32px; gap: 6px; align-items: center; }
+.qap_adr .qap_in{ padding: 0 10px; }
+.qap_ckb{ position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); background: #fff; }
+@media (max-width: 560px){ .qap_ckb{ bottom: calc(-20px - env(safe-area-inset-bottom)); margin-bottom: calc(-20px - env(safe-area-inset-bottom)); } }

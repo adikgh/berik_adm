@@ -21,8 +21,8 @@ class claude {
 
 	// 1 млн токен бағасы $: [кіріс, шығыс]; кэштен оқу кірістің 10%-ы
 	public static function usd($model, $u) {
-		$P = ['haiku' => [0.1, 0.5], 'sonnet' => [2, 10], 'opus' => [4, 20], 'fable' => [10, 50]];
-		$k = preg_match('~(haiku|sonnet|opus|fable)~', (string)$model, $m) ? $m[1] : 'opus';
+		$P = ['haiku' => [0.1, 0.5], 'sonnet' => [2, 10], 'opus' => [4, 20], 'fable' => [10, 50], 'gemini' => [0.3, 2.5]];
+		$k = preg_match('~(haiku|sonnet|opus|fable|gemini)~', (string)$model, $m) ? $m[1] : 'opus';
 		$in = ($u['input_tokens'] ?? 0) + ($u['cache_creation_input_tokens'] ?? 0) * 1.25;
 		return ($in * $P[$k][0] + ($u['cache_read_input_tokens'] ?? 0) * $P[$k][0] / 10 + ($u['output_tokens'] ?? 0) * $P[$k][1]) / 1e6;
 	}
@@ -73,7 +73,7 @@ class claude {
 		$fb = (bool)preg_match('~^claude-(opus|sonnet|fable)-~', $model);
 		if ($fb) $body['fallbacks'] = 'default';
 		self::unlock();
-		$ch = curl_init('https://api.anthropic.com/v1/messages');
+		$ch = curl_init(defined('CLAUDE_WEB_URL') ? CLAUDE_WEB_URL : 'https://api.anthropic.com/v1/messages');
 		curl_setopt_array($ch, [
 			CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 240, CURLOPT_CONNECTTIMEOUT => 20,
 			CURLOPT_HTTPHEADER => array_merge([

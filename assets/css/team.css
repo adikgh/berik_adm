@@ -136,3 +136,6 @@
 .tm_sysd[hidden]{display:none}
 .tm_sysd a{color:#0b6b43;font-weight:600;text-decoration:underline;white-space:nowrap}
 .tm_dif{display:block;margin-top:3px;font-size:12px;color:#a86a00}
+/* «Шеф-повар» белгісі: накладнойды қосып, тауарды түгелдейтін повар (config/qa.php) */
+.tm_chef_box{ margin: 2px 0 14px; }
+.tm_chef{ display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 3px 9px; border-radius: 9px; background: #e3f5ec; color: #08794b; font-size: 12px; font-weight: 700; }

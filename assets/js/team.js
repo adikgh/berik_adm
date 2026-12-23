@@ -28,6 +28,7 @@ $(document).ready(function() {
 		$('.tm_acc_off').toggle(!acc && !!W.acc);
 		var op = [4, 5].indexOf(sysPos) != -1;
 		$('.tm_code_box').toggle(op);
+		$('.tm_chef_box').toggle((sysPos || want) == 9); // Шеф-повар белгісі тек Поварда
 	}
 	// бекітулі аты-жөні (басқа компанияда да жұмыс істейді не Директор)
 	function tmRo(on) {
@@ -49,6 +50,7 @@ $(document).ready(function() {
 		sysPos = Number(W.dbpos || $('.tm_in_k .tm_chip_act').attr('data-db')) || 0;
 		tmChip('.tm_in_branch', W.branch || 0);
 		$('.tm_in_code, .tm_in_pass').val('');
+		$('.tm_in_chef').prop('checked', W.chef == 1);
 		$('.tm_hint').text('').removeClass('tm_hint_warn');
 		tmLast = ''; sysLock = W.fix == 1;
 		tmRo(W.lock == 1);
@@ -121,6 +123,7 @@ $(document).ready(function() {
 				amount: $('.tm_in_amount').val(), zp: $('.tm_in_zp').prop('checked') ? 1 : 0,
 				acc: $('.tm_in_acc').prop('checked') ? 1 : 0, phone: $('.tm_in_phone').val(), dbpos: sysPos,
 				branch: $('.tm_in_branch .tm_chip_act').attr('data-val') || 0, code: $('.tm_in_code').val(), pass: $('.tm_in_pass').val(),
+				chef: $('.tm_in_chef').prop('checked') ? 1 : 0,
 			},
 			beforeSend: function(){ mess('Сақталуда..') },
 			success: function(r){

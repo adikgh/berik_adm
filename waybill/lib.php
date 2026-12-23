@@ -84,6 +84,15 @@
 				db::query("ALTER TABLE `waybill_item` ADD COLUMN `factor` decimal(12,4) NOT NULL DEFAULT 1 AFTER `unit`");
 				fun::$cols['waybill_item.factor'] = true;
 			}
+			// түгелдеу (waybill/check.php): құжаттағы саны, нақты келгені, бүлінгені (фотосымен). qty_doc = NULL — түгелденбеген
+			if (!fun::has_col('waybill_item', 'qty_doc')) {
+				db::query("ALTER TABLE `waybill_item` ADD COLUMN `qty_doc` decimal(12,3) DEFAULT NULL COMMENT 'құжаттағы саны (түгелденген болса)', ADD COLUMN `qty_fact` decimal(12,3) DEFAULT NULL COMMENT 'нақты келгені', ADD COLUMN `qty_bad` decimal(12,3) NOT NULL DEFAULT 0 COMMENT 'бүлінгені', ADD COLUMN `bad_file` int(11) DEFAULT NULL COMMENT 'бүлінгенінің фотосы: company_file.id'");
+				fun::$cols['waybill_item.qty_doc'] = true;
+			}
+			if (!fun::has_col('waybill', 'chk_dt')) {
+				db::query("ALTER TABLE `waybill` ADD COLUMN `chk_uid` int(11) DEFAULT NULL COMMENT 'түгелдеген: user.id', ADD COLUMN `chk_dt` datetime DEFAULT NULL COMMENT 'түгелденген уақыты'");
+				fun::$cols['waybill.chk_dt'] = true;
+			}
 			// қалдық қозғалысы: in — накладной, unpost — қабылдау болдырылмады, sale — сатылым, rev — ревизия.
 			// product_raw_stock = SUM(qty) әр филиал мен шикізат бойынша
 			db::query("CREATE TABLE IF NOT EXISTS `product_raw_move` (
@@ -110,6 +119,9 @@
 
 		// жолдың factor-ы (1-ден аз/көп болуы мүмкін, 0 болмайды)
 		public static function f($i) { $f = (float)@$i['factor']; return $f > 0 ? $f : 1; }
+
+		// Түгелдеуде айырма шықты ма (құжаттан кем, артық не бүлінгені бар)
+		public static function dif($i) { return isset($i['qty_doc']) && (abs((float)$i['qty_fact'] - (float)$i['qty_doc']) > 0.0005 || (float)$i['qty_bad'] > 0); }
 
 		public static $groups = ['raw' => 'Шикізат (тағамға кіреді)', 'pack' => 'Қаптама', 'hoz' => 'Шаруашылық', 'other' => 'Басқа'];
 
@@ -171,6 +183,60 @@
 			$cmp = (int)$cmp;
 			$r = mysqli_fetch_assoc(db::query("select IFNULL(MAX(number), 0) + 1 n from waybill where company_id = '$cmp'"));
 			return (int)$r['n'];
+		}
+
+		// ЖИ оқығанын (waybill/ai_lib.php) бос жобаға жазу. Осы арада адам тауар қосып қойса не қабылдаса, тимейміз. Қайтарады: жазылған тауар саны
+		public static function ai_fill($id, $cmp, $d) {
+			$id = (int)$id; $cmp = (int)$cmp;
+			if (empty($d['items'])) return 0;
+			$raw = []; $q = db::query("select id, ".(fun::has_col('product_raw', 'unit') ? 'unit' : "'' unit")." from product_raw where company_id = '$cmp'");
+			while ($q && $r = mysqli_fetch_assoc($q)) $raw[(int)$r['id']] = fun::unit_norm((string)$r['unit']);
+			$has_f = fun::has_col('waybill_item', 'factor');
+			$al = []; // бұрын адам бекіткен «1 шт = 5 кг»
+			if ($has_f && fun::has_col('supplier_item', 'factor')) {
+				$q = db::query("select name, raw_id, factor from supplier_item where company_id = '$cmp'");
+				while ($q && $r = mysqli_fetch_assoc($q)) $al[mb_strtolower($r['name']).'|'.(int)$r['raw_id']] = (float)$r['factor'];
+			}
+			$small = ['г' => 'кг', 'мл' => 'л']; $vals = []; $total = 0; $chk = [];
+			foreach ($d['items'] as $i) {
+				$name = mb_substr(trim(strip_tags($i['name'])), 0, 255); if ($name === '') continue;
+				$rid = isset($raw[(int)$i['raw_id']]) ? (int)$i['raw_id'] : 0; $ru = $rid ? $raw[$rid] : '';
+				$u = mb_substr(fun::unit_norm(strip_tags($i['unit'])) ?: 'шт', 0, 20); $n = (float)$i['qty']; $p = (float)$i['price']; $f = 1;
+				$a = $al[mb_strtolower($name).'|'.$rid] ?? 0;
+				if ($rid && $a > 0 && $a != 1) $f = $a;
+				elseif ($ru !== '' && $ru !== $u) {
+					// 500 г → 0.5 кг; басқаша сәйкес келмесе (шт пен кг), адам тексереді
+					if (($small[$u] ?? '') === $ru) { $n /= 1000; $p *= 1000; $u = $ru; }
+					else $i['sure'] = false;
+				}
+				$n = round($n, 3); $p = round($p, 2); $sum = round((float)$i['sum'], 2); $total += $sum;
+				if (empty($i['sure']) || $n <= 0) $chk[] = $name;
+				$vals[] = "('$id', ".($rid ? "'$rid'" : 'NULL').", '".self::esc($name)."', '".self::esc($u)."', '$n', '$p', '$sum'".($has_f ? ", '".round($f, 4)."'" : '').")";
+			}
+			if (!$vals) return 0;
+			// жеткізуші тізімде болса қойылады, болмаса аты түсініктемеде қалады
+			$sup = 0; $note = [];
+			if (trim((string)$d['supplier']) !== '') {
+				$q = db::query("select id from supplier where company_id = '$cmp' and name = '".self::esc($d['supplier'])."' order by archive limit 1");
+				if ($q && $r = mysqli_fetch_row($q)) $sup = (int)$r[0]; else $note[] = 'Жеткізуші: '.trim($d['supplier']);
+			}
+			if ($chk) $note[] = 'Тексеріңіз: '.implode(', ', array_slice($chk, 0, 6)).(count($chk) > 6 ? ' және тағы '.(count($chk) - 6) : '');
+			if (trim((string)$d['note']) !== '') $note[] = trim($d['note']);
+			// күні: соңғы 60 күн ішінде болса ғана, әйтпесе қате оқылған жыл жобаны тізімнен жоғалтып жібереді
+			$day = $d['date'] && $d['date'] <= date('Y-m-d') && $d['date'] >= date('Y-m-d', time() - 60 * 86400) ? $d['date'] : '';
+			$now = date('Y-m-d H:i:s');
+			mysqli_begin_transaction(db::$connect);
+			$w = mysqli_fetch_assoc(db::query("select status, supplier_id, doc_no, comment from waybill where id = '$id' and company_id = '$cmp' for update"));
+			$n = (int)mysqli_fetch_row(db::query("select COUNT(*) from waybill_item where waybill_id = '$id'"))[0];
+			if (!$w || $w['status'] == 1 || $n) { mysqli_rollback(db::$connect); return 0; }
+			$ok = db::query("insert into waybill_item (waybill_id, raw_id, name, unit, quantity, price, sum".($has_f ? ', factor' : '').") values ".implode(',', $vals))
+				&& db::query("update waybill set total = '".round($total, 2)."', upd_dt = '$now'".($day ? ", doc_date = '$day'" : '')
+					.($sup && !(int)$w['supplier_id'] ? ", supplier_id = '$sup'" : '')
+					.(trim((string)$w['doc_no']) === '' ? ", doc_no = '".self::esc(mb_substr((string)$d['doc_no'], 0, 64))."'" : '')
+					.($note && trim((string)$w['comment']) === '' ? ", comment = '".self::esc(implode('. ', $note))."'" : '')." where id = '$id'");
+			if (!$ok) { mysqli_rollback(db::$connect); return 0; }
+			mysqli_commit(db::$connect);
+			return count($vals);
 		}
 
 		// Шикізатты атауы бойынша табу, болмаса жасау
@@ -279,6 +345,7 @@
 			$ok = true;
 			mysqli_begin_transaction(db::$connect);
 			foreach ($items as $i) {
+				if ((float)$i['quantity'] <= 0 && isset($i['qty_doc'])) continue; // құжатта бар, бірақ келмеген тауар
 				$raw = (int)$i['raw_id'];
 				if (!$raw) {
 					$raw = self::raw_find_or_create($cmp, $i['name'], $i['unit'], $i['price']);

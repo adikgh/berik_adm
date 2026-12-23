@@ -2,7 +2,6 @@
 	include "lib.php";
 
 	if (!$user_id) { header('location: /'); exit; }
-	if (@$user_right['positions_id'] == 3 && empty($ktc)) { header('location: /kassa/'); exit; }
 
 	wb::install();
 	$cmp = (int)$company;
@@ -43,8 +42,11 @@
 	$lim = 50; $off = ($page - 1) * $lim;
 	$found = (int)mysqli_fetch_assoc(db::query("select COUNT(*) n from waybill w where $where"))['n'];
 	$pages = max(1, ceil($found / $lim));
+	$wf = fun::has_col('company_file', 'ref_id');
 	$list = db::query("select w.*, s.name supplier_name,
-			(select COUNT(*) from waybill_item i where i.waybill_id = w.id) items
+			(select COUNT(*) from waybill_item i where i.waybill_id = w.id) items,
+			(select COUNT(*) from waybill_item i where i.waybill_id = w.id and i.qty_doc is not null and (i.qty_fact <> i.qty_doc or i.qty_bad > 0)) dif".($wf ? ",
+			(select COUNT(*) from company_file f where f.company_id = w.company_id and f.kind = 'waybill' and f.ref_id = w.id) files" : ", 0 files")."
 		from waybill w left join supplier s on s.id = w.supplier_id
 		where $where order by w.doc_date desc, w.id desc limit $off, $lim");
 
@@ -153,10 +155,10 @@
 					<div class="wb_name"><?=($w['supplier_name'] ? wb::h($w['supplier_name']) : '<span class="wb_small">Жеткізуші көрсетілмеген</span>')?></div>
 					<? if ($w['comment']): ?><div class="wb_small"><?=wb::h(mb_strimwidth($w['comment'], 0, 50, '…'))?></div><? endif ?>
 				</div>
-				<div class="wb_td" data-h="Тауар"><?=$w['items']?> түрі</div>
+				<div class="wb_td" data-h="Тауар"><?=($w['items'] ? $w['items'].' түрі' : '<span class="wb_small">Толтырылмаған</span>')?><? if ($w['files']): ?> <i class="fal fa-image wb_ph" title="Фотосы бар"></i><? endif ?><? if ($w['dif']): ?><div class="wb_dif"><?=$w['dif']?> айырма</div><? endif ?></div>
 				<div class="wb_td" data-h="Сома"><b><?=wb::sum($w['total'])?></b></div>
 				<div class="wb_td" data-h="Қарыз"><?=($w['status'] == 1 && $d > 0 ? '<span class="wb_c_red">'.wb::sum($d).'</span>' : '<span class="wb_small">—</span>')?></div>
-				<div class="wb_td wb_td_st"><span class="wb_st wb_st_<?=$s[0]?>"><?=$s[1]?></span></div>
+				<div class="wb_td wb_td_st"><span class="wb_st wb_st_<?=$s[0]?>"><?=$s[1]?></span><? if ($w['status'] == 0 && $w['chk_dt']): ?><div class="wb_small">түгелденген</div><? endif ?></div>
 			</a>
 		<? endwhile ?>
 		<? if (!$found): ?>

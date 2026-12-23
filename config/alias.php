@@ -23,6 +23,7 @@ $alias_cfgs = [
 			'/orders/kitchen/index.php', '/orders/kitchen/get.php',
 			'/products/stop/index.php', '/products/stop/get.php',
 			'/waybill/index.php', '/waybill/item.php', '/waybill/get.php', '/waybill/ai.php', '/waybill/print.php', '/waybill/revision.php',
+			'/waybill/quick.php', '/waybill/photo.php', '/waybill/check.php', '/files/index.php', // «+» ▸ Накладной: фото, түгелдеу (config/qa.php)
 			'/pay/index.php',
 			'/team/zp.php', '/team/zp_get.php', // Смена: Шеф поварларды белгілейді (user 2026-12-20)
 		],
@@ -48,6 +49,9 @@ function alias_gate() {
 		// 2026-12-08 рөлдер: Раздача (8) мен Повар (9) негізгі админге кірсе — өз хостына бірден кіргізіп жібереміз (alias_sso),
 		// Поставщик (10) — тек өз накладнойлары (/supply/)
 		$p = $user_id ? (int)@$user_right['positions_id'] : 0;
+		// Шеф-повар Berik POS программасынан «+» ▸ Накладной ашады: сол терезе мен оның сұраулары ғана осы хостта істейді (app_add.php, config/app_web.php)
+		require_once __DIR__.'/qa.php';
+		if ($p == 9 && qa_chef($user_right) && ($self == '/get.php' ? isset($_GET['app_in']) : in_array($self, ['/app_add.php', '/waybill/quick.php', '/waybill/photo.php', '/waybill/check.php', '/files/index.php'], true))) return;
 		if ($p == 8 || $p == 9) {
 			if (!empty($_POST) || basename($self) == 'get.php') { http_response_code(403); exit('none'); }
 			header('location: ' . alias_sso_url($p == 8 ? 'dist' : 'ktc', (int)$user_id));

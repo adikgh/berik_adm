@@ -30,9 +30,10 @@
 	$bq = db::query("select * from company_branch where company_id = '$cmp' order by number asc");
 	while ($bq && $b = mysqli_fetch_assoc($bq)) $branches[$b['id']] = $b;
 
+	qa_chef_col(); // «Шеф-повар» белгісі (config/qa.php)
 	// жүйеге кіретіндер
 	$staff = [];
-	$sq = db::query("select s.id staff_id, s.positions_id, s.branch_id, u.id uid, u.name, u.surname, u.phone,
+	$sq = db::query("select s.id staff_id, s.positions_id, s.branch_id, ".(sch::col('company_staff', 'chef') ? 's.chef' : '0 chef').", u.id uid, u.name, u.surname, u.phone,
 		(select count(*) from company_staff s2 where s2.user_id = s.user_id and s2.company_id is not null and s2.company_id != s.company_id and s2.archive = 0) other_cnt,
 		(select count(*) from company_staff s3 where s3.user_id = s.user_id and s3.company_id is not null and s3.company_id != s.company_id and s3.archive = 0 and s3.positions_id != 1) role_fix
 		from company_staff s inner join user u on u.id = s.user_id
@@ -123,11 +124,11 @@
 					<? foreach ($rows as $i => $r): $s = $r['s'];
 						$d = ['tid' => $r['tid'], 'sid' => $s ? (int)$s['staff_id'] : 0, 'name' => $s ? $s['name'] : $r['name'], 'surname' => $s ? (string)$s['surname'] : '',
 							'k' => $r['k'], 'fmt' => $r['fmt'], 'amount' => $r['amount'], 'zp' => $r['zp'] ? 1 : 0, 'acc' => $s ? 1 : 0, 'phone' => $s ? (string)$s['phone'] : '',
-							'dbpos' => $s ? (int)$s['positions_id'] : 0, 'branch' => $s ? (int)$s['branch_id'] : 0, 'lock' => $s && $lock($s) ? 1 : 0, 'fix' => $s && $s['role_fix'] ? 1 : 0, 'new' => $r['tid'] ? 0 : 1]; ?>
+							'dbpos' => $s ? (int)$s['positions_id'] : 0, 'chef' => $s ? (int)$s['chef'] : 0, 'branch' => $s ? (int)$s['branch_id'] : 0, 'lock' => $s && $lock($s) ? 1 : 0, 'fix' => $s && $s['role_fix'] ? 1 : 0, 'new' => $r['tid'] ? 0 : 1]; ?>
 						<tr class="tm_row" data-k="<?=$r['k']?>" data-q="<?=htmlspecialchars(mb_strtolower($r['name'].' '.($s ? $s['phone'] : '')))?>" data-w="<?=htmlspecialchars(json_encode($d, JSON_UNESCAPED_UNICODE))?>">
 							<td class="tm_n"><?=$i + 1?></td>
 							<td><div class="tm_nm"><span class="tm_av"><?=mb_strtoupper(mb_substr($r['name'], 0, 1))?></span><b><?=htmlspecialchars($r['name'])?></b></div></td>
-							<td><span class="tm_pos"><i class="fal <?=($pos_icon[$r['k']] ?? 'fa-user')?>"></i> <?=$pos_short[$r['k']] ?? $r['k']?></span></td>
+							<td><span class="tm_pos"><i class="fal <?=($pos_icon[$r['k']] ?? 'fa-user')?>"></i> <?=$pos_short[$r['k']] ?? $r['k']?></span><? if ($s && qa_chef($s)): ?><span class="tm_chef"><i class="fal fa-hat-chef"></i> Шеф</span><? endif ?></td>
 							<td class="tm_mut"><?=($s && $s['phone'] ? $ph($s['phone']) : '—')?></td>
 							<td><?=($s ? '<span class="tm_acc"><i class="fal fa-check-circle"></i> '.($db_kz[(int)$s['positions_id']] ?? 'иә').(($s['branch_id'] && isset($branches[$s['branch_id']])) ? ' · '.htmlspecialchars($branches[$s['branch_id']]['name']) : '').'</span>'.(isset($wpos_on[$r['k']]) && zpay::pos_db($r['k']) != (int)$s['positions_id'] ? '<span class="tm_dif" title="Жүйедегі рөлі лауазымынан өзгеше">лауазымы: '.htmlspecialchars($pos_short[$r['k']]).'</span>' : '') : '<span class="tm_mut">жоқ</span>')?></td>
 							<td class="tm_r"><?=(zpay::pos_rk($r['k']) === '' ? '<span class="tm_mut">'.($r['k'] == 'courier' ? 'факт' : '—').'</span>' : ($r['amount'] ? $sp($r['amount']).'<span class="tm_sub">'.mb_strtolower(zpay::$fmts[$r['fmt']]).'</span>' : '<span class="tm_mut">—</span>'))?></td>
@@ -231,6 +232,7 @@
 								<input type="tel" class="form_txt fr_code tm_in_code" maxlength="4" placeholder="Өзгертпесеңіз бос қалдырыңыз">
 								<i class="fal fa-key form_icon"></i>
 							</div>
+							<label class="tm_tg tm_chef_box"><span class="zp_sw"><input type="checkbox" class="tm_in_chef"><i></i></span><span><b>Шеф-повар</b><br>Накладнойды фотомен қосады, келген тауарды түгелдейді. Басқа поварларға ол шықпайды</span></label>
 							<div class="form_im tm_pass_box">
 								<div class="form_span">Жүйеге кіру құпиясөзі:</div>
 								<input type="text" class="form_txt tm_in_pass" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Өзгертпесеңіз бос қалдырыңыз">

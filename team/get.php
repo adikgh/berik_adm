@@ -238,6 +238,9 @@
 					'branch' => @$_POST['branch'], 'code' => @$_POST['code'], 'pass' => @$_POST['pass']]);
 				if ($r[0] != 'yes') { echo $r[0]; exit(); }
 				$uid = (int)$r[2];
+				// «Шеф-повар» белгісі: тек Поварда (config/qa.php)
+				qa_chef_col();
+				db::query("update company_staff set chef = IF(positions_id = 9, '".(!empty($_POST['chef']) ? 1 : 0)."', 0) where id = '".(int)$r[1]."' and company_id = '$cmp'");
 			} elseif ($st) {
 				$r = $unstaff(); if ($r != 'yes') { echo $r; exit(); }
 				$uid = 0;
