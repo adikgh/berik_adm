@@ -144,6 +144,8 @@ $(function () {
 		});
 		$('.acc_menu .acc_hd').after(cbox);
 	}
+	// футер телефонда тек «Аккаунт» бетінің ең соңында тұрады (user 2026-12-23)
+	$('.acc_menu').append($('<div class="bm_ft"></div>').append($('.footer .footer_bl, .footer .footer_br').clone()));
 	// Ортадағы жасыл «+»: шапкадағы «+ Қосу» тізімінің көшірмесі (Расход, Смена, Жалақы, Накладной), басуды qa_pop.js өзі ұстайды
 	var plus = $(), qa = $();
 	if (split) {
@@ -291,8 +293,41 @@ $(function () {
 	}, { passive: true });
 
 	// iOS сияқты: мәзірді ұстап сырғытса, дөңгелек саусақпен бірге жүреді, жіберген жердегі батырма ашылады
-	// Саусақ орны бөлек, сурет салу бөлек: әр кадрда бір рет қана дөңгелек жылжиды, ал бет фоны сол кезде тұра тұрады (iPhone-да қатпауы үшін)
 	var bar = box[0], drag = null, eatTill = 0;
+	// «Тық» сезімі (user 2026-12-23). Android: navigator.vibrate. iPhone-да ол жоқ, діріл тек жүйенің өз ауыстырғышынан (<input switch>) шығады:
+	//  - басқанда: батырманың үстінде көрінбейтін <label> тұр, нақты саусақ басуы сол ауыстырғышты қосады (iOS 26.5-тен бері тек осылай);
+	//  - сырғытқанда: ауыстырғышты кодпен басып көреміз (iOS 17.4–26.4), қосымша өте жұмсақ «тық» дыбысы. Дыбыссыз режимде үнсіз.
+	var ios = !navigator.vibrate && navigator.maxTouchPoints > 0, sw = null, au = null;
+	function tick(slide) {
+		if (!ios) { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} return; }
+		if (!slide) return; // басқандағы діріл label арқылы өзі шығады
+		if (sw) sw.click();
+		if (!au || au.state !== 'running') return;
+		var t = au.currentTime, o = au.createOscillator(), g = au.createGain();
+		o.type = 'sine'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(420, t + .014);
+		g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07, t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + .022);
+		o.connect(g); g.connect(au.destination); o.start(t); o.stop(t + .03);
+	}
+	if (ios) {
+		$('body').append('<input type="checkbox" switch id="bm_sw" class="bm_sw" tabindex="-1" aria-hidden="true"><label for="bm_sw" class="bm_sw" aria-hidden="true"></label>');
+		sw = $('label.bm_sw')[0];
+		$('.bm_sw').each(function () { this.addEventListener('click', function (e) { e.stopPropagation(); }); }); // беттің «сыртын басты» өңдеушілері мұны көрмесін
+		btns.add(plus).each(function () {
+			var b = this, l = $('<label for="bm_sw" class="bm_tap" aria-hidden="true"></label>').appendTo(b)[0];
+			// label-дің өз әрекеті (діріл) тоқтатылмайды, ал батырмаға басудың көшірмесі беріледі
+			l.addEventListener('click', function (e) { e.stopPropagation(); if (!e.defaultPrevented) b.click(); });
+		});
+		// Safari дыбысты тек саусақ басқаннан кейін ашады
+		var wakeAu = function () {
+			try {
+				if (!au) { var A = window.AudioContext || window.webkitAudioContext; if (!A) return; if (navigator.audioSession) navigator.audioSession.type = 'ambient'; au = new A(); }
+				if (au.state !== 'running') au.resume();
+			} catch (e) {}
+		};
+		bar.addEventListener('touchend', wakeAu, { passive: true });
+	} else btns.add(plus).on('click', function (e) { if (e.originalEvent && e.originalEvent.isTrusted) tick(); });
+
+	// Саусақ орны бөлек, сурет салу бөлек: әр кадрда бір рет қана дөңгелек жылжиды, ал бет фоны сол кезде тұра тұрады (iPhone-да қатпауы үшін)
 	btns.attr('draggable', 'false');
 	function dragTo(x) {
 		var n = geo.length, k = 0;
@@ -300,6 +335,9 @@ $(function () {
 		x -= drag.left;
 		while (k < n - 2 && x > geo[k + 1].c) k++;
 		drag.to = Math.min(Math.max(k + (x - geo[k].c) / (geo[k + 1].c - geo[k].c), -.06), n - .94);
+		k = Math.min(Math.max(Math.round(drag.to), 0), n - 1);
+		if (drag.k !== undefined && drag.k !== k) tick(true);
+		drag.k = k;
 	}
 	function dragFrame() {
 		if (!drag || !drag.on) return;
@@ -309,13 +347,13 @@ $(function () {
 		drag.at += Math.abs(d) < .002 ? d : d * .5;
 		pillAt(drag.at);
 		var b = btns.eq(Math.min(Math.max(Math.round(drag.at), 0), geo.length - 1));
-		if (!b.hasClass('bm_act')) { btns.removeClass('bm_act'); b.addClass('bm_act'); if (navigator.vibrate) try { navigator.vibrate(5); } catch (e) {} }
+		if (!b.hasClass('bm_act')) { btns.removeClass('bm_act'); b.addClass('bm_act'); }
 	}
 	function dragOn() {
 		clearTimeout(drag.t);
 		if (geo.length < 2) return;
 		var r = nav[0].getBoundingClientRect();
-		drag.on = true; drag.left = r.left + (r.width - full) / 2; drag.at = drag.to = Math.max(btns.index(drag.from), 0);
+		drag.on = true; drag.left = r.left + (r.width - full) / 2; drag.at = drag.to = drag.k = Math.max(btns.index(drag.from), 0);
 		try { bar.setPointerCapture(drag.id); } catch (er) {}
 		qa.removeClass('bm_qa_on'); small(false); box.addClass('bm_drag'); $('body').addClass('bm_still');
 		dragTo(drag.x); requestAnimationFrame(dragFrame);
