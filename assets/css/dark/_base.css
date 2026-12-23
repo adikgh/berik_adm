@@ -342,6 +342,11 @@ html.bp-dark .acc_menu .acc_hd_av.av_hd{ background: none; }
 html.bp-dark .acc_hd_t .acc_hd_r, html.bp-dark .acp_hd_t .acc_hd_r{ color: #4ce6a6; }
 html.bp-dark .acc_menu .acc_hd.av_on{ border: 0; }
 html.bp-dark .acc_menu .av_on .acc_hd_i{ background: rgba(0,0,0,.35); color: #fff; }
+@media (min-width: 769px){
+html.bp-dark .acc_menu .acc_list .menu_ci, html.bp-dark .acc_menu .acc_list .menu_ci:first-child, html.bp-dark .acc_menu .acc_list .menu_ci:last-child{ background: rgba(255,255,255,0.041); }
+html.bp-dark .acc_menu .acc_list .menu_ci:hover{ background: var(--bp-green-bg); }
+html.bp-dark .acc_menu .acc_list .menu_cin{ color: #4ce6a6; }
+}
 @media (max-width: 768px){
 html.bp-dark .acc_menu .acc_me{ background: #212824; color: #e7ebe8; }
 html.bp-dark .acc_menu .acc_me:hover{ background: #14301f; }
