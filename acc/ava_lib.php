@@ -33,6 +33,31 @@ class ava {
 		return $r;
 	}
 
+	// Ештеңе таңдамаған адамға кірген кезде бір рет кездейсоқ аватар мен фон беріледі (user 2026-12-23).
+	// p<id>.json бар болса, адам өзі таңдаған (не оған берілген), енді тиілмейді. Өз фотосы барға тек фон қосылады
+	public static function gift($user) {
+		$uid = (int)@$user['id']; $file = self::dir().'p'.$uid.'.json';
+		if (!$uid || !array_key_exists('img', $user) || is_file($file)) return $user;
+		$h = @fopen($file, 'x'); // қатар келген екі сұраудың біреуі ғана береді
+		if (!$h) return $user;
+		$img = (string)$user['img'];
+		$new = ['kind' => '', 'id' => '', 'img' => $img, 'hat' => 'none', 'mood' => 'idle', 'bg' => self::BG[array_rand(self::BG)], 'bgimg' => ''];
+		if ($img === '') {
+			$l = array_merge(self::LIVE, self::LOOK, self::FILM); $id = $l[array_rand($l)];
+			$n = 'u'.$uid.'_'.bin2hex(random_bytes(6)).'.jpg';
+			if (@copy($_SERVER['DOCUMENT_ROOT'].'/assets/img/ava/still/'.$id.'.jpg', self::dir().$n)) {
+				$st = mysqli_prepare(db::$connect, "UPDATE `user` SET img = ? WHERE id = ? AND (img IS NULL OR img = '')");
+				mysqli_stmt_bind_param($st, 'si', $n, $uid);
+				if (mysqli_stmt_execute($st) && mysqli_stmt_affected_rows($st) == 1) {
+					$new['kind'] = in_array($id, self::LOOK, true) ? 'look' : (in_array($id, self::FILM, true) ? 'film' : 'live');
+					$new['id'] = $id; $new['img'] = $user['img'] = $n;
+				} else self::drop($n, $uid);
+			}
+		}
+		fwrite($h, json_encode($new)); fclose($h);
+		return $user;
+	}
+
 	public static function has($kind, $id) {
 		$l = ['live' => self::LIVE, 'look' => self::LOOK, 'film' => self::FILM];
 		return isset($l[$kind]) && in_array($id, $l[$kind], true);
