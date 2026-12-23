@@ -3,6 +3,11 @@
 	// Кірген адам бірден Аналитикаға (Статистика) барады.
 	// Кассир (рөл 3) үшін /stats/ өзі /kassa/-ға жібереді.
 	$sign_home = $alias_cfg ? $alias_cfg['home'] : '/stats/'; // Раздача / Кухня хосты: өз басты беті (config/alias.php)
+	// Berik POS программасы ашқан бет (config/app_web.php): код енгізіп кіргеннен кейін сол бетке барады
+	if (!$alias_cfg && !empty($_SESSION['app_to'])) {
+		$sign_home = $user_id ? $_SESSION['app_to'] : '/';
+		if ($user_id) unset($_SESSION['app_to']);
+	}
 	if ($user_id) { header('location: '.$sign_home); exit(); }
 
 

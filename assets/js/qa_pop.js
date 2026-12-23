@@ -310,7 +310,7 @@
 						if (window.aiWait && aiWait.after) aiWait.after(done); else done();
 					});
 			});
-			b.find('.qap_wbn').first().focus();
+			if (!$('html').hasClass('bp-app')) b.find('.qap_wbn').first().focus(); // программада толық бет: пернетақта бірден шықпасын
 			b.on('click', '.qap_add', function () { row().find('.qap_wbn').focus(); });
 			b.on('click', '.qap_wbx', function () { $(this).closest('.qap_wbi').remove(); if (!b.find('.qap_wbi').length) row(); total(); });
 			// шикізатты тізімнен таңдаса: өлшемі мен соңғы бағасы өзі қойылады
