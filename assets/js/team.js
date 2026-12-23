@@ -108,9 +108,11 @@ $(document).ready(function() {
 
 	var errs = { name: 'Атын жазыңыз', phone: 'Телефонды дұрыс жазыңыз', pos: 'Лауазымын таңдаңыз', code: 'PIN 4 сан болуы керек', dup: 'Бұл аты тізімде бар',
 		phone_busy: 'Бұл нөмір басқа адамда тұр', already: 'Бұл адам тізімде бар', other_company: 'Бұл нөмір басқа компанияда тіркелген', self: 'Өзіңізді жүйеден шығара алмайсыз',
+		pass_lock: 'Бұл адам басқа компанияда да тіркелген не директор, құпиясөзін өзі ауыстырады. Құпиясөз өрісін бос қалдырыңыз.',
 		pos_lock: 'Бұл адамның рөлі басқа компаниядағыдай болуы керек' };
 
 	$('html').on('click', '.tm_save', function(){
+		var np = $('.tm_in_acc').prop('checked') && $('.tm_in_pass').val().trim();
 		$.ajax({
 			url: '/team/get.php?wsave', type: 'POST', dataType: 'html',
 			data: {
@@ -122,7 +124,7 @@ $(document).ready(function() {
 			},
 			beforeSend: function(){ mess('Сақталуда..') },
 			success: function(r){
-				if (r == 'yes') { mess('Сақталды', 'ok'); tmClose(); ajx('.tm_c') }
+				if (r == 'yes') { mess(np ? 'Сақталды, жаңа құпиясөз қойылды' : 'Сақталды', 'ok'); tmClose(); ajx('.tm_c') }
 				else { mess(errs[r] || 'Қате'); console.log(r) }
 			},
 		});
