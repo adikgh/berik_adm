@@ -13,6 +13,7 @@
 	//   dr_nal — Нал (user 2026-12-22: Қалдының үстінде, Қалды ең соңында),
 	//   dr_bank — Басқа банк (Халықтан бөлек, user 2026-12-22),
 	//   dr_halyk — Халық (банк), dr_minus — соңындағы шегерім, dr_mkt — бір тапсырысқа маркетинг бағасы (келесі күндерге өзі өтеді).
+	// Курьерлер картасында әр адамға Аванс жазылады (user 2026-12-23), кілті dr_av_…: Қолға берілетіннен шегеріледі, Қалдыға әсер етпейді.
 	// Сақтау (user 2026-12-22): сол сәттегі барлық сан company_daily_report-қа жазылады (бір күнге бір есеп, қайта сақтаса ауысады).
 	//   Сақталған күн ашылғанда сол бекітілген сандар тұрады (тек қарау), ?live=1 — қазіргі дерек, өзгертуге болады. Астында «Тарих».
 	//   Өзі де сақталады: күн 06:00-де жабылғанда (daily_lib.php, dday::auto).
@@ -41,13 +42,13 @@
 		};
 		$ok = hash_equals($_SESSION['csrf'], (string)@$_POST['csrf']);
 		if ($ok && $k === 'save') { // өрісте жазылып, әлі жіберілмеген сан да кіреді
-			foreach ($keys as $x) if (isset($_POST[$x]) && $_POST[$x] !== '-') $put($x, $_POST[$x]);
+			foreach ($_POST as $x => $v) if ((in_array($x, $keys, true) || dday::av_ok($x)) && $v !== '-') $put($x, $v);
 			$do_save = true; // сандар төменде есептелген соң сақталады
 		} elseif ($ok && $k === 'del') {
 			if (sch::tb('company_daily_report')) db::query("delete from company_daily_report where company_id = '$cmp' and id = '".(int)@$_POST['id']."'");
 			header('location: '.$self); exit();
 		} else {
-			if ($ok && in_array($k, $keys, true)) $put($k, @$_POST['v']);
+			if ($ok && (in_array($k, $keys, true) || dday::av_ok($k))) $put($k, @$_POST['v']);
 			header('location: '.$self.(isset($_GET['live']) ? '&live=1' : '')); exit();
 		}
 	}
@@ -69,8 +70,8 @@
 	}
 	$is_snap = false;
 	if ($snap && is_array($x = json_decode($snap['data'], true))) {
-		foreach (['sales', 'red', 'halyk', 'bank', 'nal', 'minus', 's_exp', 's_cour', 's_all', 's_give', 'left'] as $k) if ((int)@$x[$k] !== (int)$cur[$k]) $changed = true;
-		if (!isset($_GET['live'])) { $is_snap = true; foreach ($cur as $k => $v) if (isset($x[$k])) $$k = $x[$k]; }
+		foreach (['sales', 'red', 'halyk', 'bank', 'nal', 'minus', 's_exp', 's_cour', 's_all', 's_give', 'left', 's_av'] as $k) if ((int)@$x[$k] !== (int)$cur[$k]) $changed = true;
+		if (!isset($_GET['live'])) { $is_snap = true; foreach ($cur as $k => $v) $$k = $x[$k] ?? (is_array($v) ? [] : 0); }
 	} else $snap = null;
 
 	$m_low = ['', 'қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
@@ -90,7 +91,7 @@
 	$when = function ($dt) use ($m_low) { $t = strtotime($dt); return (int)date('j', $t).' '.$m_low[(int)date('n', $t)].' '.date('H:i', $t); };
 	$who = function ($r) use ($h) { return !(int)$r['user_id'] ? ', '.t::w('auto', 'авто') : ((string)$r['uname'] !== '' ? ', '.$h($r['uname']) : ''); };
 	$give = function ($l) use ($sp, $h) {
-		$o = ''; foreach ($l as $x) $o .= '<div class="dr_r"><span>'.$h($x['n']).($x['p'] ? ' <em>'.t::w('paid', 'берілді').' '.$sp($x['p']).'</em>' : '').'</span><b>'.$sp($x['r']).'</b></div>';
+		$o = ''; foreach ($l as $x) $o .= '<div class="dr_r"><span>'.$h($x['n']).($x['p'] ? ' <em>'.t::w('paid', 'берілді').' '.$sp($x['p']).'</em>' : '').(!empty($x['av']) ? ' <em>'.t::w('advance', 'аванс').' '.$sp($x['av']).'</em>' : '').'</span><b>'.$sp($x['r']).'</b></div>';
 		return $o;
 	};
 
@@ -99,7 +100,7 @@
 	$page_name = 'Күндік есеп';
 	$page_key = 'Daily report';
 	$css = ['stats', 'daily'];
-	$js = ['st_pick'];
+	$js = ['st_pick', 'daily'];
 	$qa_on = 1; // Расход терезесі (qa_pop) шапкада «+ Қосу» жоқ кезде де керек
 ?>
 <? include "../block/header.php"; ?>
@@ -138,9 +139,10 @@
 
 			<div class="st_card">
 				<div class="st_card_h"><?=t::w('Couriers', 'Курьерлер')?></div>
-				<table class="dr_tb">
-					<tbody><? foreach ($cour as $x): ?><tr><td><?=$h($x['n'])?></td><td><?=$sp($net($x))?></td></tr><? endforeach ?></tbody>
-					<tfoot><tr><td><?=t::w('All', 'Барлығы')?></td><td><?=$sp($s_cour)?></td></tr></tfoot>
+				<table class="dr_tb dr_cr">
+					<? if ($cour): ?><thead><tr><th></th><th><?=t::w('Accrued', 'Есептелді')?></th><th><?=t::w('Advance', 'Аванс')?></th><th><?=t::w('Remainder', 'Остаток')?></th></tr></thead><? endif ?>
+					<tbody><? foreach ($cour as $i => $x): $g = $give_r[$i] ?? ['p' => 0, 'r' => $net($x)]; ?><tr><td><?=$h($x['n'])?><?=$g['p'] ? ' <em>'.t::w('paid', 'берілді').' '.$sp($g['p']).'</em>' : ''?></td><td><?=$sp($net($x))?></td><td><?=isset($x['k']) ? $inp($x['k'], $x['av'], 'Аванс: '.$x['n']) : $sp(0)?></td><td><?=$sp($g['r'])?></td></tr><? endforeach ?></tbody>
+					<tfoot><tr><td><?=t::w('All', 'Барлығы')?></td><td><?=$sp($s_cour)?></td><td><?=$sp($s_av)?></td><td><?=$sp(array_sum(array_column($give_r, 'r')))?></td></tr></tfoot>
 				</table>
 			</div>
 
@@ -158,7 +160,7 @@
 		</div>
 
 		<div class="st_card">
-			<div class="st_card_h"><?=t::w('To pay out', 'Қолға беріледі')?> <span class="st_card_hs"><?=t::w('Accrued minus paid that day', 'Есептелгені − сол күні берілгені')?></span></div>
+			<div class="st_card_h"><?=t::w('To pay out', 'Қолға беріледі')?> <span class="st_card_hs"><?=t::w('Accrued minus paid that day', 'Есептелгені − берілгені − аванс')?></span></div>
 			<? if ($give_l || $give_r): ?><div class="dr_two"><div><?=$give($give_l)?></div><div><?=$give($give_r)?></div></div><? else: ?><div class="dr_no"><?=t::w('No records for this day', 'Бұл күнге жазба жоқ')?></div><? endif ?>
 			<div class="dr_end">
 				<div class="dr_r"><span><?=t::w('All', 'Барлығы')?></span><b><?=$sp($s_give)?></b></div>
@@ -169,7 +171,7 @@
 
 		<? if (!$is_snap): ?><form class="dr_save" method="post" action="<?=$self?>" data-ajx=".dr_page">
 			<input type="hidden" name="csrf" value="<?=$h($_SESSION['csrf'])?>"><input type="hidden" name="k" value="save">
-			<? foreach (['dr_halyk', 'dr_bank', 'dr_nal', 'dr_minus', 'dr_mkt'] as $k): ?><input type="hidden" name="<?=$k?>" value="-"><? endforeach ?>
+			<? foreach (['dr_halyk', 'dr_bank', 'dr_nal', 'dr_minus', 'dr_mkt', ...array_column($cour, 'k')] as $k): ?><input type="hidden" name="<?=$k?>" value="-"><? endforeach ?>
 			<button type="submit" class="dr_go" onclick="var f = this.form; $('.dr_f').each(function () { var v = this.elements.v; if (v.value !== v.defaultValue) f.elements[this.elements.k.value].value = v.value || '0' })"><i class="far fa-check"></i> <?=$snap ? t::w('Save again', 'Қайта сақтау') : t::w('Save', 'Сақтау')?></button>
 		</form><? endif ?>
 

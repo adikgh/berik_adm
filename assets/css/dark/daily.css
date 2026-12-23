@@ -18,6 +18,7 @@ html.bp-dark .dr_page .dr_del{ border: 0; background: transparent; color: var(--
 html.bp-dark .dr_page .dr_del:hover{ background: #341414; color: #dc2626; }
 html.bp-dark .dr_page .dr_f .dr_inp{ border: 1px solid var(--st-line); background: #212824; color: inherit; }
 html.bp-dark .dr_page .dr_f .dr_inp:focus{ outline: 2px solid var(--st-green); }
+html.bp-dark .dr_cr td:last-child, html.bp-dark .dr_cr th:last-child{ color: var(--bp-green-ink, #3fd08f); }
 html.bp-dark .dr_tb th{ color: var(--st-muted); }
 html.bp-dark .dr_tb td{ border-top: 1px solid var(--st-line); }
 html.bp-dark .dr_tb em{ color: var(--st-muted); }
