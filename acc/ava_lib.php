@@ -33,28 +33,39 @@ class ava {
 		return $r;
 	}
 
-	// Ештеңе таңдамаған адамға кірген кезде бір рет кездейсоқ аватар мен фон беріледі (user 2026-12-23).
-	// p<id>.json бар болса, адам өзі таңдаған (не оған берілген), енді тиілмейді. Өз фотосы барға тек фон қосылады
+	// Аватары не фоны жоқ адамға кірген кезде бір рет кездейсоғы беріледі (user 2026-12-23), жетпегені ғана.
+	// Адам өзі алып тастаса (json ішінде no = аватар, nobg = фон), енді берілмейді. Файлы жоғалған ескі фото да «жоқ» болып саналады
+	private static function need($j, $img) {
+		return [(string)$img === '' || !is_file(self::dir().basename((string)$img)) ? empty($j['no']) : false, (string)@$j['bg'] === '' && empty($j['nobg'])];
+	}
 	public static function gift($user) {
 		$uid = (int)@$user['id']; $file = self::dir().'p'.$uid.'.json';
-		if (!$uid || !array_key_exists('img', $user) || is_file($file)) return $user;
-		$h = @fopen($file, 'x'); // қатар келген екі сұраудың біреуі ғана береді
-		if (!$h) return $user;
-		$img = (string)$user['img'];
-		$new = ['kind' => '', 'id' => '', 'img' => $img, 'hat' => 'none', 'mood' => 'idle', 'bg' => self::BG[array_rand(self::BG)], 'bgimg' => ''];
-		if ($img === '') {
-			$l = array_merge(self::LIVE, self::LOOK, self::FILM); $id = $l[array_rand($l)];
-			$n = 'u'.$uid.'_'.bin2hex(random_bytes(6)).'.jpg';
-			if (@copy($_SERVER['DOCUMENT_ROOT'].'/assets/img/ava/still/'.$id.'.jpg', self::dir().$n)) {
-				$st = mysqli_prepare(db::$connect, "UPDATE `user` SET img = ? WHERE id = ? AND (img IS NULL OR img = '')");
-				mysqli_stmt_bind_param($st, 'si', $n, $uid);
-				if (mysqli_stmt_execute($st) && mysqli_stmt_affected_rows($st) == 1) {
-					$new['kind'] = in_array($id, self::LOOK, true) ? 'look' : (in_array($id, self::FILM, true) ? 'film' : 'live');
-					$new['id'] = $id; $new['img'] = $user['img'] = $n;
-				} else self::drop($n, $uid);
+		if (!$uid || !array_key_exists('img', $user)) return $user;
+		$read = function () use ($file) { $j = @json_decode((string)@file_get_contents($file), true); return is_array($j) ? $j : []; };
+		if (self::need($read(), $user['img']) === [false, false]) return $user;
+		$h = @fopen($file, 'c');
+		if (!$h || !flock($h, LOCK_EX)) return $user; // қатар келген сұраулар бірін-бірі күтеді, екіншісі дайынын алады
+		$j = $read(); $r = db::query("select img from user where id = '$uid'"); $u = $r ? mysqli_fetch_assoc($r) : null;
+		if ($u) {
+			$user['img'] = $old = $u['img'];
+			list($a, $b) = self::need($j, $old);
+			$j += ['kind' => '', 'id' => '', 'img' => (string)$old, 'hat' => 'none', 'mood' => 'idle', 'bg' => '', 'bgimg' => ''];
+			if ($b) $j['bg'] = self::BG[array_rand(self::BG)];
+			if ($a) {
+				$l = array_merge(self::LIVE, self::LOOK, self::FILM); $id = $l[array_rand($l)];
+				$n = 'u'.$uid.'_'.bin2hex(random_bytes(6)).'.jpg';
+				if (@copy($_SERVER['DOCUMENT_ROOT'].'/assets/img/ava/still/'.$id.'.jpg', self::dir().$n)) {
+					$st = mysqli_prepare(db::$connect, "UPDATE `user` SET img = ? WHERE id = ?");
+					mysqli_stmt_bind_param($st, 'si', $n, $uid);
+					if (mysqli_stmt_execute($st)) {
+						$j['kind'] = in_array($id, self::LOOK, true) ? 'look' : (in_array($id, self::FILM, true) ? 'film' : 'live');
+						$j['id'] = $id; $j['hat'] = 'none'; $j['mood'] = 'idle'; $j['img'] = $user['img'] = $n;
+					} else self::drop($n, $uid);
+				}
 			}
+			if ($a || $b) { ftruncate($h, 0); fwrite($h, json_encode($j)); fflush($h); }
 		}
-		fwrite($h, json_encode($new)); fclose($h);
+		flock($h, LOCK_UN); fclose($h);
 		return $user;
 	}
 
@@ -118,6 +129,9 @@ class ava {
 		$new = ['kind' => $icon ? $kind : '', 'id' => $icon ? (string)$p['id'] : '', 'img' => $img,
 			'hat' => in_array(@$p['hat'], self::HAT, true) ? $p['hat'] : 'none', 'mood' => in_array(@$p['mood'], self::MOOD, true) ? $p['mood'] : 'idle',
 			'bg' => $bg, 'bgimg' => $bgimg];
+		// бұрын бар аватарды не фонды өзі алып тастады: gift() қайта бермейді
+		if ($kind === 'none' && ($oldimg !== '' || !empty($j['no']))) $new['no'] = 1;
+		if ($bg === '' && ((string)@$j['bg'] !== '' || !empty($j['nobg']))) $new['nobg'] = 1;
 		if (@file_put_contents($file, json_encode($new), LOCK_EX) === false) { if ($img !== $oldimg) self::drop($img, $uid); if ($bgimg !== $oldbg) self::drop($bgimg, $uid); return 'save'; }
 		if ($img !== $oldimg) {
 			$st = mysqli_prepare(db::$connect, "UPDATE `user` SET img = ?, upd_dt = ? WHERE id = ?"); $dt = date('Y-m-d H:i:s');
