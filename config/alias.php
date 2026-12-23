@@ -92,11 +92,16 @@ function alias_gate() {
 	if ($user_id && in_array((int)$user_right['positions_id'], [8, 9], true) && preg_match('~^/orders/(dist|kitchen)/~', $self)) {
 		require_once __DIR__ . '/app_only.php';
 		if (app_only_on($company) && !app_only_skip()) app_only_page(@$GLOBALS['ui_lang'] == 'ru', $alias == 'ktc'
-			? ['/products/stop/' => t::w('Stop list', 'Стоп-лист'), '/waybill/' => t::w('Waybill', 'Накладной')] : ['/kassa/' => t::w('Cashbox', 'Касса')]);
+			? ['/products/stop/' => t::w('Stop list', 'Стоп-лист'), '/waybill/revision.php' => t::w('Revision', 'Ревизия')] : ['/kassa/' => t::w('Cashbox', 'Касса')]);
 	}
 
 	// Кухня: накладной мен ревизия тек жоба (бұрынғы Кухня сайтындағыдай) — қабылдау, төлем, ревизияны аяқтау админде
 	if ($alias == 'ktc') {
+		// Бағасы көрінетін накладной беттері поварға жабық (user 2026-12-23). Шеф-повардікі «+» ▸ Накладной терезесінде, бағасыз. Ревизия ашық
+		if ((int)@$user_right['positions_id'] === 9 && in_array($self, ['/waybill/index.php', '/waybill/item.php', '/waybill/print.php', '/waybill/get.php', '/waybill/ai.php'], true)) {
+			if (in_array($self, ['/waybill/get.php', '/waybill/ai.php'], true)) { http_response_code(403); header('Content-Type: application/json; charset=utf-8'); echo json_encode(['ok' => false, 'msg' => 'Кіру рұқсаты жоқ']); exit(); }
+			header('location: /waybill/revision.php'); exit();
+		}
 		if ($self == '/waybill/get.php') {
 			foreach (['unpost', 'pay', 'sync_sales', 'supplier_archive'] as $a) if (isset($_GET[$a])) { http_response_code(403); echo json_encode(['ok' => false, 'msg' => 'Кухняда рұқсат жоқ']); exit(); }
 			$_POST['post'] = 0;
