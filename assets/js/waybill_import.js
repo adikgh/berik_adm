@@ -651,6 +651,7 @@
 				list.forEach(function (f) { fd.append('f[]', f, f.name); });
 				o.data = fd; o.processData = false; o.contentType = false;
 			}
+			if (window.aiWait && aiWait.files) aiWait.files(list);
 			return $.ajax(o);
 		}).then(function (d) {
 			back();

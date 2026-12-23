@@ -1,0 +1,53 @@
+/* Накладнойды ЖИ оқу анимациясы (assets/js/wb_scan.js), user 2026-12-23. Қараңғы түстері осы файлдың соңында (tools/dark_css.py оны өткізіп жібереді). */
+.aiw.aiw_scan{ transition: opacity .45s ease; }
+.aiw_scan .aiw_b{ border-radius: 22px; padding: 18px 18px 16px; transform: translateY(10px) scale(.985); transition: transform .5s cubic-bezier(.22,.8,.3,1); }
+.aiw_scan.aiw_on .aiw_b{ transform: none; }
+.aiw_scan .aiw_p{ display: none; }
+.aiw_scan .aiw_t{ margin-top: 14px; transition: opacity .3s; }
+.aiw_scan .aiw_ft{ position: relative; height: 44px; margin-top: 6px; }
+.aiw_scan .aiw_ft > div{ position: absolute; left: 0; right: 0; top: 0; transition: opacity .6s ease; }
+.aiw_scan .aiw_s{ margin-top: 2px; }
+.aiw_scan .aiw_sum{ font-size: 26px; font-weight: 700; line-height: 40px; color: #08794b; opacity: 0; font-variant-numeric: tabular-nums; }
+.aiw_scan.aiw_fin .aiw_wt{ opacity: 0; }
+.aiw_scan.aiw_fin .aiw_sum{ opacity: 1; }
+
+.wbs{ position: relative; height: 236px; border-radius: 16px; background: #f3f7f4; overflow: hidden; }
+.wbs_p{ position: absolute; left: 50%; top: 12px; width: 156px; height: 212px; margin-left: -78px; border-radius: 8px; background: #fff; box-shadow: 0 6px 20px rgba(20,60,40,.12); transition: opacity .6s ease; }
+.wbs_p1{ overflow: hidden; animation: wbs_in .9s cubic-bezier(.22,.8,.3,1) both; }
+.wbs_p2{ transform: rotate(4deg) translate(6px, 2px); opacity: .7; }
+.wbs_p.wbs_off{ opacity: 0; }
+@keyframes wbs_in{ from{ opacity: 0; transform: translateY(14px) rotate(-3deg) scale(.96); } to{ opacity: 1; transform: none; } }
+.wbs_ln{ padding: 20px 16px; display: grid; gap: 12px; }
+.wbs_ln i{ display: block; height: 6px; border-radius: 3px; background: #e3e9e5; }
+.wbs_ln i:first-child{ height: 10px; margin-bottom: 6px; background: #cfe6da; }
+.wbs_im{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transition: opacity .6s ease; }
+.wbs_im_on{ opacity: 1; }
+
+.wbs_beam{ position: absolute; left: 50%; top: 0; width: 212px; height: 0; margin-left: -106px; transition: opacity .7s ease, width .8s ease, margin .8s ease; }
+.wbs_beam::before{ content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(14,167,104,0), #0EA768 25%, #5fd6a0 50%, #0EA768 75%, rgba(14,167,104,0)); }
+.wbs_beam::after{ content: ''; position: absolute; left: 0; right: 0; top: -30px; height: 60px; background: radial-gradient(50% 50% at 50% 50%, rgba(14,167,104,.3), rgba(14,167,104,0)); }
+.wbs_done .wbs_beam{ opacity: 0; }
+.wbs_cv{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.wbs_rows{ position: absolute; left: 14px; right: 14px; top: 12px; bottom: 12px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.wbs_r{ position: relative; height: 39px; flex: none; display: flex; align-items: center; gap: 8px; padding-bottom: 5px; box-sizing: border-box; font-size: 14px; color: #1c1f1d; text-align: left; opacity: 0; transform: translateY(-6px); transition: opacity .7s ease, transform .8s cubic-bezier(.22,.8,.3,1); }
+.wbs_r b{ flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wbs_r em{ font-style: normal; font-size: 12px; color: #767c78; white-space: nowrap; }
+.wbs_r > span{ font-weight: 700; white-space: nowrap; }
+.wbs_r u{ position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 3px; background: #0EA768; opacity: .55; transform: scaleX(0); transform-origin: 0 50%; transition: transform 1.1s .2s cubic-bezier(.22,.8,.3,1); }
+.wbs_r.wbs_on{ opacity: 1; transform: none; }
+.wbs_r.wbs_on u{ transform: none; }
+.wbs_r.wbs_more{ height: 28px; padding: 0; justify-content: center; font-size: 13px; font-weight: 600; color: #767c78; }
+
+.wbs_calm .wbs_beam, .wbs_calm .wbs_cv{ display: none; }
+.wbs_calm .wbs_p1{ animation: none; }
+
+html.bp-dark .aiw_scan .aiw_b{ background: #171c19; color: #e7ebe8; }
+html.bp-dark .aiw_scan .aiw_s, html.bp-dark .aiw_scan .aiw_h{ color: #8c958f; }
+html.bp-dark .aiw_scan .aiw_sum{ color: #3fd08f; }
+html.bp-dark .wbs{ background: #101512; }
+html.bp-dark .wbs_p{ background: #242b27; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+html.bp-dark .wbs_ln i{ background: #333b36; }
+html.bp-dark .wbs_ln i:first-child{ background: #2b5a43; }
+html.bp-dark .wbs_r{ color: #e7ebe8; }
+html.bp-dark .wbs_r em, html.bp-dark .wbs_r.wbs_more{ color: #8c958f; }
