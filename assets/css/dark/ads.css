@@ -16,4 +16,5 @@ html.bp-dark .ad_0{ color: #c8ccc4; }
 html.bp-dark .ad_help details{ border-top: 1px solid #262d29; }
 html.bp-dark .ad_help details:first-of-type{ border-top: 0; }
 html.bp-dark .ad_help a{ color: var(--b); }
+html.bp-dark .ad_page .lc_msg{ background: rgba(40,167,69,.12); color: #5ad877; }
 }
