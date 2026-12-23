@@ -4,7 +4,7 @@
 	var $p = function () { return $('.acp'); };
 
 	function open(tab) {
-		$('.ub1_lx').parent().removeClass('menu_act');
+		if ($(window).width() > 768) $('.ub1_lx').parent().removeClass('menu_act'); // телефонда «Аккаунт» беті артында ашық қалады
 		tabTo(tab || 'prof');
 		$p().addClass('acp_on').attr('aria-hidden', 'false');
 		$('#html').addClass('ovr_h');

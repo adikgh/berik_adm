@@ -99,6 +99,7 @@ html.bp-winter.bp-dark .mp_topc::before, html.bp-winter.bp-dark .ub1_lt::before,
 		--bm-rim: rgba(255,255,255,.09); --bm-hi: rgba(255,255,255,.24); --bm-pill: rgba(255,255,255,.11); --bm-lift: rgba(255,255,255,.17);
 		--bm-ink: #e9eeeb; --bm-on: #4ce6a7; --bm-sh: 0 10px 30px rgba(0,0,0,.45), 0 1px 4px rgba(0,0,0,.3);
 	}
+	html.bp-dark body .bm_blob::after{ background: conic-gradient(from 0deg, rgba(255,255,255,.4), rgba(214,255,236,.8) 45deg, rgba(160,255,214,.2) 105deg, transparent 150deg, rgba(150,255,212,.4) 185deg, rgba(150,255,212,.8) 225deg, rgba(160,255,214,.25) 280deg, transparent 325deg, rgba(255,255,255,.4)); }
 	html.bp-dark body .bm_qa{ background: rgba(24,30,27,.86); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 18px 48px rgba(0,0,0,.55); }
 	html.bp-dark body .bm_qa .qa_i:active{ background: rgba(255,255,255,.08); }
 }
