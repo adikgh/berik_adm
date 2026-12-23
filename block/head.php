@@ -62,6 +62,7 @@
 		}
 	} ?>
 <link rel="stylesheet" type="text/css" href="/assets/css/theme.css?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/css/theme.css')?>" />
+<link rel="stylesheet" type="text/css" href="/assets/css/lg.css?v=<?=@filemtime($_SERVER['DOCUMENT_ROOT'].'/assets/css/lg.css')?>" />
 <script>(function () {
 	var T = window.BP_THEME = <?=json_encode($bp_th)?>, d = document.documentElement, m = null, s = null;
 	try { m = localStorage.getItem('bp_theme'); s = localStorage.getItem('bp_snow'); } catch (e) {}

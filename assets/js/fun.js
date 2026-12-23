@@ -1,32 +1,88 @@
-// Хабарлама кассадағыдай (2026-11-03)
-// Хабарлама (toast): оң жақ жоғарыдан жылжып шығады, × жабады, 4 сек кейін өзі кетеді, тышқан үстінде тұрса тоқтайды
+// Хабарлама (toast), 2026-12-23: шыны хабарлар бір жинақта тұрады — жаңасы алдында, бұрынғылары артында.
+// Жинақты басса, тізім болып ашылады. × не саусақпен сырғыту жабады, 4 сек кейін өзі кетеді; тышқан үстінде не тізім ашық тұрса күтеді.
 // Түрі мәтінге қарай: сәтті (жасыл), қате (қызыл), қалғаны ескерту (сары). Қажет болса: mess('...', 'ok' | 'err' | 'warn')
-function mess(e, type) {
+// Қосымша: mess('...', 'ok', { sub: 'екінші жол', act: 'Ашу', href: '/waybill/' }) не { act: '...', fn: function(){} }
+// Көрінісі assets/css/lg.css, сырғытуы assets/js/lg.js
+var tstQ = [], tstTm = 0, tstIco = (function () {
+   function s(p, c) { return '<svg class="' + (c || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>' }
+   var x = '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'
+   return { ok: s('<path class="lg_draw" d="M5 12.8l4.6 4.7L19 7"/>'), err: s(x), x: s(x), warn: s('<path d="M12 6v7.5M12 18v.01"/>'), wait: s('<path d="M21 12a9 9 0 1 1-6.2-8.6"/>', 'lg_spin') }
+})()
+function mess(e, type, opt) {
+   opt = opt || {}
    var txt = $('<div>').html(e).text()
-   // «Сақталуда..», «Отправка..», «Фото жүктелуде..» — күту хабары: келесі хабар (нәтиже) шыққанда өзі жоғалады, екеуі қатар тұрмайды
+   // «Сақталуда..», «Отправка..», «Фото жүктелуде..» — күту хабары: нәтиже келгенде дәл сол хабардың мәтіні ауысады, екеуі қатар тұрмайды
    if (!type && /(\.\.|…)\s*$/.test(txt)) type = 'wait'
    if (!type) type = /сәтті|cәтті|сақтал|көшірілді|успешно/i.test(txt) ? 'ok' : (/қате|ошибка|error|байланыс/i.test(txt) ? 'err' : 'warn')
-   var ico = { ok: 'fa-check-circle', err: 'fa-times-circle', warn: 'fa-exclamation-triangle', wait: 'fa-spinner fa-spin' }[type]
    var box = $('.tst_box'); if (!box.length) box = $('<div class="tst_box"></div>').appendTo('body')
-   box.find('.tst_wait').remove()
-   box.find('.tst').filter(function(){ return $(this).data('t') === txt }).remove() // бірдей хабар қайталанбайды
-   var t = $('<div class="tst tst_' + type + '"><i class="far ' + ico + ' tst_i"></i><div class="tst_t"></div><div class="tst_x"><i class="far fa-times"></i></div><span class="tst_bar"></span></div>')
-   t.data('t', txt).find('.tst_t').html(e)
-   box.append(t); if (box.children().length > 3) box.children().first().remove()
-   var left = type == 'wait' ? 15000 : 4000, start = Date.now(), timer
-   function go(){ start = Date.now(); t.removeClass('tst_pause'); timer = setTimeout(close, left) }
-   function close(){ clearTimeout(timer); t.addClass('tst_out'); setTimeout(function(){ t.remove() }, 250) }
-   t.on('mouseenter', function(){ clearTimeout(timer); left -= Date.now() - start; t.addClass('tst_pause') }).on('mouseleave', go)
-   t.on('click', '.tst_x', close)
-   requestAnimationFrame(function(){ t.addClass('tst_in') }); go()
+   // бірдей хабар қайталанбайды: бұрынғысы алдыңғы орынға шығады
+   var old = tstQ.filter(function (q) { return q.wait || q.txt === txt })[0], t = old && old.el
+   if (!t) {
+      t = $('<div class="tst"><div class="tst_i"></div><div class="tst_m"><div class="tst_t"></div><div class="tst_s"></div></div><div class="tst_x">' + tstIco.x + '</div></div>')
+      old = { el: t }
+      t.on('click', '.tst_x', function (ev) { ev.stopPropagation(); tstClose(old) })
+      box.append(t)
+   } else tstQ.splice(tstQ.indexOf(old), 1)
+   old.txt = txt; old.wait = type == 'wait'; old.left = old.wait ? 15000 : (opt.act ? 7000 : 4000)
+   t.attr({ 'class': 'tst tst_' + type + (t.hasClass('tst_in') ? ' tst_in tst_new' : ''), role: type == 'err' ? 'alert' : 'status' })
+   t.find('.tst_i').html(tstIco[type])
+   t.find('.tst_t').html(e); t.find('.tst_s').text(opt.sub || '')
+   t.find('.tst_a').remove()
+   if (opt.act) $(opt.href ? '<a class="tst_a"></a>' : '<div class="tst_a"></div>').attr('href', opt.href || null).text(opt.act).insertAfter(t.find('.tst_m'))
+      .on('click', function (ev) { ev.stopPropagation(); if (opt.fn) opt.fn(); tstClose(old) })
+   tstQ.unshift(old)
+   while (tstQ.length > 5) tstClose(tstQ[tstQ.length - 1])
+   tstPlace()
+   if (!t.hasClass('tst_in')) { void t[0].offsetWidth; t.addClass('tst_in') }
+   if (!tstTm) tstTm = setInterval(tstTick, 200)
 }
-
-
-
-
-
-
-
+function tstClose(q) {
+   var i = tstQ.indexOf(q); if (i < 0) return
+   tstQ.splice(i, 1); q.el.addClass('tst_out')
+   setTimeout(function () { q.el.remove() }, 260)
+   tstPlace()
+}
+function tstTick() {
+   var box = $('.tst_box')
+   if (document.hidden || box.is('.tst_open') || box.find('.lg_hold').length || (matchMedia('(hover: hover)').matches && box.find('.tst:hover').length)) return
+   tstQ.slice().forEach(function (q) { if ((q.left -= 200) <= 0) tstClose(q) })
+}
+// орны: жинақта артқылары 10px төмен, сәл кішірек; тізімде бірінің астында бірі
+function tstPlace() {
+   var box = $('.tst_box'), n = tstQ.length, y = 0
+   if (!n) { clearInterval(tstTm); tstTm = 0 }
+   if (n < 2) tstOpen(false, 1)
+   var open = box.hasClass('tst_open')
+   if (open) y = 54
+   var h0 = 0
+   tstQ.forEach(function (q, i) {
+      var s = q.el[0].style; s.height = ''
+      var h = q.el[0].offsetHeight; if (!i) h0 = h
+      s.zIndex = 50 - i
+      s.setProperty('--y', (open ? y : i * 10) + 'px'); s.setProperty('--s', open ? 1 : 1 - i * .05)
+      q.el.toggleClass('tst_bk', !open && i > 0).toggleClass('tst_hid', !open && i > 2)
+      if (!open && i) s.height = h0 + 'px'
+      y += h + 10
+   })
+}
+function tstOpen(on, quiet) {
+   var box = $('.tst_box'); if (box.hasClass('tst_open') === on) return
+   box.toggleClass('tst_open', on); box.find('.tst_h').remove()
+   if (on) {
+      var w = { kz: ['Хабарламалар', 'Жинау', 'Бәрін жабу'], ru: ['Уведомления', 'Свернуть', 'Закрыть все'], en: ['Notifications', 'Show less', 'Clear all'], uz: ['Bildirishnomalar', 'Yig‘ish', 'Hammasini yopish'], ky: ['Билдирмелер', 'Жыйноо', 'Баарын жабуу'] }
+      w = w[window.ui_lang] || w.kz
+      var h = $('<div class="tst_h"><b></b><div class="tst_a"></div><div class="tst_x">' + tstIco.x + '</div></div>')
+      h.find('b').text(w[0]); h.find('.tst_a').text(w[1]).on('click', function () { tstOpen(false) })
+      h.find('.tst_x').attr('title', w[2]).on('click', function () { tstQ.slice().forEach(tstClose) })
+      box.append(h)
+   } else tstQ.forEach(function (q) { q.left = Math.max(q.left, 2000) })
+   if (!quiet) tstPlace()
+}
+$(document).on('click', function (e) {
+   var t = $(e.target).closest('.tst_box')
+   if (!t.length) return tstOpen(false)
+   if (!t.hasClass('tst_open') && tstQ.length > 1 && $(e.target).closest('.tst').length) tstOpen(true)
+})
 
 
 // 

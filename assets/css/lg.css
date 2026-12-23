@@ -1,0 +1,156 @@
+/* Шыны қозғалыстар (assets/js/lg.js), 2026-12-23. Үлгісі: Liquid Glass UI, github.com/bilalgursen/liquid-glass
+   (MIT, © 2026 Bilal Abdullah Gürşen). React/WebGL кодының өзі емес: қозғалыс ережелері біздің беттерге жеңіл етіп қайта жазылған.
+   Тек қозғалыс пен қысқа сәттегі шыны көрініс: түстер мен өлшемдер әр беттің өз CSS-інде қалады. */
+:root{
+	--lg-spring: cubic-bezier(.3,1.35,.45,1);
+	--lg-in: rgba(14,167,104,.13);
+	--lg-rim: rgba(255,255,255,.75);
+	--lg-hi: rgba(255,255,255,.95);
+	--lg-sh: 0 6px 16px rgba(8,121,75,.16), 0 1px 3px rgba(28,31,29,.1);
+}
+@supports (transition-timing-function: linear(0, 1)){
+	:root{ --lg-spring: linear(0, .036 4%, .132 8.4%, .54 20.4%, .741 27.2%, .892 34.6%, .953 38.8%, 1.0 43.4%, 1.026 48.4%, 1.036 54.4%, 1.03 63%, 1.006 81%, 1); }
+}
+html.bp-dark{ --lg-in: rgba(76,230,167,.15); --lg-rim: rgba(255,255,255,.2); --lg-hi: rgba(255,255,255,.38); --lg-sh: 0 6px 18px rgba(0,0,0,.4); }
+
+/* ---------- Батырма: басқанда сәл ісінеді, ұстап тартса саусаққа ереді (scale/translate-ті lg.js қояды) ---------- */
+.lg_p{ will-change: scale, translate; transition: background-color .15s, color .15s, opacity .15s, box-shadow .15s !important; }
+.lg_p:active{ transform: none !important; }
+
+/* ---------- Таңдағыш (Күн | Апта | Ай, табтар, чиптер): белгі шыны линза болып сырғиды ---------- */
+.lg_host{ position: relative; }
+.lg_seg{ touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.lg_seg a{ -webkit-user-drag: none; -webkit-touch-callout: none; }
+.lg_lens{
+	position: absolute; left: 0; top: 0; z-index: 3; margin: 0; padding: 0; pointer-events: none; will-change: transform, scale;
+	background: linear-gradient(180deg, var(--lg-rim), transparent 34%, transparent 74%, var(--lg-rim)) , var(--lg-in);
+	background-blend-mode: soft-light, normal;
+	box-shadow: inset 0 0 0 1px var(--lg-rim), inset 0 1.5px 1.5px var(--lg-hi), inset 0 -1.5px 3px var(--lg-in), var(--lg-sh);
+	transition: opacity .18s, box-shadow .2s;
+}
+.lg_lens.lg_out{ opacity: 0; }
+.lg_off, .lg_off:hover{ background-color: transparent !important; background-image: none !important; box-shadow: none !important; }
+.lg_host:has(.lg_lens) > :focus{ outline: none; }
+.lg_near{ color: var(--bp-green-ink, #08794b) !important; }
+.lg_host > *{ transition: background-color .18s, color .18s; }
+
+/* шетіне тірелмеген айналмалы жолдар: жиегі кесіліп қалмай, жайлап ериді */
+.lg_fade{ --l: 0px; --r: 0px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); }
+.lg_fade.lg_fl{ --l: 26px; }
+.lg_fade.lg_fr{ --r: 26px; }
+
+/* ---------- Қосқыштар: ұстағышы өткенде ісініп, шыныдай жылтырайды ---------- */
+.lc_sw i::after, .zp_sw i::after, .qr_sw span::after, .ob_sw i::after, .acc_sw::after{ transition: transform .42s var(--lg-spring), left .42s var(--lg-spring), background-color .2s !important; }
+.lg_flip i::after, .qr_sw.lg_flip span::after, .acc_sn.lg_flip .acc_sw::after{ animation: lg_knob .46s ease-in-out; }
+@keyframes lg_knob{
+	40%{ scale: 1.42 1.24; background-color: rgba(255,255,255,.72); box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), inset 0 -2px 3px rgba(14,167,104,.25), 0 3px 9px rgba(0,0,0,.2); }
+}
+
+/* ---------- Төменгі мәзір: түрі сол күйі, тек дөңгелек көшкенде сәл көтеріліп, жұмсақ қонады ---------- */
+@media (max-width: 768px){
+	body .bm_nav_c:not(.bm_drag):not(.bm_rs) .bm_pw{ transition: transform .46s var(--lg-spring); }
+	.lg_go .bm_pill{ animation: lg_pill .46s ease-out; }
+	@keyframes lg_pill{ 35%{ scale: 1.06 1.13; background-color: var(--bm-lift); box-shadow: inset 0 0 0 1px var(--bm-rim), inset 0 1.5px 1.5px var(--bm-hi), 0 6px 18px rgba(28,31,29,.14); } }
+	body .bm_pop.bm_pop_on{ transition: transform .5s var(--bp-ease), visibility 0s; }
+}
+
+/* ---------- Терезелер: төменнен жұмсақ шығады, басынан төмен сырғытса жабылады ---------- */
+.lg_sheet{ transition: translate .42s var(--bp-ease) !important; }
+.lg_sheet.lg_hold{ transition: none !important; }
+@media (max-width: 768px){
+	.qap_hd, .bm_pop_h, .rnp_pop_h, .pop_bl_c > .head_c{ touch-action: none; }
+	.qap .qap_c{ animation: lg_rise .46s var(--bp-ease); }
+	@keyframes lg_rise{ from{ transform: translateY(60%); } }
+	.pop_bl .pop_bl_c{ transition-duration: .42s; transition-timing-function: var(--bp-ease); }
+}
+@media (min-width: 769px){
+	.qap .qap_c{ animation: lg_open .4s var(--lg-spring); }
+	@keyframes lg_open{ from{ transform: translateY(10px) scale(.95); } }
+}
+
+/* ---------- Хабарлама (mess(), fun.js): шыны хабарлар жинағы, жаңасы алдында ---------- */
+.tst_box{ position: fixed; top: calc(16px + env(safe-area-inset-top, 0px)); right: 16px; z-index: 200000; width: 360px; max-width: calc(100vw - 24px); pointer-events: none; }
+.tst, .tst_h{
+	--c: #d98a1f; position: absolute; left: 0; right: 0; top: 0; box-sizing: border-box; display: flex; align-items: center; gap: 12px; color: #1c1f1d; pointer-events: auto;
+	background: rgba(255,255,255,.78); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+	box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), inset 0 1.5px 1px #fff, 0 0 0 1px rgba(28,31,29,.07), 0 14px 36px rgba(28,31,29,.14), 0 2px 6px rgba(28,31,29,.06);
+}
+.tst{
+	min-height: 60px; padding: 11px 12px 11px 14px; border-radius: 22px; overflow: hidden; cursor: default; touch-action: none; -webkit-user-select: none; user-select: none;
+	opacity: 0; transform: translateY(var(--y, 0px)) scale(.8); transform-origin: 50% 100%;
+	transition: transform .5s var(--lg-spring), opacity .22s ease-out, translate .42s var(--bp-ease), filter .15s;
+}
+.tst.tst_in{ opacity: 1; transform: translateY(var(--y, 0px)) scale(var(--s, 1)); }
+.tst.tst_bk{ cursor: pointer; background: #fbfcfb; -webkit-backdrop-filter: none; backdrop-filter: none; } /* бұлдырату тек алдыңғысында: телефонға ауыр емес */
+.tst.tst_bk > *{ opacity: 0; }
+.tst > *{ transition: opacity .2s; }
+.tst.tst_hid{ opacity: 0; pointer-events: none; }
+.tst.tst_out{ opacity: 0; filter: blur(8px); scale: 1.03; pointer-events: none; transition: opacity .16s, filter .16s, scale .16s, translate .25s; }
+.tst.lg_hold{ transition: none; }
+.tst.tst_new .tst_i, .tst.tst_new .tst_m{ animation: lg_in .32s var(--bp-ease); } /* «Сақталуда..» → «Сақталды» сол хабардың ішінде ауысады */
+.tst_ok{ --c: #0EA768; } .tst_err{ --c: #dc2626; } .tst_wait{ --c: #5b6b82; }
+.tst_i{ flex: 0 0 auto; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 14px; color: #fff; background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0) 60%) var(--c); box-shadow: inset 0 1px 1px rgba(255,255,255,.45); }
+.tst_wait .tst_i{ color: var(--c); background: rgba(91,107,130,.13); box-shadow: none; }
+.tst_i svg{ width: 18px; height: 18px; } .tst_x svg{ width: 15px; height: 15px; }
+.tst_m{ flex: 1; min-width: 0; }
+.tst_t{ font-size: 14px; font-weight: 600; line-height: 19px; overflow-wrap: anywhere; }
+.tst_s{ font-size: 13px; line-height: 18px; color: #6b716d; } .tst_s:empty{ display: none; }
+.tst_a{ flex: 0 0 auto; height: 32px; padding: 0 14px; display: flex; align-items: center; border-radius: 99px; font-size: 13px; font-weight: 600; white-space: nowrap; color: #08794b; background: rgba(14,167,104,.13); cursor: pointer; transition: background-color .15s, scale .3s var(--lg-spring); }
+.tst_a:hover{ color: #08794b; background: rgba(14,167,104,.2); }
+.tst_x{ flex: 0 0 auto; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 13px; color: #767c78; cursor: pointer; transition: background-color .15s, color .15s, scale .3s var(--lg-spring); }
+.tst_x:hover{ background: rgba(28,31,29,.07); color: #1c1f1d; }
+.tst_a:active, .tst_x:active{ scale: 1.08; }
+.tst_h{ z-index: 60; gap: 8px; height: 44px; padding: 0 8px 0 16px; border-radius: 22px; animation: lg_in .28s var(--bp-ease); }
+.tst_h b{ flex: 1; font-size: 14px; font-weight: 600; } .tst_h .tst_a{ height: 28px; }
+html.bp-dark .tst, html.bp-dark .tst_h{ color: #e7ebe8; background: rgba(20,26,23,.8); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 1.5px 1px rgba(255,255,255,.16), 0 16px 40px rgba(0,0,0,.5); }
+html.bp-dark .tst.tst_bk{ background: #18201c; }
+html.bp-dark .tst_s{ color: #9aa39d; }
+html.bp-dark .tst_a{ color: #4ce6a7; background: rgba(76,230,167,.15); } html.bp-dark .tst_a:hover{ background: rgba(76,230,167,.23); }
+html.bp-dark .tst_x{ color: #8c958f; } html.bp-dark .tst_x:hover{ color: #e7ebe8; background: rgba(255,255,255,.09); }
+html.bp-dark .tst_wait .tst_i{ color: #b4bcc6; background: rgba(255,255,255,.1); }
+@media (max-width: 768px){ .tst_box{ top: calc(10px + env(safe-area-inset-top, 0px)); left: 0; right: 0; margin: 0 auto; width: calc(100vw - 24px); max-width: 420px; } }
+
+/* күн ауыстырғыш (‹ Бүгін ›): жазуды оңға-солға сырғытса, күн ауысады */
+.st_nav_t, .bdt_main{ touch-action: pan-y; }
+.lg_date{ transition: translate .32s var(--lg-spring), opacity .2s; }
+.lg_date.lg_hold{ transition: none; }
+
+/* ---------- Тамшы батырма (Action Button): → бөлек тамшы, басқанда қосылады, соңында ✓ ---------- */
+.qap_btn.lg_a, .dr_go.lg_a{ --d: 50px; position: relative; isolation: isolate; height: var(--d); overflow: visible; background: transparent; border: 0; border-radius: 99px; box-shadow: none; padding: 0; color: #fff; filter: none; }
+.lg_a:hover{ filter: none; }
+.qap_btn.lg_a.qap_wait, .dr_go.lg_a.qap_wait{ opacity: 1; }
+.qap_btns:has(.lg_a) .qap_btn2{ border-radius: 99px; }
+@media (max-width: 768px){ .qap_btns .qap_btn2:not(:only-child){ flex: 0 0 auto; padding: 0 16px; font-size: 15px; } .qap_btn.lg_a{ font-size: 15px; } }
+.lg_a_g, .lg_a_g i{ position: absolute; inset: 0; pointer-events: none; }
+.lg_a_g{ z-index: -1; }
+.lg_a_g i{ border-radius: 99px; background: linear-gradient(#17b877, #0ea768 52%, #0b9a5f); }
+.lg_a_g i:first-child{ right: calc(var(--d) + 8px); transition: right .5s var(--lg-spring); }
+.lg_a_g i:last-child{ left: auto; width: var(--d); transition: scale .4s var(--lg-spring); }
+.lg_a_g i::after{ content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1.5px 1.5px rgba(255,255,255,.5), inset 0 -2px 5px rgba(186,255,222,.32); transition: opacity .2s; }
+.lg_a:not([data-s="idle"]) .lg_a_g i:first-child{ right: 0; }
+.lg_a:not([data-s="idle"]) .lg_a_g i:last-child::after, .lg_a.lg_goo .lg_a_g i::after{ opacity: 0; }
+.lg_a.lg_goo .lg_a_g{ filter: url(#lg_goo); }
+.lg_a:not(.qap_wait):hover .lg_a_g i:last-child{ scale: 1.04; }
+.lg_a_t{ position: absolute; inset: 0 calc(var(--d) + 8px) 0 0; display: flex; align-items: center; justify-content: center; white-space: pre; transition: right .45s var(--bp-ease); }
+.lg_a:not([data-s="idle"]) .lg_a_t{ right: 22px; }
+.lg_a_i{ position: absolute; right: 0; top: 0; width: var(--d); height: var(--d); display: flex; align-items: center; justify-content: center; transition: translate .45s var(--bp-ease); }
+.lg_a:not([data-s="idle"]) .lg_a_i{ translate: -6px 0; }
+.lg_a_i svg{ width: 20px; height: 20px; }
+.lg_sw_in, .lg_a_t b{ animation: lg_in .28s var(--bp-ease) both; }
+.lg_a_t b{ font-weight: inherit; animation-delay: calc(var(--c) * 12ms); }
+@keyframes lg_in{ from{ opacity: 0; filter: blur(8px); } }
+.lg_spin{ animation: lg_spin .8s linear infinite; }
+@keyframes lg_spin{ to{ transform: rotate(1turn); } }
+.lg_draw{ stroke-dasharray: 26; animation: lg_draw .42s .1s var(--bp-ease) both; }
+@keyframes lg_draw{ from{ stroke-dashoffset: 26; } to{ stroke-dashoffset: 0; } }
+.lg_a[data-s="ok"]{ animation: lg_pop .6s ease-in-out; }
+@keyframes lg_pop{ 38%{ scale: 1.03 1.07; } }
+
+#lg_wave{ position: fixed; inset: 0; width: 100%; height: 100%; z-index: 199990; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce){
+	.lg_flip i::after, .lg_flip span::after, .lg_flip .acc_sw::after, .lg_go .bm_pill, .qap .qap_c, .lg_a, .lg_a_t b, .lg_sw_in, .lg_draw, .tst *, .tst_h{ animation: none !important; }
+	.tst{ transition: opacity .2s !important; }
+	.lg_a_g i, .lg_a_t, .lg_a_i, .lc_sw i::after, .zp_sw i::after, .qr_sw span::after, .ob_sw i::after, .acc_sw::after, .bm_nav_c .bm_pw{ transition: none !important; }
+}
+@media print{ #lg_wave, .lg_lens{ display: none !important; } }

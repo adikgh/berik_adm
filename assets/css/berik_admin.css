@@ -362,35 +362,8 @@ tr.k_cr_det > td{ height: auto; padding: 10px 20px 16px; background: #f6f7f5; }
 .pcard_ta{height:auto;min-height:84px;padding:10px 12px;line-height:1.45;resize:vertical}
 .form_im textarea.pre_desc{ height: auto; min-height: 120px; padding: 16px 16px; line-height: 1.45; resize: vertical; font: inherit; width: 100%; box-sizing: border-box; }
 
-/* Хабарлама (toast): кассадағыдай, оң жақ астынан шығады (2026-11-03) */
+/* Хабарлама (toast): көрінісі lg.css-те (2026-12-23) */
 .bl_mess{ display: none !important; }
-.tst_box{ position: fixed; top: 16px; right: 16px; z-index: 200000; display: flex; flex-direction: column; gap: 10px; width: 360px; max-width: calc(100vw - 32px); pointer-events: none; }
-.tst{ --c: #e9a23b; position: relative; display: flex; align-items: center; gap: 12px; padding: 16px 12px 16px 16px; background: #fff; border-radius: 12px; box-shadow: var(--bp-pop); border-left: 4px solid var(--c); overflow: hidden; pointer-events: auto; opacity: 0; transform: translateX(40px) scale(.96); transition: opacity .25s ease, transform .3s cubic-bezier(.22,1,.36,1); }
-.tst.tst_in{ opacity: 1; transform: none; }
-.tst.tst_out{ opacity: 0; transform: translateX(40px); transition: opacity .2s ease, transform .2s ease; }
-.tst_ok{ --c: #0EA768; } .tst_err{ --c: #dc2626; } .tst_warn{ --c: #e9a23b; }
-.tst_i{ flex: 0 0 auto; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 16px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, #fff); }
-.tst_t{ flex: 1; min-width: 0; font-size: 14px; font-weight: 500; line-height: 19px; color: #1c1f1d; }
-.tst_x{ flex: 0 0 auto; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 8px; color: #767c78; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s, opacity .15s, transform .15s, visibility .15s; }
-.tst_x:hover{ background: #f1f3f0; color: #1c1f1d; }
-.tst_bar{ position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--c); opacity: .5; transform-origin: left; animation: tst_bar 4s linear forwards; }
-.tst.tst_pause .tst_bar{ animation-play-state: paused; }
-@keyframes tst_bar{ from{ transform: scaleX(1); } to{ transform: scaleX(0); } }
-@media (max-width: 768px){ .tst_box{ top: 10px; right: 10px; left: 10px; width: auto; } }
-/* Хабарлама: төменгі жақта, астынан жылжып шығады */
-.tst_box{ top: auto; bottom: 16px; }
-.tst{ transform: translateY(30px) scale(.96); }
-.tst.tst_in{ transform: none; }
-.tst.tst_out{ transform: translateY(30px); }
-/* «Сақталуда..» сияқты күту хабары: келесі хабар шыққанда өзі жоғалады (2026-11-19) */
-.tst_wait{ --c: #5b6b82; } .tst_wait .tst_bar{ display: none; }
-/* Мобильде хабар жоғарыда, ортада, үстінен түседі (2026-11-19) */
-@media (max-width: 768px){
-	.tst_box{ top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: calc(100vw - 20px); max-width: 420px; }
-	.tst{ transform: translateY(-30px) scale(.96); }
-	.tst.tst_in{ transform: none; }
-	.tst.tst_out{ transform: translateY(-30px); }
-}
 
 /* Растау терезесі (ask): браузердің confirm орнына (2026-11-03) */
 .ask_bg{ position: fixed; inset: 0; z-index: 200001; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(16,24,40,.45); opacity: 0; transition: opacity .2s; }
@@ -485,18 +458,6 @@ body .mp_topc .mp_dd_i_act i{ color: var(--bp-green); }
 .footer .gprog_heart{ color: #e5484d; }
 @media (min-width: 769px){ .footer_br .gprog_bl{ margin-right: 48px; } } /* ортадағы карточка оң жақтан кесілмесін */
 
-/* Хабарлама мобильде: жоғарғы ортадан түседі, × дөңгелек батырма астыңғы шеттің ортасында (2026-12-05) */
-@media (max-width: 768px){
-	.tst_box, body:has(.cash_bl1) .tst_box{ top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: calc(100vw - 20px); max-width: 420px; gap: 26px; }
-	.tst{ justify-content: center; gap: 10px; padding: 14px 16px 22px; border-left: 0; overflow: visible; transform: translateY(-30px) scale(.96); }
-	.tst.tst_in{ transform: none; }
-	.tst.tst_out{ transform: translateY(-30px); }
-	.tst_i{ width: 28px; height: 28px; font-size: 14px; }
-	.tst_t{ flex: 0 1 auto; text-align: center; }
-	.tst_x{ position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid #e6e8e4; box-shadow: 0 4px 10px rgba(16,24,40,.12); color: #545a56; font-size: 15px; }
-	.tst_x:hover, .tst_x:active{ background: #f1f3f0; color: #1c1f1d; }
-	.tst_bar{ top: 0; bottom: auto; border-radius: 12px 12px 0 0; }
-}
 
 /* ---------- Шыны шапка + баяу қозғалатын фон (user 2026-12-21) ---------- */
 /* Бет жоғарыда тұрғанда шапка бұрынғыдай. Айналдырса (body.ah_scr, block/menu.php JS) астынан өткен мазмұн бұлдырап көрінеді */
@@ -563,9 +524,7 @@ body::before{ content: ''; position: fixed; z-index: -1; inset: -20%; pointer-ev
 .acc_menu .menu_ci:hover, .bsel_i:hover{ background: rgba(28,31,29,.05); }
 .acc_menu .acc_hd_i:hover{ background: var(--bp-green-bg); }
 .acc_menu .acc_hd_x:hover{ background: #fdecec; }
-.tst{ background: var(--bp-glass-pop); -webkit-backdrop-filter: var(--bp-glass-blur); backdrop-filter: var(--bp-glass-blur); }
 /* Мобильде аккаунт мәзірі төменнен шығатын парақ: ақ қалады (тұтқасы ақ) */
 @media (max-width: 768px){
 	.ub1_lx .menu_c.acc_menu, .menu_act .ub1_lx .menu_c.acc_menu{ background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -10px 40px rgba(0,0,0,.18); }
-	.tst{ background: #fff; }
 }
