@@ -9,8 +9,10 @@
 	class dday {
 		const T = 'company_daily_report';
 		// сақталатын сандар (kassa/daily.php осы аттармен көрсетеді)
-		public static $keys = ['sales', 'red', 'halyk', 'bank', 'nal', 'minus', 'exp', 's_exp', 'cour', 's_cour', 'rows', 'orders', 'mkt_rate', 'mkt_row', 's_mkt', 's_acc', 's_all', 's_owe', 'give_l', 'give_r', 's_give', 'left'];
+		public static $keys = ['sales', 'red', 'halyk', 'bank', 'nal', 'minus', 'exp', 's_exp', 'cour', 's_cour', 'rows', 'orders', 'mkt_rate', 'mkt_row', 's_mkt', 's_acc', 's_all', 's_owe', 'give_l', 'give_r', 's_give', 'left', 's_av'];
 
+		// Курьердің авансы company_pnl-де: dr_av_<user id>, жүйеде жоқ адам — аты бойынша (user 2026-12-23)
+		public static function av_ok($k) { return (bool)preg_match('/^dr_av_(\d{1,10}|n[0-9a-f]{8})$/', (string)$k); }
 		public static function net($x) { return $x['a'] + $x['plus'] - $x['minus']; }
 		public static function tables() { rnp_table(); zpay::table(); zpay::tpl_table(); zpay::payout_table(); zpay::adj_table(); }
 
@@ -37,7 +39,7 @@
 			$c_names = ksnap::names(array_merge(array_keys($day['c']), array_keys($saved)));
 			foreach ($day['c'] + $saved as $uid => $x) {
 				$a = isset($saved[$uid]) ? (int)$saved[$uid]['salary'] : (int)$x['pay_delivery'];
-				if ($a > 0) $cour[] = ['n' => (string)($w_uid[(int)$uid] ?? ($c_names[$uid] ?? '#'.$uid)), 'a' => $a, 'plus' => 0, 'minus' => 0];
+				if ($a > 0) $cour[] = ['n' => (string)($w_uid[(int)$uid] ?? ($c_names[$uid] ?? '#'.$uid)), 'a' => $a, 'plus' => 0, 'minus' => 0, 'k' => 'dr_av_'.(int)$uid];
 			}
 
 			// есептелген жалақы: күндік / апталық / айлық жазбаның осы күнге тиесілі бөлігі
@@ -59,7 +61,7 @@
 				$v = (int)$r['amount']; $f = $r['kind'] == 'f' ? 'minus' : 'plus'; $rk = (string)$r['row_key'];
 				if ($rk === '') { // ОПиУ жолы жоқ — курьер
 					foreach ($cour as $i => $c) if ($lc($c['n']) === $lc($r['name'])) { $cour[$i][$f] += $v; continue 2; }
-					$cour[] = ['n' => $r['name'], 'a' => 0, 'plus' => $f == 'plus' ? $v : 0, 'minus' => $f == 'minus' ? $v : 0];
+					$cour[] = ['n' => $r['name'], 'a' => 0, 'plus' => $f == 'plus' ? $v : 0, 'minus' => $f == 'minus' ? $v : 0, 'k' => 'dr_av_n'.hash('crc32b', $lc($r['name']))];
 					continue;
 				}
 				$add($r['name'], $rk, $f, $v);
@@ -69,6 +71,7 @@
 			$pnl = [];
 			$q = db::query("select row_key, SUM(amount) as a from company_pnl where company_id = '$cmp' and `plan` = 0 and `day` = '$d' group by row_key");
 			while ($q && $r = mysqli_fetch_assoc($q)) $pnl[$r['row_key']] = (int)$r['a'];
+			$s_av = 0; foreach ($cour as $i => $c) $s_av += $cour[$i]['av'] = $pnl[$c['k']] ?? 0;
 			uasort($staff, function ($a, $b) use ($w_by, $lc) { return [$w_by[$lc($a['n'])]['ord'] ?? 9999, $a['n']] <=> [$w_by[$lc($b['n'])]['ord'] ?? 9999, $b['n']]; });
 
 			// ---------- Расход: әр жазба жеке, сосын ОПиУ-ға тікелей жазылған шығын ----------
@@ -129,7 +132,11 @@
 			$give_l = $give_r = [];
 			foreach ($rows as $x) if ($x['a'] > 0) $give_l[] = ['n' => $x['n'], 'p' => $x['p'], 'r' => $x['r']];
 			if ($s_mkt) $give_l[] = ['n' => t::w('Marketing', 'Маркетинг'), 'p' => 0, 'r' => $s_mkt];
-			foreach ($cour as $x) { $p = $c_paid[$lc($x['n'])] ?? 0; $give_r[] = ['n' => $x['n'], 'p' => $p, 'r' => max(0, $net($x) - $p)]; }
+			// Аванс — осы күнгі жалақының алдын ала берілген бөлігі: тек қолға берілетіннен шегеріледі, Қалдыда курьер жалақысы онсыз да толық тұр
+			foreach ($cour as $x) { // реті $cour-мен бірдей
+				$p = $c_paid[$lc($x['n'])] ?? 0; $r = max(0, $net($x) - $p - $x['av']);
+				$give_r[] = ['n' => $x['n'], 'p' => $p, 'av' => $x['av'], 'r' => $r]; // r — «Остаток» (user 2026-12-23): аванс алса, алатын ақшасынан азаяды
+			}
 			$s_give = array_sum(array_column($give_l, 'r')) + array_sum(array_column($give_r, 'r'));
 			$left = $sales - $red - $halyk - $bank - $s_exp - $s_cour - $s_all - $nal;
 
