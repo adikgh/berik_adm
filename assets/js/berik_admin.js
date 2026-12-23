@@ -239,7 +239,7 @@ $(document).ready(function() {
 
 	// аккаунт мәзірінің ішін басқанда жабылмасын (сілтемелерден басқа)
 	$('html').on('click', '.acc_hd, .acc_lang_h', function(e) { if (!$(e.target).closest('.acc_hd_b, .ac_open').length) e.stopPropagation(); }); // .acc_hd_b: Аккаунт (попап) / Шығу батырмалары
-	$(document).on('click', function(e) { if (!$(e.target).closest('.ub1_lx').length) $('.ub1_lx').parent().removeClass('menu_act'); });
+	$(document).on('click', function(e) { if ($(window).width() > 768 && !$(e.target).closest('.ub1_lx').length) $('.ub1_lx').parent().removeClass('menu_act'); });
 
 	// касса: курьердің заказдарын ашу / жабу
 	$('html').on('click', '.k_cr_tg', function() {

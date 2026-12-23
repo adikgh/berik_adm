@@ -2,10 +2,8 @@
    Тек @media ішінде, сондықтан компьютердегі көрініс өзгермейді.
    Төменгі мәзірді berik_mobile.js құрастырады. */
 
-.bm_nav, .bm_back, .bm_grid, .bm_comp, .bm_pop, .bm_qa{ display: none; }
-/* сандар біркелкі ауысуы үшін: пилюля орны мен «+» ені (төменгі мәзір) */
-@property --bm-i{ syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --bm-s{ syntax: '<number>'; inherits: true; initial-value: 0; }
+.bm_nav, .bm_back, .bm_grid, .bm_comp, .bm_pop, .bm_qa, .bm_st{ display: none; }
+/* біркелкі ауысуы үшін: «+» ені (төменгі мәзір) */
 @property --bm-p{ syntax: '<length>'; inherits: true; initial-value: 0px; }
 
 @media (max-width: 768px){
@@ -47,22 +45,21 @@
 		--bm-ink: #1c1f1d; --bm-on: #08794b; --bm-sh: 0 10px 30px rgba(28,31,29,.16), 0 1px 4px rgba(28,31,29,.07);
 		--bm-ease: cubic-bezier(.3,1.25,.45,1);
 		display: block; position: fixed; z-index: 6900;
-		left: 14px; right: 14px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 6px));
+		left: 10px; right: 10px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 6px));
 		pointer-events: none;
 	}
 	.bm_nav_c{
 		pointer-events: auto; position: relative;
-		--bm-p: 0px; --bm-gp: 0px; --bm-sw: 100%; --bm-bw: calc((100% - 8px) / var(--bm-n, 4)); /* «+» ені, арасы, бір шынының ені, бір батырманың ені */
+		--bm-p: 0px; --bm-sw: 100%; /* «+» орнының ені, «+»-тің бір жағының ені */
 		width: 100%; max-width: 460px; height: 64px; margin: 0 auto;
-		display: flex; gap: var(--bm-gp);
+		display: flex;
 		touch-action: none; -webkit-touch-callout: none; /* саусақпен сырғытқанда бет айналмасын, сілтеме терезесі шықпасын */
 		transition: width .38s var(--bm-ease), height .38s var(--bm-ease), --bm-p .38s var(--bm-ease);
 	}
-	/* үшке бөлінген түрі: шыны · «+» · шыны */
-	.bm_split{ --bm-p: 64px; --bm-gp: 8px; --bm-sw: calc((100% - var(--bm-p) - 2 * var(--bm-gp)) / 2); --bm-bw: calc((var(--bm-sw) - 8px) / 2); }
+	/* ортасында «+» бар түрі: шыны бүтін, «+» үстіне қонып тұрады */
+	.bm_split{ --bm-p: 58px; --bm-sw: calc((100% - var(--bm-p)) / 2); }
 	.bm_g{ position: relative; flex: 1 1 0; min-width: 0; display: flex; padding: 4px; }
-	.bm_bg{ position: absolute; top: 0; bottom: 0; left: 0; width: var(--bm-sw); border-radius: 32px; box-shadow: var(--bm-sh); pointer-events: none; }
-	.bm_bg + .bm_bg{ left: auto; right: 0; }
+	.bm_bg{ position: absolute; inset: 0; border-radius: 32px; box-shadow: var(--bm-sh); pointer-events: none; }
 	.bm_lens, .bm_glass, .bm_rim{ position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 	.bm_lens{ background: var(--bm-lens); -webkit-backdrop-filter: blur(5px) saturate(210%) brightness(1.08); backdrop-filter: blur(5px) saturate(210%) brightness(1.08); }
 	.bm_glass{
@@ -71,21 +68,31 @@
 		-webkit-mask-image: linear-gradient(transparent 3px, #000 20px, #000 calc(100% - 9px), rgba(0,0,0,.35)); mask-image: linear-gradient(transparent 3px, #000 20px, #000 calc(100% - 9px), rgba(0,0,0,.35));
 	}
 	.bm_rim{ box-shadow: inset 0 0 0 1px var(--bm-rim), inset 0 1.5px 1.5px var(--bm-hi), inset 0 -1px 2px var(--bm-rim); }
-	/* белсенді батырманың астындағы дөңгелек: басқанда жаңа орнына сырғып барады */
-	.bm_pill{
-		position: absolute; top: 4px; bottom: 4px; left: 4px; width: var(--bm-bw);
-		border-radius: 28px; background: var(--bm-pill); transform: translateX(calc(var(--bm-i, 0) * 100% + var(--bm-s, 0) * (8px + var(--bm-p) + 2 * var(--bm-gp))));
-		transition: --bm-i .38s var(--bm-ease), --bm-s .38s var(--bm-ease), scale .2s, box-shadow .2s, background-color .2s; pointer-events: none;
+	/* белсенді батырманың астындағы дөңгелек: басқанда жаңа орнына сырғып барады. Ені сол батырманың жазуына қарай (berik_mobile.js layout()).
+	   Орны transform-мен жылжиды: бет айналдырғандағыдай жеңіл, шыны қабаттар қайта салынбайды */
+	.bm_pw{
+		position: absolute; inset: 0; pointer-events: none; will-change: transform;
+		transform: translateX(calc(4px + var(--l, 0) * (var(--bm-sw) - 8px) + var(--s, 0) * (var(--bm-sw) + var(--bm-p))));
+		transition: transform .38s var(--bm-ease);
 	}
-	/* ұстап сырғыту: дөңгелек көтеріліп, саусақпен бірге жүреді */
+	.bm_pill{
+		position: absolute; top: 4px; bottom: 4px; left: 0; width: calc(var(--r, .5) * (var(--bm-sw) - 8px));
+		border-radius: 28px; background: var(--bm-pill);
+		transition: width .38s var(--bm-ease), scale .2s, box-shadow .2s, background-color .2s;
+	}
+	.bm_rs .bm_pw{ transition: none; }
+	.bm_rs .bm_pill{ transition: scale .2s, box-shadow .2s, background-color .2s; }
+	/* ұстап сырғыту: дөңгелек көтеріліп, саусақпен бірге жүреді (әр кадрда berik_mobile.js dragFrame()) */
+	.bm_drag .bm_pw{ transition: none; }
 	.bm_drag .bm_pill{
 		scale: 1.07 1.16; background: var(--bm-lift);
 		box-shadow: inset 0 0 0 1px var(--bm-rim), inset 0 1.5px 1.5px var(--bm-hi), 0 6px 18px rgba(28,31,29,.16);
-		transition: --bm-i .09s linear, --bm-s .09s linear, scale .2s, box-shadow .2s, background-color .2s;
+		transition: scale .2s, box-shadow .2s, background-color .2s;
 	}
+	body.bm_still::before{ animation-play-state: paused; }
 	.bm_drag .bm_i:active{ transform: none; }
 	.bm_i{
-		position: relative; flex: 1 1 0; min-width: 0; height: 100%; border-radius: 28px; letter-spacing: -.1px;
+		position: relative; flex: 1 1 0; min-width: 0; height: 100%; border-radius: 28px; letter-spacing: -.1px; -webkit-user-drag: none;
 		display: flex; flex-direction: column; align-items: center; justify-content: center;
 		color: var(--bm-ink); font-size: 11px; font-weight: 500; line-height: 14px;
 		-webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; touch-action: none; user-select: none; -webkit-user-select: none;
@@ -93,22 +100,37 @@
 	}
 	.bm_i i{ font-size: 21px; line-height: 1; }
 	.bm_i span{
-		max-width: 100%; height: 14px; margin-top: 5px; padding: 0 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+		max-width: 100%; height: 14px; margin-top: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 		transition: height .3s ease, margin .3s ease, opacity .2s ease;
 	}
 	.bm_i:active{ transform: scale(.93); }
 	.bm_i:focus, .bm_tile:focus, .bm_pop_i:focus{ outline: none; }
 	.bm_i:focus-visible{ box-shadow: 0 0 0 2px var(--bm-on); }
-	.bm_act{ color: var(--bm-on); font-weight: 600; }
+	.bm_act{ color: var(--bm-on); }
+	.bm_act, .bm_meas .bm_i{ font-weight: 600; }
 	.bm_act i{ font-weight: 400; } /* жұқа иконка, белсендісі сәл қалыңырақ */
-	/* Ортадағы жасыл «+»: сұйық тамшы (canvas, berik_mobile.js liquid()). Жиегі баяу толқып айналады, жанып-өшпейді, өлшемі өзгермейді
-	   (user 2026-12-23). «+» белгісі орнында тұрады, басқанда «×» болады */
+	/* Ортадағы жасыл «+»: тегіс дөңгелек, жиегінде жұқа шыны жарық (жоғары оң, төменгі сол), мәзірден сәл көтеріліп тұрады.
+	   Көбіне тыныш, арасында бір рет жай толқиды (.bm_wave, berik_mobile.js). «+» басқанда «×» болады (user 2026-12-23) */
 	.bm_plus{
-		position: relative; flex: 0 0 var(--bm-p); width: var(--bm-p); height: 100%; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; outline: none; box-shadow: none;
-		-webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; transition: transform .25s var(--bm-ease);
+		position: relative; flex: 0 0 var(--bm-p); width: var(--bm-p); height: var(--bm-p); margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; outline: none; box-shadow: none;
+		align-self: center; top: -14px;
+		-webkit-appearance: none; appearance: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; transition: transform .25s var(--bm-ease), top .38s var(--bm-ease);
 	}
-	.bm_plus:active{ transform: scale(.93); }
-	.bm_plus canvas{ position: absolute; left: -25%; top: -25%; width: 150%; height: 150%; pointer-events: none; }
+	.bm_plus:active{ transform: scale(.95); }
+	.bm_blob{ position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(#12b271, #0ea768 55%, #12b874); box-shadow: 0 8px 20px rgba(8,121,75,.3), 0 2px 5px rgba(28,31,29,.14); pointer-events: none; }
+	.bm_blob::after{
+		content: ''; position: absolute; inset: 0; padding: 2px; border-radius: inherit;
+		background: conic-gradient(from 0deg, rgba(255,255,255,.55), rgba(214,255,236,.95) 45deg, rgba(160,255,214,.25) 105deg, transparent 150deg, rgba(150,255,212,.5) 185deg, rgba(150,255,212,.95) 225deg, rgba(160,255,214,.3) 280deg, transparent 325deg, rgba(255,255,255,.55));
+		-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+		mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+	}
+	.bm_wave{ animation: bm_wave 3.2s ease-in-out; }
+	@keyframes bm_wave{
+		20%{ border-radius: 45% 55% 53% 47% / 53% 46% 54% 47%; }
+		42%{ border-radius: 54% 46% 46% 54% / 46% 55% 45% 54%; }
+		64%{ border-radius: 48% 52% 55% 45% / 54% 48% 52% 46%; }
+		84%{ border-radius: 51% 49% 48% 52% / 49% 51% 49% 51%; }
+	}
 	.bm_plus svg{ position: absolute; left: 50%; top: 50%; width: 38%; height: 38%; margin: -19% 0 0 -19%; pointer-events: none; transition: transform .42s var(--bm-ease); }
 	.bm_plus[aria-expanded="true"] svg{ transform: rotate(135deg); }
 	.bm_plus:focus-visible{ outline: 2px solid var(--bm-on); outline-offset: 4px; }
@@ -116,7 +138,7 @@
 	/* «+» тізімі: шыны терезе «+»-тен өсіп шығады */
 	.bm_qa{
 		display: grid; gap: 2px; position: fixed; z-index: 6915; left: 0; right: 0; margin: 0 auto; width: min(320px, calc(100% - 28px)); box-sizing: border-box; padding: 8px;
-		bottom: calc(max(12px, env(safe-area-inset-bottom) - 6px) + 78px); border-radius: 26px;
+		bottom: calc(max(12px, env(safe-area-inset-bottom) - 6px) + 90px); border-radius: 26px;
 		background: rgba(255,255,255,.84); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), 0 18px 48px rgba(28,31,29,.24);
 		-webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
 		transform-origin: 50% calc(100% + 40px); transform: scale(.3); opacity: 0; visibility: hidden;
@@ -128,35 +150,42 @@
 	/* кішірейген күйі */
 	.bm_min .bm_nav_c{ width: 68%; height: 46px; }
 	.bm_min .bm_split{ width: 76%; --bm-p: 46px; }
+	.bm_min .bm_plus{ top: -9px; }
 	.bm_min .bm_i span{ height: 0; margin-top: 0; opacity: 0; }
 	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))){ .bm_nav{ --bm-lens: #fff; } }
-	@media (prefers-reduced-motion: reduce){ .bm_nav_c, .bm_pill, .bm_i, .bm_i span, .bm_qa, .bm_qa_on, .bm_plus svg{ transition: none; } }
+	@media (prefers-reduced-motion: reduce){ .bm_nav_c, .bm_pw, .bm_pill, .bm_i, .bm_i span, .bm_qa, .bm_qa_on, .bm_plus, .bm_plus svg{ transition: none; } .bm_wave{ animation: none; } }
 
-	/* ---------- «Тағы» парағы: аккаунт мәзірі төменнен шығады ---------- */
+	/* топ тізімі мен «+» ашылғанда артқы бет күңгірттенеді */
 	.bm_back{
 		display: block; position: fixed; inset: 0; z-index: 6905;
 		background: rgba(17,24,39,.42); opacity: 0; visibility: hidden; transition: background-color .2s, border-color .2s, color .2s, opacity .2s, transform .2s, visibility .2s;
 	}
 	.bm_open .bm_back{ opacity: 1; visibility: visible; }
-	.bm_open .aheader{ z-index: 6920; }
 
-	.ub1_lx .menu_c.acc_menu, .menu_act .ub1_lx .menu_c.acc_menu{
-		position: fixed; top: auto; left: 0; right: 0; bottom: 0;
-		z-index: 6915; width: 100%; max-height: 82vh; max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain;
-		-webkit-overflow-scrolling: touch;
-		padding: 0 16px calc(124px + env(safe-area-inset-bottom));
-		border: 0; border-radius: 22px 22px 0 0;
-		box-shadow: 0 -10px 40px rgba(0,0,0,.18);
-		transform: translateY(105%); transition: transform .25s ease, opacity .2s, visibility .2s;
+	/* ---------- «Аккаунт» («Тағы»): бөлек бет сияқты, экранның басынан (user 2026-12-23) ----------
+	   body.bm_acc: беттің өзі жасырылып, орнына аккаунт мәзірі тұрады, сондықтан бүкіл бет кәдімгідей айналады */
+	.ub1_lx .menu_c.acc_menu{ display: none; }
+	body.bm_acc{ background: var(--bp-card); }
+	body.bm_acc > .app, body.bm_acc > .footer, body.bm_acc > .ob_w, body.bm_acc > .rnp_fab{ display: none !important; }
+	body.bm_acc .aheader{ height: auto; z-index: 1; }
+	.bm_acc .aheader::before{ display: none; }
+	.bm_acc .aheader .bl_c, .bm_acc .aheader_c, .bm_acc .aheader_r, .bm_acc .ub1_lx{ display: block; width: 100%; max-width: none; height: auto; margin: 0; padding: 0; }
+	.bm_acc .ub1_lx .menu_c.acc_menu{
+		display: block; position: static; width: 100%; max-height: none; min-height: 100vh; min-height: 100dvh; overflow: hidden; box-sizing: border-box;
+		padding: 0 16px calc(124px + env(safe-area-inset-bottom)); border: 0; border-radius: 0; box-shadow: none; background: var(--bp-card);
+		opacity: 1; visibility: visible; transition: none; animation: bm_acc_in .28s ease-out;
 	}
-	.menu_act .ub1_lx .menu_c.acc_menu{ transform: translateY(0); }
-	/* тұтқа жоғарыда тұрақты: айналдырғанда чиптер парақтың жиегінен шығып, артындағы тақырыпқа жабыспайды */
-	.acc_menu::before{
-		content: ''; display: block; position: sticky; top: 0; z-index: 3;
-		height: 23px; margin: 0 -16px; border-radius: 22px 22px 0 0;
-		background: #fff linear-gradient(#d8dce3, #d8dce3) no-repeat center 10px / 40px 5px;
-	}
-	.acc_menu .acc_hd{ padding: 8px 4px 16px; }
+	@keyframes bm_acc_in{ from{ opacity: 0; } }
+	/* фон суреті экранның шетінен шетіне, ең жоғарыдан; төмен қарай бет түсіне сіңеді (бүркеуі account.css .av_bgc) */
+	.bm_acc .acc_menu .acc_hd{ margin: 0 -16px; padding: calc(20px + env(safe-area-inset-top)) 16px 16px; border-radius: 0; }
+	.bm_acc .acc_menu .acc_hd.av_on{ min-height: calc(330px + env(safe-area-inset-top)); padding: 12px 16px 4px; border-radius: 0; }
+	.bm_acc .acc_menu .acc_hd.av_on:has(.acc_me){ min-height: calc(400px + env(safe-area-inset-top)); }
+	.bm_acc .acc_menu .acc_hd.av_on .acc_hd_av{ margin-left: 0; }
+	.bm_acc .acc_menu .av_on .acc_hd_b{ top: calc(14px + env(safe-area-inset-top)); right: 16px; }
+	/* Safari жоғарғы жолағының түсі осыдан алынады (berik_mobile.js tint()); төмен айналдырғанда бет түсі */
+	.bm_acc .bm_st{ display: block; position: fixed; z-index: 5; top: 0; left: 0; right: 0; height: 4px; background-color: var(--bm-st, var(--bp-card)); pointer-events: none; transition: background-color .3s; }
+	.bm_acc .bm_st.bm_st_on{ height: max(4px, env(safe-area-inset-top)); background-color: var(--bp-card); }
+	@media (prefers-reduced-motion: reduce){ .bm_acc .ub1_lx .menu_c.acc_menu{ animation: none; } }
 	.bm_grid_h{ grid-column: 1 / -1; font-size: 13px; color: var(--bp-muted, #767c78); display: flex; align-items: center; gap: 6px; }
 	.bm_grid_h i{ font-size: 13px; }
 	.bm_grid{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--bp-line, #e6e8e4); }
@@ -362,10 +391,8 @@
 }
 
 @media (max-width: 360px){
-	.bm_nav{ left: 8px; right: 8px; }
-	.bm_split{ --bm-p: 56px; --bm-gp: 6px; }
-	.bm_split .bm_plus{ height: 56px; align-self: center; }
-	.bm_min .bm_split .bm_plus{ height: 46px; }
+	.bm_nav{ left: 6px; right: 6px; }
+	.bm_split{ --bm-p: 52px; }
 	.bm_i{ font-size: 10.5px; letter-spacing: -.2px; }
 	.head_c h1{ font-size: 23px; }
 }

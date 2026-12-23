@@ -14,11 +14,11 @@ $(function () {
 
 	var nav = $('<nav class="bm_nav"><div class="bm_nav_c"></div></nav>');
 	var box = nav.find('.bm_nav_c');
-	// Жылдам қосу (block/menu.php .head_qa) бар адамда мәзір үшке бөлінеді: шыны (2 батырма) · жасыл «+» · шыны (2 батырма).
+	// Жылдам қосу (block/menu.php .head_qa) бар адамда шыны мәзірдің ортасына жасыл «+» қонып тұрады: 2 батырма · «+» · 2 батырма.
 	// Басқаларда (раздача, кухня, бірнеше компания) бұрынғыдай бір шыны жолақ
 	var split = $('.head_qa .qa_i').length > 0;
 	var bg = '<div class="bm_bg"><div class="bm_lens"></div><div class="bm_glass"></div><div class="bm_rim"></div></div>';
-	box.toggleClass('bm_split', split).append(bg + (split ? bg : '') + '<div class="bm_pill"></div><div class="bm_g"></div>' + (split ? '<div class="bm_g"></div>' : ''));
+	box.toggleClass('bm_split', split).append(bg + '<div class="bm_pw"><div class="bm_pill"></div></div><div class="bm_g"></div>' + (split ? '<div class="bm_g"></div>' : ''));
 	var cells = box.children('.bm_g');
 
 	// Компьютердегі мәзірдің ретімен: әр ашылмалы топ (.mp_dd: Аналитика, Тағамдар ...) телефонда бір батырма,
@@ -76,7 +76,7 @@ $(function () {
 		btn.on('click', function (ev) {
 			ev.preventDefault(); ev.stopPropagation();
 			var on = !pop.hasClass('bm_pop_on');
-			$('.bm_pop').removeClass('bm_pop_on'); $('.bm_qa').removeClass('bm_qa_on'); holder.removeClass('menu_act');
+			$('.bm_pop').removeClass('bm_pop_on'); $('.bm_qa').removeClass('bm_qa_on');
 			pop.toggleClass('bm_pop_on', on);
 			sync();
 		});
@@ -144,60 +144,20 @@ $(function () {
 		});
 		$('.acc_menu .acc_hd').after(cbox);
 	}
-	// Сұйық тамшы: жиегі бірнеше толқынның қосындысы, баяу айналады. Сыртқы мөлдір қабат шетінен тасып тұрғандай, ішінде жарық ағады
-	function liquid(cv) {
-		var S = 300, c = cv.getContext && cv.getContext('2d'), last = 0;
-		if (!c) return;
-		cv.width = cv.height = S;
-		var P = S / 1.5; // батырма диаметрі: canvas одан 1.5 есе кең, толқын қиылмайды
-		function blob(R, k, t) {
-			c.beginPath();
-			for (var i = 0; i <= 90; i++) {
-				var a = i / 90 * Math.PI * 2;
-				var q = R + P * k * (.019 * Math.sin(3 * a + t * 1.1) + .016 * Math.sin(2 * a - t * .8 + 2) + .007 * Math.sin(4 * a - t * 1.5 + 1));
-				c[i ? 'lineTo' : 'moveTo'](q * Math.cos(a), q * Math.sin(a));
-			}
-			c.closePath();
-		}
-		function glow(a, d, R, rgb, o) {
-			var x = Math.cos(a) * d, y = Math.sin(a) * d, g = c.createRadialGradient(x, y, 0, x, y, R);
-			g.addColorStop(0, 'rgba(' + rgb + ',' + o + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
-			c.fillStyle = g; c.fillRect(-S, -S, S * 2, S * 2);
-		}
-		function draw(t) {
-			c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, S, S); c.translate(S / 2, S / 2);
-			blob(P * .508, 1.5, t * .8 + 2); c.fillStyle = 'rgba(38,205,135,.28)'; c.fill();
-			blob(P * .49, 1.25, -t * .7 + 4); c.fillStyle = 'rgba(24,190,120,.42)'; c.fill();
-			c.save(); blob(P * .47, .85, t); c.clip();
-			var g = c.createLinearGradient(-P * .3, -P * .5, P * .3, P * .5);
-			g.addColorStop(0, '#1fbb7a'); g.addColorStop(1, '#0a8d57'); c.fillStyle = g; c.fillRect(-S, -S, S * 2, S * 2);
-			glow(t * .45, P * .34, P * .36, '150,250,200', .6);
-			glow(t * .45 + 2.6, P * .36, P * .34, '60,225,150', .6);
-			glow(-t * .3 + 4.4, P * .38, P * .34, '0,96,62', .45);
-			blob(P * .47, .85, t); c.lineWidth = P * .03; c.strokeStyle = 'rgba(255,255,255,.6)'; c.stroke(); // шыны жиек
-			c.restore();
-		}
-		draw(1.2);
-		if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		(function frame(ms) {
-			requestAnimationFrame(frame); // жасырын қойындыда браузер өзі тоқтатады
-			if (!ms || ms - last < 30 || !cv.offsetParent) return; // ~30 кадр жетеді; компьютерде мәзір жоқ
-			last = ms; draw(1.2 + ms / 1000);
-		})(0);
-	}
-
 	// Ортадағы жасыл «+»: шапкадағы «+ Қосу» тізімінің көшірмесі (Расход, Смена, Жалақы, Накладной), басуды qa_pop.js өзі ұстайды
 	var plus = $(), qa = $();
 	if (split) {
-		plus = $('<button type="button" class="bm_plus" aria-expanded="false"><canvas></canvas><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M2 12h20"/></svg></button>').attr('aria-label', w('Add', 'Қосу'));
+		plus = $('<button type="button" class="bm_plus" aria-expanded="false"><i class="bm_blob"></i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M2 12h20"/></svg></button>').attr('aria-label', w('Add', 'Қосу'));
 		cells.first().after(plus);
-		liquid(plus.find('canvas')[0]);
+		// тыныш дөңгелек; арасында ғана бір рет жай толқып, қайта дөңгелек болады (user 2026-12-23)
+		var blob = plus.children('.bm_blob').on('animationend', function () { blob.removeClass('bm_wave'); });
+		setInterval(function () { if (phone() && !drag && !document.hidden && !$('body').hasClass('bm_open')) blob.addClass('bm_wave'); }, 9000);
 		qa = $('<div class="bm_qa"></div>').append($('.head_qa .qa_i').clone());
 		$('body').append(qa);
 		plus.on('click', function (e) {
 			e.preventDefault(); e.stopPropagation();
 			var on = !qa.hasClass('bm_qa_on');
-			$('.bm_pop').removeClass('bm_pop_on'); holder.removeClass('menu_act');
+			$('.bm_pop').removeClass('bm_pop_on');
 			qa.toggleClass('bm_qa_on', on); sync();
 		});
 	}
@@ -209,56 +169,121 @@ $(function () {
 		if (t.length && t.filter(function () { return $.inArray((this.pathname || '').split('/').pop(), ddFiles) < 0; }).length == 0) $(this).addClass('bm_dup');
 	});
 
-	mark(home);
-	$('body').append(nav).append('<div class="bm_back"></div>');
+	$('body').append(nav).append('<div class="bm_back"></div><div class="bm_st"></div>');
 	$('body').addClass('bm_has_nav');
 
-	// атау ешқашан қиылмайды: сыймаса, бәрінің қарпі бірдей сәл кішірейеді
-	function fit() {
-		if ($(window).width() > 768 || document.body.classList.contains('bm_min')) return;
-		var sp = btns.children('span'), f = 11;
-		sp.css('font-size', '');
-		f = parseFloat(sp.css('font-size')) || f;
-		while (f > 8.5 && sp.filter(function () { return this.scrollWidth > this.clientWidth; }).length) sp.css('font-size', (f -= .5) + 'px');
-	}
-	fit();
-	if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-	$(window).on('resize', fit);
-
-
-	// парақты ашу / жабу (аккаунт мәзірінің өз класы: .aheader_r.menu_act)
-	function open(on) {
-		$('.bm_pop').removeClass('bm_pop_on'); qa.removeClass('bm_qa_on'); holder.toggleClass('menu_act', on);
-		if (on) $('.ub1_lx .acc_menu').scrollTop(0); // парақ әрдайым басынан ашылады
+	// Батырманың ені жазуының ұзындығына қарай: әр жартыдағы бос орын бәріне тең бөлінеді, сондықтан әр жазудың екі жағында бірдей аралық қалады.
+	// geo: әр батырманың өз жартысындағы басы (l) мен ені (r) бөлшек түрінде, «+»-тің қай жағында (s), толық күйіндегі ортасы (c, px)
+	var geo = [], geoW = 0, full = 0, PAD = 8;
+	function layout() {
+		var vw = $(window).width();
+		if (vw > 768) return;
+		if (document.body.classList.contains('bm_min')) { geoW = 0; return; } // кішірейген күйде өлшенбейді, үлкейгенде қайта есептеледі
+		var P = parseFloat(getComputedStyle(box[0]).getPropertyValue('--bm-p')) || 0;
+		full = Math.min(460, nav.width());
+		var G = (split ? (full - P) / 2 : full) - 8, sp = btns.children('span'), f, tw;
+		function measure() {
+			return sp.map(function () { var q = document.createRange(); q.selectNodeContents(this); return q.getBoundingClientRect().width; }).get();
+		}
+		function room() { // ең тар жартыдағы жазудың бір жағындағы бос орын
+			var m = 99;
+			cells.each(function () { var k = 0, w = 0; $(this).children('.bm_i').each(function () { w += tw[btns.index(this)]; k++; }); if (k) m = Math.min(m, (G - w) / k / 2); });
+			return m;
+		}
+		geoW = vw; box.addClass('bm_meas'); sp.css('font-size', '');
+		f = parseFloat(sp.css('font-size')) || 11; tw = measure();
+		while (f > 8.5 && room() < PAD) { sp.css('font-size', (f -= .25) + 'px'); tw = measure(); }
+		box.removeClass('bm_meas');
+		geo = [];
+		cells.each(function (s) {
+			var it = $(this).children('.bm_i'), sum = 0, l = 0;
+			it.each(function () { sum += tw[btns.index(this)]; });
+			it.each(function () {
+				var r = (tw[btns.index(this)] + (G - sum) / it.length) / G;
+				this.style.flexGrow = r.toFixed(4);
+				geo.push({ l: l, r: r, s: s, c: 4 + (l + r / 2) * G + s * (G + 8 + P) });
+				l += r;
+			});
+		});
 		sync();
 	}
+
+	// «Аккаунт» телефонда бөлек бет сияқты: экранның басынан ашылады, бүкіл бет болып айналады, «артқа» қимылымен жабылады
+	var backY = 0;
+	function phone() { return $(window).width() <= 768; }
+	function clear() { $('.bm_pop').removeClass('bm_pop_on'); qa.removeClass('bm_qa_on'); }
+	function top(y) { window.scrollTo({ top: y, behavior: 'instant' }); lastY = y; }
+	function acc(on) {
+		var was = holder.hasClass('menu_act');
+		clear();
+		if (on && !was) backY = window.pageYOffset;
+		holder.toggleClass('menu_act', on); sync();
+		if (on) { top(0); tint(); } else if (was) { top(backY); }
+	}
+	function hist() { return !!(history.state && history.state.bmAcc); }
+	function open(on) {
+		if (on == holder.hasClass('menu_act')) { if (on) { clear(); sync(); window.scrollTo({ top: 0, behavior: 'smooth' }); } return; }
+		if (on && !hist()) history.pushState({ bmAcc: 1 }, '', location.href);
+		acc(on);
+		if (!on && hist()) history.back();
+	}
+	window.addEventListener('popstate', function () {
+		if (phone() && hist() != holder.hasClass('menu_act')) acc(hist());
+	});
+	// Safari жоғарғы жолағын беттің ең үстіндегі жіңішке жолақтың түсіне бояйды: фон суретінің жоғарғы түсін береміз
+	function tint() {
+		var st = $('.bm_st')[0], n = 0;
+		(function go() {
+			if (!holder.hasClass('menu_act') || !st) return;
+			var b = $('.acc_menu .acc_hd > .av_bgc').last()[0], c = '';
+			try {
+				var k = document.createElement('canvas'), x = k.getContext('2d'); k.width = k.height = 1;
+				if (b && (b.width || b.naturalWidth)) { x.drawImage(b, 0, 0, b.naturalWidth || b.width, Math.max(1, (b.naturalHeight || b.height) * .02), 0, 0, 1, 1); var d = x.getImageData(0, 0, 1, 1).data; if (d[3] > 200) c = 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'; }
+			} catch (e) {}
+			st.style.setProperty('--bm-st', c || 'var(--bp-card)');
+			if (++n < 6) setTimeout(go, n * 250);
+		})();
+	}
+
 	// белсенді батырма (артындағы дөңгелек соған сырғиды)
 	function mark(b) {
-		btns.removeClass('bm_act'); b.addClass('bm_act');
-		box[0].style.setProperty('--bm-n', btns.length); pillAt(btns.index(b));
+		if (!b.hasClass('bm_act') || btns.filter('.bm_act').length > 1) { btns.removeClass('bm_act'); b.addClass('bm_act'); }
+		pillAt(btns.index(b));
 	}
-	// i — нешінші батырма (сырғытқанда бөлшек), s — «+»-тен қаншалық өтті (0..1)
+	// i — нешінші батырма (сырғытқанда бөлшек). Тек дөңгелектің өз стилі өзгереді, шыны қабаттар қайта есептелмейді
+	var pw = box.children('.bm_pw')[0];
 	function pillAt(i) {
-		box[0].style.setProperty('--bm-i', i.toFixed(3));
-		box[0].style.setProperty('--bm-s', (split ? Math.min(Math.max(i - 1, 0), 1) : 0).toFixed(3));
+		if (!geo.length) return;
+		var k = Math.min(Math.max(Math.floor(i), 0), Math.max(geo.length - 2, 0)), f = i - k, a = geo[k], b = geo[k + 1] || a;
+		pw.style.setProperty('--l', (a.l + (b.l - a.l) * f).toFixed(4));
+		pw.style.setProperty('--r', (a.r + (b.r - a.r) * f).toFixed(4));
+		pw.style.setProperty('--s', (a.s + (b.s - a.s) * f).toFixed(4));
 	}
 	function sync() {
-		var acc = holder.hasClass('menu_act'), pop = btns.filter(function () { var p = $(this).data('pop'); return p && p.hasClass('bm_pop_on'); });
-		var add = qa.hasClass('bm_qa_on'), on = (acc || add || pop.length > 0) && $(window).width() <= 768;
-		$('body').toggleClass('bm_open', on);
+		var ph = phone(), isA = ph && holder.hasClass('menu_act'), pop = btns.filter(function () { var p = $(this).data('pop'); return p && p.hasClass('bm_pop_on'); });
+		var add = qa.hasClass('bm_qa_on'), on = ph && (add || pop.length > 0);
+		$('body').toggleClass('bm_open', on).toggleClass('bm_acc', isA);
 		if (on) small(false);
 		plus.attr('aria-expanded', add && on ? 'true' : 'false');
-		mark(pop.length && on ? pop.first() : (acc && on ? more : home));
+		mark(pop.length && on ? pop.first() : (isA ? more : home));
 	}
 
 	// төмен айналдырғанда мәзір кішірейеді, жоғары айналдырса не бет басына келсе қайта үлкейеді
 	var lastY = 0, run = 0;
-	function small(on) { run = 0; $('body').toggleClass('bm_min', on); }
+	var rs = 0;
+	function small(on) {
+		run = 0;
+		if (document.body.classList.contains('bm_min') == on) return;
+		box.addClass('bm_rs'); clearTimeout(rs); // өлшемі өзгеріп жатқанда дөңгелек мәзірмен бірге жүреді, артта қалмайды
+		rs = setTimeout(function () { box.removeClass('bm_rs'); if (!on && !geoW) layout(); }, 420);
+		$('body').toggleClass('bm_min', on);
+	}
 	function scrollPos() { return Math.min(Math.max(window.pageYOffset, 0), Math.max(document.documentElement.scrollHeight - window.innerHeight, 0)); } // iOS серпілуі есептелмейді
 	lastY = scrollPos();
 	window.addEventListener('scroll', function () {
 		var y = scrollPos(), d = y - lastY;
 		lastY = y;
+		$('.bm_st').toggleClass('bm_st_on', y > 180);
 		if (!d || document.body.classList.contains('bm_open')) return;
 		if (y < 24) return small(false);
 		run = (run > 0) == (d > 0) ? run + d : d;
@@ -266,19 +291,40 @@ $(function () {
 	}, { passive: true });
 
 	// iOS сияқты: мәзірді ұстап сырғытса, дөңгелек саусақпен бірге жүреді, жіберген жердегі батырма ашылады
+	// Саусақ орны бөлек, сурет салу бөлек: әр кадрда бір рет қана дөңгелек жылжиды, ал бет фоны сол кезде тұра тұрады (iPhone-да қатпауы үшін)
 	var bar = box[0], drag = null, eatTill = 0;
 	btns.attr('draggable', 'false');
 	function dragTo(x) {
-		var n = btns.length, c = btns.map(function () { var r = this.getBoundingClientRect(); return r.left + r.width / 2; }).get(), k = 0, pos;
-		while (k < n - 2 && x > c[k + 1]) k++;
-		pos = n > 1 ? k + (x - c[k]) / (c[k + 1] - c[k]) : 0;
-		pillAt(Math.min(Math.max(pos, -.06), n - .94));
-		var b = btns.eq(Math.min(Math.max(Math.round(pos), 0), n - 1));
+		var n = geo.length, k = 0;
+		if (n < 2) return;
+		x -= drag.left;
+		while (k < n - 2 && x > geo[k + 1].c) k++;
+		drag.to = Math.min(Math.max(k + (x - geo[k].c) / (geo[k + 1].c - geo[k].c), -.06), n - .94);
+	}
+	function dragFrame() {
+		if (!drag || !drag.on) return;
+		requestAnimationFrame(dragFrame);
+		var d = drag.to - drag.at;
+		if (Math.abs(d) < .0005) return;
+		drag.at += Math.abs(d) < .002 ? d : d * .5;
+		pillAt(drag.at);
+		var b = btns.eq(Math.min(Math.max(Math.round(drag.at), 0), geo.length - 1));
 		if (!b.hasClass('bm_act')) { btns.removeClass('bm_act'); b.addClass('bm_act'); if (navigator.vibrate) try { navigator.vibrate(5); } catch (e) {} }
 	}
-	function dragOn() { drag.on = true; try { bar.setPointerCapture(drag.id); } catch (er) {} $('.bm_qa_on').removeClass('bm_qa_on'); clearTimeout(drag.t); small(false); box.addClass('bm_drag'); dragTo(drag.x); }
+	function dragOn() {
+		clearTimeout(drag.t);
+		if (geo.length < 2) return;
+		var r = nav[0].getBoundingClientRect();
+		drag.on = true; drag.left = r.left + (r.width - full) / 2; drag.at = drag.to = Math.max(btns.index(drag.from), 0);
+		try { bar.setPointerCapture(drag.id); } catch (er) {}
+		qa.removeClass('bm_qa_on'); small(false); box.addClass('bm_drag'); $('body').addClass('bm_still');
+		dragTo(drag.x); requestAnimationFrame(dragFrame);
+	}
+	function dragOff() { if (drag) clearTimeout(drag.t); drag = null; box.removeClass('bm_drag'); $('body').removeClass('bm_still'); }
 	bar.addEventListener('pointerdown', function (e) {
-		if (drag || !e.isPrimary || e.button || $(e.target).closest('.bm_plus').length) return;
+		if (!e.isPrimary || e.button) return;
+		if (drag) dragOff(); // алдыңғы саусақтың соңы келмей қалса, мәзір қатып қалмасын
+		if ($(e.target).closest('.bm_plus').length) return;
 		drag = { id: e.pointerId, x0: e.clientX, x: e.clientX, on: false, from: btns.filter('.bm_act').first() };
 		drag.t = setTimeout(function () { if (drag && !drag.on) dragOn(); }, 220);
 	});
@@ -287,31 +333,48 @@ $(function () {
 		drag.x = e.clientX;
 		if (drag.on) dragTo(drag.x); else if (Math.abs(drag.x - drag.x0) > 8) dragOn();
 	});
+	bar.addEventListener('touchmove', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); // Safari бетті айналдырып, сырғытуды үзбесін
+	bar.addEventListener('dragstart', function (e) { e.preventDefault(); });
 	function dragEnd(e) {
 		if (!drag || e.pointerId !== drag.id) return;
-		var d = drag, to; drag = null; clearTimeout(d.t);
-		if (!d.on) return; // жай басу: кәдімгі click
-		to = btns.filter('.bm_act').first(); box.removeClass('bm_drag');
+		var d = drag, to;
+		if (!d.on) return dragOff(); // жай басу: кәдімгі click
+		to = btns.eq(Math.min(Math.max(Math.round(d.to), 0), geo.length - 1)); dragOff();
 		eatTill = Date.now() + 400; // саусақты жібергеннен кейінгі браузердің өз click-і екінші рет ашпасын
 		if (e.type === 'pointercancel' || to.is(d.from)) return sync();
-		if (to.is(home) && !to.data('pop')) return open(false);
 		mark(to); to[0].click();
 	}
-	bar.addEventListener('pointerup', dragEnd);
-	bar.addEventListener('pointercancel', dragEnd);
+	window.addEventListener('pointerup', dragEnd);
+	window.addEventListener('pointercancel', dragEnd);
 	bar.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 	nav[0].addEventListener('click', function (e) { if (e.isTrusted && Date.now() < eatTill) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
 	// жай сілтеме: бет ашылғанша дөңгелек бірден жаңа батырмаға барады; «артқа» қайтқанда орнына келеді
-	btns.not(more).on('click', function (e) { if (!e.isDefaultPrevented() && !e.ctrlKey && !e.metaKey && !e.shiftKey) mark($(this)); });
+	btns.not(more).on('click', function (e) {
+		// «Аккаунт» ашық тұрғанда артындағы беттің өз батырмасы: қайта жүктемей сол бетке қайтады
+		if (holder.hasClass('menu_act') && phone() && $(this).is(home) && !$(this).data('pop') && this.pathname === location.pathname) { e.preventDefault(); return open(false); }
+		if (!e.isDefaultPrevented() && !e.ctrlKey && !e.metaKey && !e.shiftKey) mark($(this)); });
 	window.addEventListener('pageshow', function (e) { if (e.persisted) sync(); });
 
-	more.on('click', function (e) { e.preventDefault(); e.stopPropagation(); open(!holder.hasClass('menu_act')); });
-	$('.bm_back').on('click', function () { open(false); });
+	more.on('click', function (e) { e.preventDefault(); e.stopPropagation(); open(phone() || !holder.hasClass('menu_act')); });
+	$('.bm_back').on('click', function () { clear(); sync(); });
 	$(document).on('click', function (ev) { qa.removeClass('bm_qa_on'); if (!$(ev.target).closest('.bm_pop').length) $('.bm_pop').removeClass('bm_pop_on'); });
 	$(document).on('click', function () { setTimeout(sync, 0); });
-	$(document).on('keydown', function (e) { if (e.key == 'Escape') open(false); });
-	$(window).on('resize', sync);
+	$(document).on('keydown', function (e) { if (e.key == 'Escape' && !$('.acp_on').length) { if ($('body').hasClass('bm_open')) { clear(); sync(); } else if (phone()) open(false); } });
+	$(window).on('resize', function () { if ($(window).width() !== geoW) layout(); sync(); }); // Safari жолағы жасырылғандағы resize-да ені өзгермейді
+
+	// main.js аккаунт мәзірінің кез келген жерін басқанда оны жауып-ашады: бұл тек компьютерге керек
+	$('.ub1_lx').off('click').on('click', function () { if (!phone()) holder.toggleClass('menu_act'); });
+
+	box.addClass('bm_rs'); // бет ашылғанда дөңгелек бірден өз орнында тұрады
+	layout();
+	if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+	// тіл ауысса не бет жаңарса, «Аккаунт» ашық күйінде қалады
+	$('.acc_lang_i').on('click', function () { if (phone()) try { sessionStorage.setItem('bm_acc', '1'); } catch (e) {} });
+	var again = hist();
+	try { again = again || sessionStorage.getItem('bm_acc') === '1'; sessionStorage.removeItem('bm_acc'); } catch (e) {}
+	if (again && phone()) open(true);
+	setTimeout(function () { box.removeClass('bm_rs'); }, 60);
 });
 
 // Телефонда көлденең айналатын қойындылар: белсенді қойынды көрінетін жерге келеді (2026-11-03)

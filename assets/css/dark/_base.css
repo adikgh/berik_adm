@@ -254,6 +254,8 @@ html.bp-dark .bm_i:focus, html.bp-dark .bm_tile:focus, html.bp-dark .bm_pop_i:fo
 html.bp-dark .bm_i:focus-visible{ box-shadow: 0 0 0 2px var(--bm-on); }
 html.bp-dark .bm_act{ color: var(--bm-on); }
 html.bp-dark .bm_plus{ border: 0; background: none; outline: none; box-shadow: none; }
+html.bp-dark .bm_blob{ background: linear-gradient(#12b271, #0ea768 55%, #12b874); box-shadow: 0 8px 20px rgba(8,121,75,.3), 0 2px 5px rgba(0,0,0,0.308); }
+html.bp-dark .bm_blob::after{ background: conic-gradient(from 0deg, rgba(23,28,25,0.55), rgba(23,28,25,0.95) 45deg, rgba(160,255,214,.25) 105deg, transparent 150deg, rgba(150,255,212,.5) 185deg, rgba(150,255,212,.95) 225deg, rgba(160,255,214,.3) 280deg, transparent 325deg, rgba(23,28,25,0.55)); }
 html.bp-dark .bm_plus:focus-visible{ outline: 2px solid var(--bm-on); }
 html.bp-dark .bm_qa{ background: rgba(23,28,25,0.84); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1), 0 18px 48px rgba(0,0,0,0.528); }
 html.bp-dark .bm_qa .qa_i:active{ background: rgba(255,255,255,0.063); }
@@ -261,8 +263,10 @@ html.bp-dark .bm_qa .qa_i:active{ background: rgba(255,255,255,0.063); }
 html.bp-dark .bm_nav{ --bm-lens: #171c19; }
 }
 html.bp-dark .bm_back{ background: rgba(17,24,39,.42); }
-html.bp-dark .ub1_lx .menu_c.acc_menu, html.bp-dark .menu_act .ub1_lx .menu_c.acc_menu{ border: 0; box-shadow: 0 -10px 40px rgba(0,0,0,0.396); }
-html.bp-dark .acc_menu::before{ background: #171c19 linear-gradient(#262c35, #262c35) no-repeat center 10px / 40px 5px; }
+html.bp-dark body.bm_acc{ background: var(--bp-card); }
+html.bp-dark .bm_acc .ub1_lx .menu_c.acc_menu{ border: 0; box-shadow: none; background: var(--bp-card); }
+html.bp-dark .bm_acc .bm_st{ background-color: var(--bm-st, var(--bp-card)); }
+html.bp-dark .bm_acc .bm_st.bm_st_on{ background-color: var(--bp-card); }
 html.bp-dark .bm_grid_h{ color: var(--bp-muted, #8c958f); }
 html.bp-dark .bm_grid{ border-bottom: 1px solid var(--bp-line, #2a322d); }
 html.bp-dark .bm_tile{ background: var(--bp-pill, #212824); color: var(--bp-text, #e7ebe8); }
