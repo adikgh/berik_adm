@@ -3,7 +3,7 @@
 	include_once "lib.php";
 
 	// Шапкадағы «+ Қосу» ▸ Зарплата поп-апы (block/qa_pop.php), user 2026-12-21: бет ауыспайды.
-	// Жұмысшыны таңдап: Берілді (company_staff_payout) | Бонус | Штраф (company_staff_adj + ОПиУ), /team/zp.php-дегідей.
+	// Жұмысшыны таңдап: Берілді | Аванс (company_staff_payout, adv) | Бонус | Штраф (company_staff_adj + ОПиУ), /team/zp.php-дегідей.
 	header('Content-Type: application/json; charset=utf-8');
 	function zq_out($a) { echo json_encode($a, JSON_UNESCAPED_UNICODE); exit(); }
 
@@ -26,7 +26,7 @@
 		foreach (zpay::tpl_get($cmp) as $t) {
 			$b = $bal[mb_strtolower($t['name'])] ?? ['bal' => 0, 'paid' => 0];
 			$s = $due[mb_strtolower($t['name'])][$d] ?? null; // сол күнгі смена: [сомасы, беретіні]
-			$out[] = ['n' => $t['name'], 'pos' => zpay::pos_name($t['pos']), 'bal' => (int)$b['bal'], 'paid' => (int)$b['paid'], 'sh' => $s ? $s[0] : null, 'due' => $s ? $s[1] : null];
+			$out[] = ['n' => $t['name'], 'pos' => zpay::pos_name($t['pos']), 'bal' => (int)$b['bal'], 'paid' => (int)$b['paid'], 'sh' => $s ? $s[0] : null, 'due' => $s ? min($s[1], max(0, (int)$b['bal'])) : null]; // алдын ала алғаны ұсталады
 		}
 		return $out;
 	};
@@ -66,10 +66,10 @@
 	if (isset($_GET['add'])) {
 		$kind = (string)@$_POST['kind']; $nm = zpay::clean_name(@$_POST['name']); $a = $num(@$_POST['amount']);
 		$why = mb_substr(trim(strip_tags((string)@$_POST['note'])), 0, 200);
-		if (!in_array($kind, ['p', 'b', 'f'], true)) zq_out(['ok' => 0, 'err' => 'Түрін таңдаңыз']);
+		if (!in_array($kind, ['p', 'a', 'b', 'f'], true)) zq_out(['ok' => 0, 'err' => 'Түрін таңдаңыз']);
 		if ($nm === '') zq_out(['ok' => 0, 'err' => 'Жұмысшыны таңдаңыз']);
 		if ($a <= 0) zq_out(['ok' => 0, 'err' => 'Соманы жазыңыз']);
-		if ($kind == 'p') zpay::payout_add($cmp, $nm, $d, $a, false, $uid); else zpay::adj_add($cmp, $has_b, $kind, $nm, $d, $a, $why, $uid);
+		if ($kind == 'p' || $kind == 'a') zpay::payout_add($cmp, $nm, $d, $a, $kind == 'a', $uid); else zpay::adj_add($cmp, $has_b, $kind, $nm, $d, $a, $why, $uid);
 		zq_out(['ok' => 1, 'people' => $people($d), 'items' => $list($d)]);
 	}
 

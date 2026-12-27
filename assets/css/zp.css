@@ -454,3 +454,9 @@
 
 /* 2026-12-22: табтар 5 болды — телефонда екі қатарға бөлінеді, жазуы қиылмайды */
 @media (max-width:768px){.zp_top .zp_tabs{width:100%;flex-wrap:wrap;box-sizing:border-box}.zp_top .zp_tabs .rnp_seg_i{flex:1 1 30%;padding:0 6px;white-space:nowrap;box-sizing:border-box}}
+
+/* Аванс (user 2026-12-27) */
+.zp_advb{color:#8a5a00}.zp_advb .zp_pmi{color:#b57500;border-color:#f0dcae}.zp_advb:hover .zp_pmi{background:#b57500;color:#fff}
+.zp_g td.zp_pm_a{color:#8a5a00}
+.zp_pay_k input[value="0"]:checked + span{color:#0b6b43}.zp_pay_k input[value="1"]:checked + span{color:#8a5a00}
+.zp_pay_n{padding:9px 12px;border-radius:10px;background:#fff6e5;color:#7a5200;font-size:13px}.zp_pay_n[hidden]{display:none}

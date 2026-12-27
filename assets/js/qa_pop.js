@@ -296,7 +296,7 @@
 		get('/team/zp_quick.php').then(function (r) {
 			if (!r.ok) { b.html('<div class="qap_empty">' + esc(r.err || 'Қате') + '</div>'); return; }
 			var people = r.people;
-			var h = '<div class="qap_seg qap_kind"><div class="qap_chip qap_on" data-v="p">Берілді</div><div class="qap_chip" data-v="b">Бонус</div><div class="qap_chip" data-v="f">Штраф</div></div>'
+			var h = '<div class="qap_seg qap_kind"><div class="qap_chip qap_on" data-v="p">Берілді</div><div class="qap_chip" data-v="a">Аванс</div><div class="qap_chip" data-v="b">Бонус</div><div class="qap_chip" data-v="f">Штраф</div></div>'
 				+ '<div class="qap_f"><div class="qap_l">Жұмысшы</div><div class="qap_chips qap_who"></div></div>'
 				+ '<div class="qap_f"><div class="qap_l">Сома</div><input class="qap_in qap_big qap_sum" inputmode="numeric" placeholder="0"></div>'
 				+ '<div class="qap_f qap_why" hidden><div class="qap_l">Себебі</div><input class="qap_in qap_note" maxlength="200" placeholder="Мысалы: кешікті, жақсы жұмыс"></div>'
@@ -307,7 +307,7 @@
 			var who = function () {
 				var cur = chipVal('.qap_who'), s = '';
 				if (!people.length) s = '<div class="qap_empty">Жұмысшылар тізімі бос. Алдымен «Жұмысшылар» бетінде қосыңыз.</div>';
-				people.forEach(function (w) { s += '<div class="qap_chip' + (w.n === cur ? ' qap_on' : '') + '" data-v="' + esc(w.n) + '" data-sum="' + (w.due === null ? w.bal : w.due) + '">' + esc(w.n) + '<em>' + esc(w.pos) + (w.sh ? ' · смена ' + money(w.sh) + (w.due === 0 ? ' (берілген)' : '') : '') + (w.bal ? ' · қалдық ' + money(w.bal) : '') + '</em></div>'; });
+				people.forEach(function (w) { s += '<div class="qap_chip' + (w.n === cur ? ' qap_on' : '') + '" data-v="' + esc(w.n) + '" data-sum="' + (w.due === null ? w.bal : w.due) + '">' + esc(w.n) + '<em>' + esc(w.pos) + (w.sh ? ' · смена ' + money(w.sh) + (w.due === 0 ? ' (берілген)' : (w.due < w.sh ? ', беретіні ' + money(w.due) : '')) : '') + (w.bal ? ' · қалдық ' + money(w.bal) : '') + '</em></div>'; });
 				b.find('.qap_who').html(s);
 			};
 			var list = function (items) {
@@ -317,7 +317,10 @@
 				b.find('.qap_list').html(s);
 			};
 			who(); list(r.items);
-			b.on('click', '.qap_kind .qap_chip', function () { b.find('.qap_why').prop('hidden', this.getAttribute('data-v') === 'p'); });
+			b.on('click', '.qap_kind .qap_chip', function () {
+				var k = this.getAttribute('data-v'), $s = b.find('.qap_sum'); b.find('.qap_why').prop('hidden', k === 'p' || k === 'a');
+				if (k !== 'p' && auto && num($s.val()) === auto) { auto = 0; $s.val(''); } // ұсынылған смена сомасы тек «Берілдіге»
+			});
 			// Берілді: жұмысшыны таңдаса, сол күнгі сменасы (сменасы жоқ болса жалпы қалдығы) сома болып қойылады; қолмен жазылғанына тимейді
 			var auto = 0;
 			b.on('click', '.qap_who .qap_chip', function () {
@@ -333,7 +336,7 @@
 				post('/team/zp_quick.php?add&d=' + d.d, d).then(function (x) {
 					if (!x.ok) { fail(btn); return toast(x.err || 'Қате'); }
 					done(btn);
-					toast({ p: 'Берілді деп жазылды', b: 'Бонус жазылды', f: 'Штраф жазылды' }[d.kind], 1); live();
+					toast({ p: 'Берілді деп жазылды', a: 'Аванс жазылды, қалдықтан ұсталды', b: 'Бонус жазылды', f: 'Штраф жазылды' }[d.kind], 1); live();
 					people = x.people; who(); list(x.items); b.find('.qap_sum, .qap_note').val('');
 				});
 			});
