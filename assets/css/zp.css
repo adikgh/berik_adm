@@ -460,3 +460,13 @@
 .zp_g td.zp_pm_a{color:#8a5a00}
 .zp_pay_k input[value="0"]:checked + span{color:#0b6b43}.zp_pay_k input[value="1"]:checked + span{color:#8a5a00}
 .zp_pay_n{padding:9px 12px;border-radius:10px;background:#fff6e5;color:#7a5200;font-size:13px}.zp_pay_n[hidden]{display:none}
+
+/* сома ешқашан екі жолға бөлінбесін: ашық күн бағандары санға қарай өзі кеңейеді (user 2026-12-27) */
+.zp_g.zp_g2 .zp_gt{white-space:nowrap}
+.zp_g.zp_g2 td.zp_gt, .zp_g.zp_g2 tfoot td.zp_gt{padding-left:8px;padding-right:10px}
+.zp_g.zp_g2 .zp_sx, .zp_g.zp_g2 .zp_s2, .zp_g.zp_g2 .zp_s3{width:auto;min-width:76px;max-width:none}
+.zp_g.zp_g2 .zp_payb{white-space:nowrap;justify-content:flex-end}
+.zp_g.zp_g2 .zp_payb i{flex:none}
+.zp_g.zp_g2 .zp_sx{text-align:right}
+.zp_g.zp_g2 .zp_lsub th.zp_gt{padding-right:10px}
+.zp_g.zp_g2 tfoot td.zp_gc{padding:8px 10px}
