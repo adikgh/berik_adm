@@ -42,8 +42,8 @@
 		$h = ($hv === '' || !is_numeric($hv)) ? null : round(max(0, min(24, (float)$hv)), 1);
 		$n = mysqli_real_escape_string(db::$connect, $nm);
 		$t = mysqli_fetch_assoc(db::query("select * from company_staff_pay_tpl where company_id = '$cmp' and name = '$n' and arh = 0 limit 1"));
-		$hr = $t && @$t['fmt'] == 'h'; // сағаттық: ставка × сағат, сменадан ұзақ болса да
-		if ($h !== null && $h >= $sh && !$hr) $h = null; // толық смена
+		$hr = $t && @$t['fmt'] == 'h'; // сағаттық: ставка × сағат
+		if ($h !== null && $h == $sh && !$hr) $h = null; // дәл толық смена; одан көп сағат та жазылады, сомасы сонша өседі (user 2026-12-27)
 		$hs = $h === null ? 'NULL' : "'$h'";
 		db::query("insert into company_staff_shift (company_id, day, name, pos, hours, upd_by, ins_dt) values ('$cmp', '$d', '$n', '$ps', $hs, '".(int)$user_id."', '".date('Y-m-d H:i:s')."')
 			on duplicate key update hours = $hs, upd_by = '".(int)$user_id."'");
