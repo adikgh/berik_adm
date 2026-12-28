@@ -6,7 +6,7 @@
 
 	function dist_order($id) {
 		global $company;
-		return mysqli_fetch_assoc(db::query("select id, order_status, order_type from retail_orders where id = '".(int)$id."' and company_id = '$company' limit 1"));
+		return mysqli_fetch_assoc(db::query("select id, order_status, order_type, `сourier_id` from retail_orders where id = '".(int)$id."' and company_id = '$company' limit 1"));
 	}
 	function dist_log($id, $old, $new) {
 		global $uid, $datetime;
@@ -22,23 +22,24 @@
 		exit();
 	}
 
-	// Курьер тағайындау / алып тастау. «Жолда»-ны курьер өзі қояды.
+	// Курьер тағайындау / алып тастау. Статус ауыспайды (user 2026-12-28): тапсырыс кухня «Дайын» дегенше кезегінде тұрады. «Жолда»-ны курьер өзі қояды.
+	// Ескі 11 («Курьер тағайындалды») тапсырыстан курьер алынса: Дайын (2).
 	if (isset($_GET['change_staff'])) {
 		$o = dist_order(@$_POST['order_id']);
 		if (!$o) exit('none');
 		$o_st = (int)$o['order_status'];
 		if (!in_array($o_st, [1, 8, 2, 11])) exit('locked'); // жолда/жабық тапсырыстың курьері ауыспайды
 		if (@$_POST['id'] == 'off') {
-			db::query("UPDATE `retail_orders` SET `сourier_id` = null, order_status = 2 WHERE id = '".(int)$o['id']."'");
-			$n_st = 2;
+			$cid = 0;
+			db::query("UPDATE `retail_orders` SET `сourier_id` = null, order_status = IF(order_status = 11, 2, order_status) WHERE id = '".(int)$o['id']."'");
+			if ($o_st == 11) dist_log($o['id'], 11, 2);
 		} else {
 			$cid = (int)@$_POST['id'];
 			if (!mysqli_num_rows(db::query("select id from company_staff where user_id = '$cid' and positions_id = 6 and company_id = '$company' limit 1"))) exit('none');
-			db::query("UPDATE `retail_orders` SET `сourier_id` = '$cid', order_status = 11 WHERE id = '".(int)$o['id']."'");
-			$n_st = 11;
+			db::query("UPDATE `retail_orders` SET `сourier_id` = '$cid' WHERE id = '".(int)$o['id']."'");
 		}
-		dist_log($o['id'], $o_st, $n_st);
-		if ($n_st == 11) { require_once __DIR__.'/../../config/push.php'; push::tick($company, true); }
+		if ((int)$o['сourier_id'] != $cid) db::query("INSERT INTO `retail_orders_log` (order_id, field, old_value, new_value, user_id, ins_dt) VALUES ('".(int)$o['id']."', 'courier', '".((int)$o['сourier_id'] ?: '')."', '".($cid ?: '')."', '$uid', '$datetime')");
+		if ($cid) { require_once __DIR__.'/../../config/push.php'; push::tick($company, true); }
 		exit('yes');
 	}
 
