@@ -1,29 +1,32 @@
 /* АВТОМАТ ЖАСАЛҒАН: python3 tools/dark_css.py — қолмен өзгертпеңіз, қолмен түзету assets/css/theme.css */
 @media screen{
+html.bp-dark .dsp .kt_page .bp_head{ border: 0; background: none; box-shadow: none; }
 html.bp-dark .dsp .kt_snd{ background: var(--bp-pill); color: var(--bp-muted); }
 html.bp-dark .dsp .kt_snd_on{ background: var(--bp-green-bg); color: var(--bp-green); }
-html.bp-dark .dsp .kt_st1{ box-shadow: inset 0 3px 0 #1f6fb2; }
-html.bp-dark .dsp .kt_st8{ box-shadow: inset 0 3px 0 #e08a00; }
-html.bp-dark .dsp .kt_st2{ box-shadow: inset 0 3px 0 var(--bp-green); }
-html.bp-dark .dsp .kt_nmb{ background: var(--bp-text); color: #fff; }
-html.bp-dark .dsp .kt_st1 .kt_nmb{ background: #1f6fb2; }
-html.bp-dark .dsp .kt_st8 .kt_nmb{ background: #e08a00; }
-html.bp-dark .dsp .kt_st2 .kt_nmb{ background: var(--bp-green); }
+html.bp-dark .dsp .kt_tabs .pp_number{ background: var(--bp-green); color: #fff; }
+html.bp-dark .dsp .kt_list .uc_ui{ border: 0; background: none; box-shadow: none; }
+html.bp-dark .dsp .kt_card{ --kt: #519fe1; }
+html.bp-dark .dsp .kt_st8{ --kt: #e6a84c; }
+html.bp-dark .dsp .kt_card .uc_uil2{ background: var(--bp-card); }
+html.bp-dark .dsp .kt_net{ background: var(--bp-red-bg); color: var(--bp-red); }
+html.bp-dark .dsp .kt_nmb{ color: var(--kt); }
+html.bp-dark .dsp .kt_nmb small{ color: var(--bp-muted); }
+html.bp-dark .dsp .kt_top .bp_hist_ic{ border: 0; background: none; color: var(--bp-muted); }
+html.bp-dark .dsp .kt_top .bp_hist_ic:hover{ background: var(--bp-pill); color: var(--bp-text); }
 html.bp-dark .dsp .kt_tp{ background: var(--bp-pill); color: var(--bp-text); }
 html.bp-dark .dsp .kt_tp4{ background: #352314; color: #e28a50; }
 html.bp-dark .dsp .kt_tp2{ background: #131a32; color: #6675cc; }
-html.bp-dark .dsp .kt_info .bp_tm .bp_hist_ic{ color: #519fe1; }
-html.bp-dark .dsp .kt_info .bp_tm .kt_wait{ background: var(--bp-pill); color: var(--bp-text); }
-html.bp-dark .dsp .kt_info .bp_tm .kt_wait.kt_w1{ background: #362915; color: #e6a84c; }
-html.bp-dark .dsp .kt_info .bp_tm .kt_wait.kt_w2{ background: var(--bp-red-bg); color: var(--bp-red); }
-html.bp-dark .dsp .kt_info .bp_tm .kt_done{ color: var(--bp-green); }
-html.bp-dark .dsp .kt_pre{ background: #362915; color: #e6a84c; }
-html.bp-dark .dsp .kt_items{ border-top: 1px solid var(--bp-line); }
-html.bp-dark .dsp .kt_it{ border-bottom: 1px solid var(--bp-line); }
-html.bp-dark .dsp .kt_q{ background: var(--bp-pill); }
+html.bp-dark .dsp .kt_tbl{ background: var(--bp-green-bg); color: var(--bp-green); }
+html.bp-dark .dsp .kt_tm{ border-top: 2px dashed var(--bp-line); border-bottom: 2px dashed var(--bp-line); }
+html.bp-dark .dsp .kt_wait{ background: var(--bp-pill); color: var(--bp-text); }
+html.bp-dark .dsp .kt_wait.kt_w1{ background: #362915; color: #e6a64c; }
+html.bp-dark .dsp .kt_wait.kt_w2{ background: var(--bp-red-bg); color: var(--bp-red); }
+html.bp-dark .dsp .kt_done{ color: var(--bp-green); }
+html.bp-dark .dsp .kt_pre{ background: #362915; color: #e6a64c; }
 html.bp-dark .dsp .kt_q::after{ color: var(--bp-muted); }
 html.bp-dark .dsp .kt_note{ background: #352f14; color: #e7c955; }
-html.bp-dark .dsp .kt_btn_go{ background: #362915; color: #e6a84c; }
+html.bp-dark .dsp .kt_act{ border-top: 2px dashed var(--bp-line); }
+html.bp-dark .dsp .kt_btn_go{ background: #362915; color: #e6a64c; }
 html.bp-dark .dsp .kt_btn_ok{ background: var(--bp-green); color: #fff; }
 html.bp-dark .dsp .kt_btn_back{ background: var(--bp-pill); color: var(--bp-muted); }
 html.bp-dark .dsp .kw_i{ background: var(--bp-card); box-shadow: var(--bp-shadow); color: var(--bp-text); }

@@ -6,7 +6,7 @@
 	require __DIR__.'/list.php'; // $sort, тапсырыстар, $kt_sig, kt_cards()
 
 	$menu_name = 'kitchen';
-	$page_name = $sort == 'queue' ? t::w('In queue', 'Кезекте') : t::w('Ready today', 'Бүгін дайын');
+	$page_name = t::w('Kitchen', 'Кухня');
 	$kt_net = ['kz' => 'Интернет жоқ, жаңа тапсырыс түспей тұр', 'ru' => 'Нет интернета, новые заказы не поступают', 'en' => 'No internet, new orders are not coming in', 'uz' => 'Internet yo‘q, yangi buyurtmalar tushmayapti', 'ky' => 'Интернет жок, жаңы буйрутмалар түшпөй жатат'];
 	$kt_net = isset($kt_net[$ui_lang]) ? $kt_net[$ui_lang] : $kt_net['kz'];
 	$css = ['dist', 'kitchen'];
@@ -21,16 +21,10 @@
 			<div class="bl_c">
 				<div class="bp_head_t">
 					<div class="bp_tabs kt_tabs"><span class="bp_tabs_sl"></span>
-						<a class="bp_tab <?=($sort == 'queue' ? 'bp_tab_act' : '')?>" href="/orders/kitchen/"><?=t::w('In queue', 'Кезекте')?></a>
-						<a class="bp_tab <?=($sort == 'ready' ? 'bp_tab_act' : '')?>" href="/orders/kitchen/?sort=ready"><?=t::w('Ready', 'Дайын')?></a>
+						<a class="bp_tab <?=($sort == 'queue' ? 'bp_tab_act' : '')?>" href="/orders/kitchen/"><?=t::w('In queue', 'Кезекте')?><? if ($sort == 'queue'): ?> <b class="pp_number"><?=$o_cnt?></b><? endif ?></a>
+						<a class="bp_tab <?=($sort == 'ready' ? 'bp_tab_act' : '')?>" href="/orders/kitchen/?sort=ready"><?=t::w('Ready', 'Дайын')?><? if ($sort == 'ready'): ?> <b class="pp_number"><?=$o_cnt?></b><? endif ?></a>
 					</div>
-					<div class="kt_head_r">
-						<div class="kt_snd on_snd" title="<?=t::h('New order sound', 'Жаңа тапсырыс дыбысы')?>"><i class="far fa-volume-mute"></i></div>
-						<div class="bp_cnt">
-							<span><?=t::w('Orders count', 'Тапсырыс')?></span>
-							<b class="pp_number"><?=$o_cnt?></b>
-						</div>
-					</div>
+					<div class="kt_snd on_snd" title="<?=t::h('New order sound', 'Жаңа тапсырыс дыбысы')?>"><i class="far fa-volume-mute"></i></div>
 				</div>
 			</div>
 		</div>

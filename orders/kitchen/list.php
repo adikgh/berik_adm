@@ -59,19 +59,18 @@
 						<div class="uc_ui kt_card kt_st<?=$st?>" data-id="<?=(int)$o['id']?>">
 							<div class="uc_uil2">
 								<div class="kt_top">
-									<div class="kt_nmb"><?=htmlspecialchars($nm)?></div>
-									<div class="kt_info">
-										<div class="kt_tags">
-											<span class="kt_tp kt_tp<?=$ot?>"><i class="far <?=@$tp_ic[$ot]?>"></i> <?=@$tp_nm[$ot]?></span><? if (trim((string)@$o['table_name']) !== ''): ?> <span class="or_tbl" style="display:inline-block;margin-left:6px;padding:1px 8px;border-radius:8px;background:#eef6f1;color:#1f7a4d;font-size:12px;font-weight:600;vertical-align:middle"><i class="fal fa-chair"></i> <?=htmlspecialchars($o['table_name'])?></span><? endif ?>
-											<? if (isset($st_nm[$st])): ?><span class="bp_st bp_st<?=$st?>"><?=$st_nm[$st]?></span><? endif ?>
-										</div>
-										<div class="bp_tm">
-											<b class="bp_time"><?=date("H:i", strtotime($o['ins_dt']))?></b>
-											<? if ($sort == 'queue'): ?><span class="kt_wait" data-t="<?=strtotime($o['ins_dt'])?>"></span><? endif ?>
-											<? if ($sort == 'ready' && isset($ready_dt[(int)$o['id']])): ?><span class="kt_done"><i class="far fa-check"></i> <?=date("H:i", strtotime($ready_dt[(int)$o['id']]))?> · <?=max(0, (int)round((strtotime($ready_dt[(int)$o['id']]) - strtotime($o['ins_dt'])) / 60))?> <?=t::w('min', 'мин')?></span><? endif ?>
-											<i class="far fa-history bp_hist_ic on_hist" data-id="<?=(int)$o['id']?>" data-nm="<?=htmlspecialchars($nm)?>" title="<?=t::h('Status history', 'Статус тарихы')?>"></i>
-										</div>
+									<i class="far fa-history bp_hist_ic on_hist" data-id="<?=(int)$o['id']?>" data-nm="<?=htmlspecialchars($nm)?>" title="<?=t::h('Status history', 'Статус тарихы')?>"></i>
+									<div class="kt_nmb"><small>№</small><?=htmlspecialchars($nm)?></div>
+									<div class="kt_tags">
+										<span class="kt_tp kt_tp<?=$ot?>"><i class="far <?=@$tp_ic[$ot]?>"></i> <?=@$tp_nm[$ot]?></span>
+										<? if (trim((string)@$o['table_name']) !== ''): ?><span class="kt_tp kt_tbl"><i class="fal fa-chair"></i> <?=htmlspecialchars($o['table_name'])?></span><? endif ?>
+										<? if (isset($st_nm[$st])): ?><span class="bp_st bp_st<?=$st?>"><?=$st_nm[$st]?></span><? endif ?>
 									</div>
+								</div>
+								<div class="kt_tm">
+									<b class="bp_time"><?=date("H:i", strtotime($o['ins_dt']))?></b>
+									<? if ($sort == 'queue'): ?><span class="kt_wait" data-t="<?=strtotime($o['ins_dt'])?>"></span><? endif ?>
+									<? if ($sort == 'ready' && isset($ready_dt[(int)$o['id']])): ?><span class="kt_done"><i class="far fa-check"></i> <?=date("H:i", strtotime($ready_dt[(int)$o['id']]))?> · <?=max(0, (int)round((strtotime($ready_dt[(int)$o['id']]) - strtotime($o['ins_dt'])) / 60))?> <?=t::w('min', 'мин')?></span><? endif ?>
 								</div>
 								<? if ($pre !== ''): ?><div class="kt_pre"><i class="far fa-bell"></i> <?=t::w('Preorder', 'Предзаказ')?>: <b><?=htmlspecialchars($pre)?></b></div><? endif ?>
 
