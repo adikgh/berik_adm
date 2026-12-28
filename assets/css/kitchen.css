@@ -10,6 +10,14 @@ html.ovr_h{ overflow: hidden; }
 .dsp .kt_card .uc_uil2{padding: 16px;}
 .dsp .kt_card{transition: opacity .25s, transform .25s;}
 .dsp .kt_out{opacity: 0; transform: scale(.97);}
+/* Өзі түскен жаңа тапсырыс: жұмсақ шығып, біраз көгілдір жарқырап тұрады */
+.dsp .kt_in{animation: kt_in .45s ease-out, kt_glow 6s ease-in-out;}
+@keyframes kt_in{from{opacity: 0; transform: translateY(12px) scale(.98);} to{opacity: 1; transform: none;}}
+@keyframes kt_glow{0%, 70%{outline: 3px solid rgba(31,111,178,.55); outline-offset: 2px;} 100%{outline: 3px solid rgba(31,111,178,0); outline-offset: 2px;}}
+@media (prefers-reduced-motion: reduce){ .dsp .kt_in{animation: none;} }
+/* Байланыс үзілсе ғана көрінеді (kitchen.js) */
+.dsp .kt_net{display: none; margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: var(--bp-red-bg); color: var(--bp-red); font-size: 15px; font-weight: 600;}
+.dsp .kt_off .kt_net{display: block;}
 .dsp .kt_st1{box-shadow: inset 0 3px 0 #1f6fb2;}
 .dsp .kt_st8{box-shadow: inset 0 3px 0 #e08a00;}
 .dsp .kt_st2{box-shadow: inset 0 3px 0 var(--bp-green);}

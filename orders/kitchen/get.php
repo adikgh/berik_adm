@@ -12,14 +12,14 @@
 		exit();
 	}
 
-	// Кезектегі тапсырыстар id тізімі (автожаңарту мен дыбыс үшін)
+	// Автожаңарту: экрандағы белгі (sig) өзгермесе қысқа жауап, өзгерсе — дайын карточкалар (бет қайта жүктелмейді)
 	if (isset($_GET['queue'])) {
-		$ids = [];
-		$q = db::query("select id from retail_orders where ins_dt BETWEEN '$start_cdate' and '$end_cdate' and `paid` = 1 and company_id = '$cid' and `order_type` in (1, 2, 4) and `order_status` in (1, 8) order by id asc");
-		while ($r = mysqli_fetch_assoc($q)) $ids[] = (int)$r['id'];
-		$sig = mysqli_fetch_assoc(db::query("select count(*) c, max(upd_dt) u from retail_orders where ins_dt BETWEEN '$start_cdate' and '$end_cdate' and company_id = '$cid' and `order_type` in (1, 2, 4)"));
-		header('Content-Type: application/json');
-		echo json_encode(['ids' => $ids, 'sig' => $sig['c'].'|'.$sig['u']]);
+		require __DIR__.'/list.php';
+		$out = ['ids' => $kt_queue, 'sig' => $kt_sig, 'cnt' => $o_cnt];
+		if ((string)@$_GET['sig'] !== $kt_sig) { ob_start(); kt_cards(); $out['html'] = ob_get_clean(); }
+		header('Content-Type: application/json; charset=utf-8');
+		header('Cache-Control: no-store');
+		echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 		exit();
 	}
 
