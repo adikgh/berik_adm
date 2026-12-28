@@ -20,6 +20,7 @@
 		<div class="bp_head">
 			<div class="bl_c">
 				<div class="bp_head_t">
+					<div class="kt_h"><?=$sort == 'queue' ? t::w('In queue', 'Кезекте') : t::w('Ready', 'Дайын')?> <b class="pp_number"><?=$o_cnt?></b></div>
 					<div class="bp_tabs kt_tabs"><span class="bp_tabs_sl"></span>
 						<a class="bp_tab <?=($sort == 'queue' ? 'bp_tab_act' : '')?>" href="/orders/kitchen/"><?=t::w('In queue', 'Кезекте')?><? if ($sort == 'queue'): ?> <b class="pp_number"><?=$o_cnt?></b><? endif ?></a>
 						<a class="bp_tab <?=($sort == 'ready' ? 'bp_tab_act' : '')?>" href="/orders/kitchen/?sort=ready"><?=t::w('Ready', 'Дайын')?><? if ($sort == 'ready'): ?> <b class="pp_number"><?=$o_cnt?></b><? endif ?></a>
