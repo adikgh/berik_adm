@@ -2,7 +2,7 @@
 // Тізім бетті қайта жүктемей жаңарады: сервер (get.php?queue) белгі өзгергенде ғана дайын карточкаларды береді (list.php), 2026-12-28
 ;(function () {
 	var page = document.querySelector('.kt_page'); if (!page) return
-	var list = page.querySelector('.kt_list'), cnt = page.querySelector('.pp_number')
+	var list = page.querySelector('.kt_list'), cnt = page.querySelectorAll('.pp_number')
 	var EVERY = 5000, EVERY_HID = 15000 // көрініп тұрса 5 с, басқа терезенің артында қалса 15 с
 	var sig = page.dataset.sig, sort = page.dataset.sort
 	var known = page.dataset.ids ? page.dataset.ids.split(',') : [] // дыбысы шыққан не көрінген тапсырыстар
@@ -94,7 +94,7 @@
 				var ids = d.ids.map(String)
 				var fresh = ids.filter(function (id) { return known.indexOf(id) < 0 })
 				known = known.concat(fresh)
-				if (d.html !== undefined) { sig = d.sig; if (cnt) cnt.textContent = d.cnt; render(d.html) }
+				if (d.html !== undefined) { sig = d.sig; cnt.forEach(function (c) { c.textContent = d.cnt }); render(d.html) }
 				if (fresh.length) beep()
 			},
 			error: function (x) {

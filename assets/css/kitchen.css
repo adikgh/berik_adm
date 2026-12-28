@@ -9,7 +9,15 @@ html.ovr_h{ overflow: hidden; }
 /* Кезекте | Дайын: екі бөлігі тең, жазуы жиегіне тимейді */
 .dsp .kt_tabs{margin: 0; grid-template-columns: repeat(2, minmax(max-content, 1fr)); flex: none;}
 .dsp .kt_tabs .bp_tab{box-sizing: border-box; min-width: 132px; gap: 8px; padding: 0 18px; font-weight: 700; white-space: nowrap;}
-.dsp .kt_tabs .pp_number{min-width: 24px; box-sizing: border-box; padding: 0 7px; border-radius: 12px; background: var(--bp-green); color: #fff; font-size: 14px; font-weight: 700; line-height: 24px; text-align: center; font-variant-numeric: tabular-nums;}
+.dsp .kt_page .pp_number{min-width: 24px; box-sizing: border-box; padding: 0 7px; border-radius: 12px; background: var(--bp-green); color: #fff; font-size: 14px; font-weight: 700; line-height: 24px; text-align: center; font-variant-numeric: tabular-nums;}
+/* Телефонда Кезекте / Дайын астыңғы мәзірде тұр, үстіңгісі шықпайды: беттің аты, саны және дыбыс бір қатарда */
+.dsp .kt_h{display: none;}
+@media (max-width: 768px){
+body:has(.kt_page) .bl_c > .head_c{display: none;}
+.dsp .kt_tabs{display: none;}
+.dsp .kt_h{display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 24px; font-weight: 600; line-height: 1.2; color: var(--bp-text);}
+.dsp .kt_page .bp_head_t{padding-top: 14px;}
+}
 /* Заказ карточкасы — қағаз чек: жоғарғы-төменгі жиегі ұсақ доғалы, бөліктері үзік сызықпен бөлінген */
 .dsp .kt_list{display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; align-items: start; padding-top: 18px;}
 .dsp .kt_list .ds_nr{grid-column: 1 / -1;}
@@ -66,8 +74,6 @@ html.ovr_h{ overflow: hidden; }
 .dsp .kt_busy{opacity: .5; pointer-events: none;}
 @media (max-width: 600px){
 .dsp .kt_list{grid-template-columns: minmax(0, 1fr); gap: 14px;}
-.dsp .kt_tabs{flex: 1;}
-.dsp .kt_tabs .bp_tab{min-width: 0; padding: 0 10px; font-size: 15px;}
 }
 .dsp .kw_new{flex: none; height: 44px; padding: 0 16px; text-decoration: none;}
 .dsp .kw_list{display: flex; flex-direction: column; gap: 8px; padding-top: 12px; max-width: 760px;}

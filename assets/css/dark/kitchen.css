@@ -3,7 +3,10 @@
 html.bp-dark .dsp .kt_page .bp_head{ border: 0; background: none; box-shadow: none; }
 html.bp-dark .dsp .kt_snd{ background: var(--bp-pill); color: var(--bp-muted); }
 html.bp-dark .dsp .kt_snd_on{ background: var(--bp-green-bg); color: var(--bp-green); }
-html.bp-dark .dsp .kt_tabs .pp_number{ background: var(--bp-green); color: #fff; }
+html.bp-dark .dsp .kt_page .pp_number{ background: var(--bp-green); color: #fff; }
+@media (max-width: 768px){
+html.bp-dark .dsp .kt_h{ color: var(--bp-text); }
+}
 html.bp-dark .dsp .kt_list .uc_ui{ border: 0; background: none; box-shadow: none; }
 html.bp-dark .dsp .kt_card{ --kt: #519fe1; }
 html.bp-dark .dsp .kt_st8{ --kt: #e6a84c; }
