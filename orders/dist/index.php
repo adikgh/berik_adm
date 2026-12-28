@@ -24,10 +24,10 @@
 	} elseif ($sort == 'road' && @$_GET['staff']) {
 		$menu_name = 'car';
 		$сourier_id = (int)$_GET['staff'];
-		$orders = db::query("select * from retail_orders where ins_dt BETWEEN '$start_cdate' and '$end_cdate' and `paid` = 1 and company_id = '$company' and `order_type` = 1 and `order_status` in (11, 3) and `сourier_id` = '$сourier_id' order by number desc");
+		$orders = db::query("select * from retail_orders where ins_dt BETWEEN '$start_cdate' and '$end_cdate' and `paid` = 1 and company_id = '$company' and `order_type` = 1 and `order_status` in (1, 8, 2, 11, 3) and `сourier_id` = '$сourier_id' order by number desc");
 	} elseif ($sort == 'road') {
 		$menu_name = 'car';
-		$orders = db::query("select * from retail_orders where ins_dt BETWEEN '$start_cdate' and '$end_cdate' and `paid` = 1 and company_id = '$company' and `order_type` = 1 and `order_status` in (11, 3) and `сourier_id` is not null order by number desc");
+		$orders = db::query("select * from retail_orders where ins_dt BETWEEN '$start_cdate' and '$end_cdate' and `paid` = 1 and company_id = '$company' and `order_type` = 1 and `order_status` in (1, 8, 2, 11, 3) and `сourier_id` is not null order by number desc");
 	} elseif ($sort == 'history' && @$_GET['staff']) {
 		$menu_name = 'car';
 		$сourier_id = (int)$_GET['staff'];
