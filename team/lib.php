@@ -192,7 +192,10 @@
 			// мамандар тізімінен: Админ — оператор, повар, тех түрлері + курьер; Шеф — повар түрлері; Раздача — курьер
 			$of = function ($types) use ($rs) { $o = []; foreach ($rs as $k => $r) if (in_array($r['rk'], $types, true) && (int)$r['sys'] != 3 && (int)$r['sys'] != 2) $o[] = $k; return $o; };
 			if ($w == 'admin' || $ws == 3 || $sys == 3) return array_merge($of(['st_oper', 'st_kitchen', 'st_tech']), ['courier']);
-			if ($w == 'chef') return $of(['st_kitchen']);
+			// Шеф-повар: лауазымы «Шеф-повар» не Жұмысшылардағы «Шеф-повар» белгісі (company_staff.chef, 2026-12-23), лауазымы Суши/Пицца болса да
+			$chef = $w == 'chef';
+			if (!$chef && $sys == 9 && $uid && sch::col('company_staff', 'chef')) $chef = (bool)mysqli_fetch_row(db::query("select 1 from company_staff where company_id = '$cmp' and user_id = '$uid' and positions_id = 9 and chef = 1 and IFNULL(archive, 0) = 0 limit 1"));
+			if ($chef) return $of(['st_kitchen']);
 			if ($w == 'dist' || $ws == 8 || $sys == 8) return ['courier'];
 			return [];
 		}
