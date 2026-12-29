@@ -59,7 +59,7 @@
 	<div class="bl_c">
 
 		<!-- a header -->
-		<? include "../aheader.php"; ?>
+		<? if (@$alias != 'ktc') include "../aheader.php"; // Кухня хостында Тағамдар мәзірі шықпайды, тек стоп-лист (user 2026-12-29) ?>
 
 		<div class="sl_page">
 
