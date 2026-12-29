@@ -602,7 +602,7 @@
 	}
 
 	$(document).on('click', '[data-qa-exp]', function (e) { e.preventDefault(); openExp(this.getAttribute('data-qa-exp')); });
-	$(document).on('click', '.qa_i[data-qa]', function (e) {
+	$(document).on('click', '.qa_i[data-qa], .qa_btn[data-qa]', function (e) {
 		e.preventDefault(); $('.head_qa').removeClass('qa_on'); $('body').removeClass('bm_open'); $('.bm_pop, .acc_menu').removeClass('menu_act');
 		({ exp: openExp, sh: openSh, zp: openZp, wb: openWb })[this.getAttribute('data-qa')]();
 	});

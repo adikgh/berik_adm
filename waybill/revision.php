@@ -90,6 +90,7 @@
 	$menu_name = 'waybill';
 	$page_name = 'Ревизия';
 	$wb_tab = 'revision';
+	$wb_new_rev = !$rv; // «Жаңа ревизия» батырмасы tabs.php қатарында
 	$css = ['waybill'];
 	$js = ['waybill'];
 ?>
@@ -100,13 +101,7 @@
 	<? include "tabs.php"; ?>
 
 	<? if (!$rv): ?>
-		<div class="wb_bar">
-			<div class="wb_small">Ревизия кезінде әр шикізатты санап, нақты қалдығын жазасыз. Аяқтағанда жүйедегі қалдық соған теңеледі.</div>
-			<form method="post" data-ajx=".wb_page">
-				<input type="hidden" name="csrf" value="<?=wb::h($_SESSION['wb_csrf'])?>">
-				<button class="wb_btn wb_btn_green" name="create" value="1"><i class="fal fa-clipboard-list-check"></i> Жаңа ревизия</button>
-			</form>
-		</div>
+		<div class="wb_sub wb_rev_sub">Ревизия кезінде әр шикізатты санап, нақты қалдығын жазасыз. Аяқтағанда жүйедегі қалдық соған теңеледі.</div>
 		<div class="wb_box wb_table">
 			<div class="wb_tr wb_th">
 				<div class="wb_td wb_td_n">№</div>
