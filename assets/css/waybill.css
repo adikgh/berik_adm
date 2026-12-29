@@ -104,6 +104,12 @@ a.wb_tr:hover{ background: #f6f7f5; color: #1c1f1d; }
 
 /* ---- Файлдан жүктеу ---- */
 .wb_bar_btns{ display: flex; flex-wrap: wrap; gap: 8px; }
+.wb_rev_sub{ margin-top: 0; }
+@media (max-width: 768px){
+	/* Ревизия: батырмалар ені бірдей, сыймаса 2 қатар */
+	body .wb_bar_rev .wb_bar_btns{ width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+	.wb_bar_rev .wb_bar_btns .wb_btn{ width: 100%; min-width: 0; padding: 0 8px; font-size: 13px; }
+}
 .wb_imp_bar{ display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .wb_imp_bar .wb_btn{ height: 38px; padding: 0 16px; font-size: 13px; }
 body.wbi_lock{ overflow: hidden; }
