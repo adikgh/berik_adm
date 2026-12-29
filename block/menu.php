@@ -59,8 +59,12 @@
 
 							<? if (@$alias == 'ktc'): // Кухня хосты (config/alias.php): Кезекте, Дайын, Стоп-лист, Накладной, Ревизия. Телефонда алғашқы 3-еуі төменде, қалғаны «Тағы» ішінде
 									$km = @$menu_name == 'kitchen' ? (@$_GET['sort'] == 'ready' ? 'ready' : 'queue') : (@$menu_name == 'waybill' && strpos((string)@$_SERVER['SCRIPT_NAME'], 'revision') !== false ? 'revision' : (@$menu_name == 'products' ? 'stop' : @$menu_name)); ?>
-								<a class="mp_topi <?=($km == 'queue' ? 'mp_topi_act' : '')?>" href="/orders/kitchen/"><i class="fal fa-fire"></i><span><?=t::w('In queue', 'Кезекте')?></span></a>
-								<a class="mp_topi <?=($km == 'ready' ? 'mp_topi_act' : '')?>" href="/orders/kitchen/?sort=ready"><i class="fal fa-check-circle"></i><span><?=t::w('Ready', 'Дайын')?></span></a>
+								<? // Компьютерде екеуінің орнына бір «Заказы»: Кезекте / Дайын ауыстырғышы беттің өзінде тұр (user 2026-12-29). Телефонның төменгі мәзірі бұрынғыдай .mp_topi екеуін алады, .kt_ord ішіндегіні алмайды (berik_mobile.js)
+									$kt_ord = ['kz' => 'Заказы', 'ru' => 'Заказы', 'en' => 'Orders', 'uz' => 'Buyurtmalar', 'ky' => 'Буйрутмалар']; ?>
+								<style>.mp_topc .kt_ord{ display: flex; } .mp_topc > .kt_mob{ display: none; }</style>
+								<div class="kt_ord"><a class="mp_topi <?=(in_array($km, ['queue', 'ready']) ? 'mp_topi_act' : '')?>" href="/orders/kitchen/"><i class="fal fa-receipt"></i><span><?=$kt_ord[@$ui_lang] ?? $kt_ord['kz']?></span></a></div>
+								<a class="mp_topi kt_mob <?=($km == 'queue' ? 'mp_topi_act' : '')?>" href="/orders/kitchen/"><i class="fal fa-fire"></i><span><?=t::w('In queue', 'Кезекте')?></span></a>
+								<a class="mp_topi kt_mob <?=($km == 'ready' ? 'mp_topi_act' : '')?>" href="/orders/kitchen/?sort=ready"><i class="fal fa-check-circle"></i><span><?=t::w('Ready', 'Дайын')?></span></a>
 								<a class="mp_topi <?=($km == 'stop' ? 'mp_topi_act' : '')?>" href="/products/stop/"><i class="fal fa-ban"></i><span><?=t::w('Stop list', 'Стоп-лист')?></span></a>
 								<? if (@$user_right['positions_id'] != 9): // поварға бағалы бет жабық (config/alias.php) ?><a class="mp_topi <?=($km == 'waybill' ? 'mp_topi_act' : '')?>" href="/waybill/"><i class="fal fa-file-invoice"></i><span><?=t::w('Waybills', 'Накладной')?></span></a><? endif ?>
 								<a class="mp_topi <?=($km == 'revision' ? 'mp_topi_act' : '')?>" href="/waybill/revision.php"><i class="fal fa-clipboard-list-check"></i><span><?=t::w('Revision', 'Ревизия')?></span></a>
